@@ -21,15 +21,20 @@
  * five seconds per try) and retry; eight failures in a row end the upload
  * without touching the local backup.
  *
- * Layout in the app folder: /<host>/<stem>[-partN].zip and /<host>/<id>.json
- * (the metadata, no secrets), so another server can list them.
+ * Layout in the app folder: /[<folder>/]<host>/<stem>[-partN].zip and
+ * /[<folder>/]<host>/<id>.json (the metadata, no secrets), so another
+ * server can list them. The optional folder (1.4.0, NM_Dropbox::folder())
+ * keeps every site of an app folder shared with other projects in one
+ * place; each backup records its folder in remote.folder, and only
+ * backups of the folder in use count for retention.
  *
  * Download (job d-<id>): the parts come back to the storage folder in
  * pieces, are checked against their sha256 and only then join the
  * backups; the restore itself is unchanged.
  *
- * Retention: only scheduled backups, only after a successful upload of
- * the newest one, only files whose names pass the strict patterns.
+ * Retention: only scheduled backups of the folder in use, only after a
+ * successful upload of the newest one, only files whose names pass the
+ * strict patterns, only through NM_Dropbox::path().
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -59,6 +64,28 @@ final class NM_Remote {
 	public static function host( array $m ): string {
 		$f = (string) ( $m['parts'][0]['file'] ?? '' );
 		return preg_match( '/^([a-z0-9.-]{1,80})-\d{8}-\d{6}-[a-f0-9]{32}(-part\d{1,3})?\.zip$/', $f, $x ) ? $x[1] : '';
+	}
+
+	/**
+	 * The Dropbox folder a backup lives in: '' for the root (every backup
+	 * before 1.4.0), null when the recorded value is not valid.
+	 */
+	public static function folder_of( array $m ): ?string {
+		$f = $m['remote']['folder'] ?? '';
+		if ( '' === $f ) {
+			return '';
+		}
+		return NM_Dropbox::valid_folder( $f ) ? (string) $f : null;
+	}
+
+	/** The backup is in Dropbox in another folder than the one in use now. */
+	public static function elsewhere( array $m ): bool {
+		return ! empty( $m['remote'] ) && self::folder_of( $m ) !== NM_Dropbox::folder();
+	}
+
+	/** Display form of a folder: "/wordpress/" or "/" for the root. */
+	public static function folder_label( ?string $f ): string {
+		return '' === (string) $f ? '/' : '/' . $f . '/';
 	}
 
 	private static function set_remote( string $id, array $changes ): void {
@@ -99,8 +126,12 @@ final class NM_Remote {
 			'restarts' => 0,
 			'sent'     => 0,
 			'total'    => (int) ( $m['size'] ?? 0 ),
+			'folder'   => NM_Dropbox::folder(),
 		);
 		$job['ss'] = $ss;
+		if ( ! NM_Dropbox::folder_ok() || ( '' !== $ss['folder'] && ! NM_Dropbox::valid_folder( $ss['folder'] ) ) ) {
+			return self::up_fail( $job, NM_Util::t( 'Ο φάκελος στο Dropbox (NM_DROPBOX_FOLDER) δεν είναι έγκυρος.' ) );
+		}
 		if ( '' === $host || ! NM_Dropbox::connected() ) {
 			return self::up_fail( $job, '' === $host ? NM_Util::t( 'Μη έγκυρο όνομα αρχείου.' ) : NM_Util::t( 'Δεν υπάρχει σύνδεση με το Dropbox.' ) );
 		}
@@ -126,11 +157,12 @@ final class NM_Remote {
 					array(
 						'state' => 'uploading',
 						'error' => '',
-						'files' => array(),
-						'host'  => $host,
+						'files'  => array(),
+						'host'   => $host,
+						'folder' => (string) $ss['folder'],
 					)
 				);
-				NM_Util::log( 'dropbox: upload of ' . count( $parts ) . ' part(s) to /' . $host . '/' );
+				NM_Util::log( 'dropbox: upload of ' . count( $parts ) . ' part(s) to ' . self::folder_label( (string) $ss['folder'] ) . $host . '/' );
 				$ss['stage'] = 'parts';
 				continue;
 			}
@@ -153,7 +185,7 @@ final class NM_Remote {
 				$r = NM_Dropbox::upload(
 					'files/upload',
 					array(
-						'path'       => NM_Dropbox::path( $host, $id . '.json' ),
+						'path'       => NM_Dropbox::path( $host, $id . '.json', (string) $ss['folder'] ),
 						'mode'       => 'add',
 						'autorename' => false,
 						'mute'       => true,
@@ -207,7 +239,7 @@ final class NM_Remote {
 		$part = (array) $m['parts'][ $ss['i'] ];
 		$file = (string) $part['file'];
 		$src  = NM_Storage::part_path( $file );
-		$dst  = NM_Dropbox::path( $host, $file );
+		$dst  = NM_Dropbox::path( $host, $file, (string) ( $ss['folder'] ?? '' ) );
 		$hb   = NM_Storage::sub( 'work' ) . '/up-' . $id . '-' . (int) $ss['i'] . '.bin';
 		$size = '' === $src ? -1 : (int) @filesize( $src ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( $size <= 0 || '' === $dst ) {
@@ -656,9 +688,14 @@ final class NM_Remote {
 			$job['error'] = NM_Util::t( 'Το αντίγραφο δεν βρέθηκε.' );
 			return 'next';
 		}
-		$host  = self::host( $m );
-		$parts = (array) $m['parts'];
-		$ss    = (array) $job['ss'];
+		$host   = self::host( $m );
+		$folder = self::folder_of( $m );
+		$parts  = (array) $m['parts'];
+		$ss     = (array) $job['ss'];
+		if ( null === $folder ) {
+			$job['error'] = NM_Util::t( 'Μη έγκυρο όνομα αρχείου.' );
+			return 'next';
+		}
 		$chunk = (int) NM_Dropbox::get()['chunk_mb'] * 1048576;
 		while ( microtime( true ) < $deadline ) {
 			if ( $ss['i'] >= count( $parts ) ) {
@@ -672,7 +709,7 @@ final class NM_Remote {
 			$part = (array) $parts[ $ss['i'] ];
 			$file = (string) $part['file'];
 			$size = (int) ( $part['size'] ?? 0 );
-			$src  = NM_Dropbox::path( $host, $file );
+			$src  = NM_Dropbox::path( $host, $file, $folder );
 			$fin  = NM_Storage::part_path( $file );
 			$tmp  = NM_Storage::sub( 'work' ) . '/dl-' . $id . '-' . (int) $ss['i'] . '.zip';
 			if ( '' === $src || '' === $fin || $size <= 0 ) {
@@ -748,14 +785,18 @@ final class NM_Remote {
 		if ( ! $m || empty( $m['remote'] ) ) {
 			return false;
 		}
-		$host  = self::host( $m );
+		$host   = self::host( $m );
+		$folder = self::folder_of( $m );
+		if ( null === $folder ) {
+			return false;
+		}
 		$names = array();
 		foreach ( (array) $m['parts'] as $p ) {
 			$names[] = (string) $p['file'];
 		}
 		$names[] = $id . '.json';
 		foreach ( $names as $n ) {
-			$path = NM_Dropbox::path( $host, $n );
+			$path = NM_Dropbox::path( $host, $n, $folder );
 			if ( '' === $path || false === strpos( $n, $id ) ) {
 				continue;
 			}
@@ -781,7 +822,8 @@ final class NM_Remote {
 		if ( ! $m || ! self::in_dropbox( $m ) || ! isset( $m['parts'][ $n ] ) ) {
 			return '';
 		}
-		$path = NM_Dropbox::path( self::host( $m ), (string) $m['parts'][ $n ]['file'] );
+		$fold = self::folder_of( $m );
+		$path = null === $fold ? '' : NM_Dropbox::path( self::host( $m ), (string) $m['parts'][ $n ]['file'], $fold );
 		$r    = '' === $path ? null : NM_Dropbox::rpc( 'files/get_temporary_link', array( 'path' => $path ) );
 		$url  = is_array( $r ) ? (string) ( $r['link'] ?? '' ) : '';
 		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
@@ -795,17 +837,30 @@ final class NM_Remote {
 	 * Everything read is checked as untrusted: names by pattern, numbers
 	 * as numbers, only parts that really are in the folder.
 	 *
+	 * With a folder set only /<folder> is listed (recursive), never the
+	 * whole app folder, which may hold other projects' files.
+	 *
 	 * @return int|WP_Error How many were added.
 	 */
 	public static function sync() {
-		$r = NM_Dropbox::rpc(
+		if ( ! NM_Dropbox::folder_ok() ) {
+			return new WP_Error( 'folder', NM_Util::t( 'Ο φάκελος στο Dropbox (NM_DROPBOX_FOLDER) δεν είναι έγκυρος.' ) );
+		}
+		$folder = NM_Dropbox::folder();
+		$root   = '' === $folder ? '' : '/' . $folder;
+		$re     = '#^' . preg_quote( $root, '#' ) . '/([a-z0-9.-]{1,80})/([^/]+)$#';
+		$r      = NM_Dropbox::rpc(
 			'files/list_folder',
 			array(
-				'path'      => '',
+				'path'      => $root,
 				'recursive' => true,
 				'limit'     => 2000,
 			)
 		);
+		if ( '' !== $root && is_wp_error( $r ) && 'api' === $r->get_error_code() && false !== strpos( $r->get_error_message(), 'not_found' ) ) {
+			NM_Util::log( 'dropbox: list read, folder ' . $root . ' not there yet' );
+			return 0; // Nothing uploaded to this folder yet.
+		}
 		$files = array();
 		for ( $page = 0; $page < 10; $page++ ) {
 			if ( is_wp_error( $r ) ) {
@@ -816,7 +871,7 @@ final class NM_Remote {
 					continue;
 				}
 				$p = (string) ( $e['path_lower'] ?? '' );
-				if ( preg_match( '#^/([a-z0-9.-]{1,80})/([^/]+)$#', $p, $x ) ) {
+				if ( preg_match( $re, $p, $x ) ) {
 					$files[ $x[1] ][ $x[2] ] = array(
 						'size' => (int) ( $e['size'] ?? 0 ),
 						'hash' => (string) ( $e['content_hash'] ?? '' ),
@@ -839,7 +894,7 @@ final class NM_Remote {
 				if ( $old ) {
 					if ( empty( $old['remote'] ) ) {
 						// Known here, and it is in Dropbox: note it.
-						$m = self::import( $id, $host, $names, (string) json_encode( $old ) );
+						$m = self::import( $id, $host, $names, (string) json_encode( $old ), $folder );
 						if ( $m ) {
 							$old['remote'] = $m['remote'];
 							NM_Storage::save_meta( $old );
@@ -847,11 +902,15 @@ final class NM_Remote {
 					}
 					continue;
 				}
-				$body = NM_Dropbox::get_small( (string) NM_Dropbox::path( $host, $name ) );
+				$src = NM_Dropbox::path( $host, $name, $folder );
+				if ( '' === $src ) {
+					continue;
+				}
+				$body = NM_Dropbox::get_small( $src );
 				if ( is_wp_error( $body ) ) {
 					continue;
 				}
-				$m = self::import( $id, $host, $names, (string) $body );
+				$m = self::import( $id, $host, $names, (string) $body, $folder );
 				if ( $m ) {
 					NM_Storage::save_meta( $m );
 					++$added;
@@ -863,7 +922,7 @@ final class NM_Remote {
 	}
 
 	/** A metadata record from a JSON in Dropbox, or null when anything is off. */
-	private static function import( string $id, string $host, array $names, string $json ): ?array {
+	private static function import( string $id, string $host, array $names, string $json, string $folder ): ?array {
 		$j = json_decode( $json, true );
 		if ( ! is_array( $j ) || ( $j['id'] ?? '' ) !== $id || ! is_array( $j['parts'] ?? null ) || ! $j['parts'] || count( $j['parts'] ) > 999 ) {
 			return null;
@@ -912,11 +971,12 @@ final class NM_Remote {
 			'local'    => false,
 			'imported' => true,
 			'remote'   => array(
-				'state' => 'done',
-				'host'  => $host,
-				'files' => $rfile,
-				'time'  => time(),
-				'error' => '',
+				'state'  => 'done',
+				'host'   => $host,
+				'folder' => $folder,
+				'files'  => $rfile,
+				'time'   => time(),
+				'error'  => '',
 			),
 		);
 	}
@@ -928,13 +988,17 @@ final class NM_Remote {
 	/**
 	 * Keep the newest rkeep backups of the schedule in Dropbox, then the
 	 * size limit of all scheduled backups there. The newest of each
-	 * schedule always stays.
+	 * schedule always stays. Only backups in the folder in use count:
+	 * those left in an earlier folder stay until removed by hand.
 	 */
 	public static function retention( array $s ): void {
+		if ( ! NM_Dropbox::folder_ok() ) {
+			return;
+		}
 		$mine  = array();
 		$sched = array();
 		foreach ( NM_Storage::all() as $m ) { // Newest first.
-			if ( empty( $m['sched'] ) || ! self::in_dropbox( $m ) ) {
+			if ( empty( $m['sched'] ) || ! self::in_dropbox( $m ) || self::elsewhere( $m ) ) {
 				continue;
 			}
 			$sched[] = $m;

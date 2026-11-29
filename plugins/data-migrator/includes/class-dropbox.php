@@ -28,6 +28,17 @@
  *    dump skips every row that matches DUMP_SKIP_RE;
  *  - names hold "token" or "key", so Site Bridge shows them as ***.
  *
+ * Folder (1.4.0, optional, not a secret), first found wins:
+ *  1. the constant NM_DROPBOX_FOLDER in wp-config.php,
+ *  2. the folder typed in DM Settings,
+ *  3. none: backups go to /<host>/ at the root of the app folder.
+ * With a folder they go to /<folder>/<host>/, and the site lists and
+ * deletes only there: an app folder shared with other projects keeps
+ * their files out of reach. A constant with an invalid value stops every
+ * Dropbox request (folder_ok() false) instead of falling back to the root.
+ * Each backup records the folder it went to (remote.folder), so backups
+ * made before a change stay reachable where they are.
+ *
  * Requests go to three fixed hosts only, with TLS verification on and no
  * redirects. Every message that leaves this class passes redact().
  */
@@ -44,6 +55,8 @@ final class NM_Dropbox {
 	const PKCE       = 'nm_dropbox_pkce_key_';
 	const OPTION     = 'nm_remote';
 	const KEY_RE     = '/^[a-z0-9]{8,32}$/';
+	const FOLDER_RE  = '#^[a-z0-9._-]+(/[a-z0-9._-]+){0,2}$#D';
+	const FOLDER_MAX = 80;
 	const SCOPES     = 'account_info.read files.metadata.read files.content.read files.content.write';
 
 	/** Option rows a backup never contains (secrets of this connection). */
@@ -62,6 +75,7 @@ final class NM_Dropbox {
 	public static function defaults(): array {
 		return array(
 			'app_key'  => '',
+			'folder'   => '',
 			'dest'     => 'local',
 			'encrypt'  => true,
 			'chunk_mb' => 8,
@@ -87,6 +101,7 @@ final class NM_Dropbox {
 		$out = array();
 		$k   = isset( $v['app_key'] ) && is_string( $v['app_key'] ) ? strtolower( trim( $v['app_key'] ) ) : '';
 		$out['app_key']  = preg_match( self::KEY_RE, $k ) ? $k : '';
+		$out['folder']   = self::valid_folder( $v['folder'] ?? '' ) ? (string) $v['folder'] : '';
 		$out['dest']     = in_array( $v['dest'] ?? '', array( 'local', 'both', 'remote' ), true ) ? $v['dest'] : $d['dest'];
 		$out['encrypt']  = ! empty( $v['encrypt'] );
 		$out['chunk_mb'] = in_array( (int) ( $v['chunk_mb'] ?? 0 ), array( 4, 8, 16 ), true ) ? (int) $v['chunk_mb'] : $d['chunk_mb'];
@@ -116,6 +131,53 @@ final class NM_Dropbox {
 			return 'own';
 		}
 		return '' !== self::APP_KEY ? 'suite' : 'none';
+	}
+
+	/**
+	 * A folder value we accept: 1 to 3 segments of [a-z0-9._-], at most
+	 * 80 characters, no slash at either end, no "." or ".." segment and
+	 * no "..". '' (no folder) is not a folder: callers check it apart.
+	 *
+	 * @param mixed $f
+	 */
+	public static function valid_folder( $f ): bool {
+		if ( ! is_string( $f ) || '' === $f || strlen( $f ) > self::FOLDER_MAX || false !== strpos( $f, '..' ) || ! preg_match( self::FOLDER_RE, $f ) ) {
+			return false;
+		}
+		foreach ( explode( '/', $f ) as $seg ) {
+			if ( '.' === $seg ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Where the folder comes from: const | own | none | invalid (a constant with a bad value). */
+	public static function folder_source(): string {
+		if ( defined( 'NM_DROPBOX_FOLDER' ) ) {
+			$c = NM_DROPBOX_FOLDER;
+			if ( '' === $c ) {
+				return 'none';
+			}
+			return self::valid_folder( $c ) ? 'const' : 'invalid';
+		}
+		return '' !== self::get()['folder'] ? 'own' : 'none';
+	}
+
+	/** The folder in use ('' = the app folder's root, today's layout and the default). */
+	public static function folder(): string {
+		switch ( self::folder_source() ) {
+			case 'const':
+				return (string) NM_DROPBOX_FOLDER;
+			case 'own':
+				return self::get()['folder'];
+		}
+		return '';
+	}
+
+	/** False when NM_DROPBOX_FOLDER holds an invalid value: then nothing goes to or is read from Dropbox. */
+	public static function folder_ok(): bool {
+		return 'invalid' !== self::folder_source();
 	}
 
 	/* ---------------------------------------------------------------
@@ -579,11 +641,28 @@ final class NM_Dropbox {
 		return $out;
 	}
 
-	/** A Dropbox path for one of our files: /<host>/<name>, both strictly checked. */
-	public static function path( string $host, string $name ): string {
-		if ( ! preg_match( '/^[a-z0-9.-]{1,80}$/', $host ) || ! preg_match( '/^[a-z0-9.-]{1,80}-\d{8}-\d{6}-[a-f0-9]{32}(-part\d{1,3})?\.zip$|^[a-f0-9]{32}\.json$/', $name ) ) {
+	/**
+	 * A Dropbox path for one of our files: /[<folder>/]<host>/<name>, all
+	 * strictly checked; '' when anything is off.
+	 *
+	 * @param string      $host   Host folder of the backup.
+	 * @param string      $name   File name.
+	 * @param string|null $folder The folder the backup lives in ('' = root);
+	 *                            null = the folder in use now.
+	 */
+	public static function path( string $host, string $name, ?string $folder = null ): string {
+		if ( null === $folder ) {
+			if ( ! self::folder_ok() ) {
+				return '';
+			}
+			$folder = self::folder();
+		}
+		if ( '' !== $folder && ! self::valid_folder( $folder ) ) {
 			return '';
 		}
-		return '/' . $host . '/' . $name;
+		if ( ! preg_match( '/^[a-z0-9.-]{1,80}$/D', $host ) || ! preg_match( '/^[a-z0-9.-]{1,80}-\d{8}-\d{6}-[a-f0-9]{32}(-part\d{1,3})?\.zip$|^[a-f0-9]{32}\.json$/D', $name ) ) {
+			return '';
+		}
+		return ( '' === $folder ? '' : '/' . $folder ) . '/' . $host . '/' . $name;
 	}
 }

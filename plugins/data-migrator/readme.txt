@@ -5,7 +5,7 @@ Tags: backup, restore, migration, clone, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.4
+Stable tag: 1.4.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -51,6 +51,7 @@ Full backup of a WordPress / WooCommerce site and restore on the same or another
 * Where each backup goes: only on the server (the default), on the server and in Dropbox, or only in Dropbox. For manual backups, schedules and `wp data-migrator backup --dest=local|both|remote`. "Only in Dropbox" deletes the copy on the server only after the upload is checked against Dropbox's own hash and size.
 * Backups sent to Dropbox are encrypted by default with the backup password (see Encryption); you can turn that off in DM Settings. Without a password the backup does not start. While it is on, an unencrypted backup already on the server is not sent to Dropbox: make a new one with Dropbox as its destination.
 * Uploads in pieces of 4, 8 or 16 MB (8 by default), in the same short steps as the backup, with retries after a lost answer or a "too many requests". If the upload fails, the backup stays on the server and the list says so; "Send to Dropbox" tries again.
+* Optional Dropbox folder (DM Settings, or `define( 'NM_DROPBOX_FOLDER', 'wordpress' );` in wp-config.php): empty puts each site at the app folder's root (/<site>/, as before); with a folder such as `wordpress` every site goes to /wordpress/<site>/, so one Dropbox app can hold all your sites next to other files. The site then lists, reads and deletes only inside that folder. 1 to 3 levels of lowercase letters, digits, `.`, `_` and `-`, up to 80 characters. Changing it moves nothing: older backups stay where they are, still listed, until you delete them by hand; retention counts only the folder in use.
 * Each schedule keeps its own number of backups in Dropbox, and an optional size limit for all scheduled backups in Dropbox together (no limit by default).
 * "Read backups in Dropbox" lists what the folder holds, including backups of a site you are moving from. "Get from Dropbox" brings a backup back to the server (checked with sha256) for a restore; you can also download it straight from Dropbox.
 
@@ -127,6 +128,11 @@ Settings, jobs, work files, logs and any undo data are deleted, and so is the st
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: optional "Dropbox folder" setting next to the app key (or the constant `NM_DROPBOX_FOLDER`), so several sites can share one Dropbox app under one subfolder, such as /wordpress/<site>/. Empty keeps today's layout (/<site>/ at the app folder's root), so existing sites work unchanged.
+* With a folder set, "Read backups in Dropbox" lists only that folder, never the whole app folder, and retention and every delete stay inside /<folder>/<site>/.
+* Each backup remembers the Dropbox folder it went to: after a change, older backups stay where they are and can still be downloaded or deleted by hand; a line in DM Settings says how many are left there. A constant with an invalid value stops every Dropbox request instead of falling back to the root.
 
 = 1.3.4 =
 * Support links (the footer pill and the Donate link) point to noxpress.tech/support/ instead of Ko-fi, with the label «♡ Support Noxpress». Noxpress Core 1.6.0: the same link in the hub, and Visitor Language in the suite catalogue.

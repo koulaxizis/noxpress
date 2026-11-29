@@ -415,6 +415,9 @@ final class NM_Admin_UI {
 		$remote = NM_Remote::in_dropbox( $m );
 		if ( $remote ) {
 			echo '<br><span class="nm-badge">' . esc_html( $local ? __( 'Εδώ + Dropbox', 'data-migrator' ) : __( 'Μόνο στο Dropbox', 'data-migrator' ) ) . '</span>';
+			if ( NM_Remote::elsewhere( $m ) ) {
+				echo '<br><span class="description">' . esc_html( sprintf( /* translators: %s: folder such as /wordpress/ */ __( 'Σε παλιό φάκελο του Dropbox: %s', 'data-migrator' ), NM_Remote::folder_label( NM_Remote::folder_of( $m ) ) . NM_Remote::host( $m ) . '/' ) ) . '</span>';
+			}
 		}
 		if ( ! empty( $m['note'] ) ) {
 			echo '<br><span class="description">' . esc_html( (string) $m['note'] ) . '</span>';
@@ -843,12 +846,50 @@ final class NM_Admin_UI {
 		echo '</select> <span class="description">' . esc_html__( 'Μικρότερο σε αργούς ή αυστηρούς servers.', 'data-migrator' ) . '</span></p>';
 		echo '<p><label for="nm-dbx-quota">' . esc_html__( 'Όριο χώρου στο Dropbox για τα προγραμματισμένα (GB, 0 = χωρίς όριο)', 'data-migrator' ) . '</label> <input type="number" id="nm-dbx-quota" name="quota" min="0" max="10000" value="' . esc_attr( (string) $d['quota'] ) . '" style="width:90px"></p>';
 		echo '<p class="description">' . esc_html__( 'Το Data Migrator σβήνει στο Dropbox μόνο δικά του προγραμματισμένα αντίγραφα. Τα σβησμένα αρχεία μένουν για λίγες μέρες στα «Deleted files» του Dropbox.', 'data-migrator' ) . '</p>';
+		self::render_folder();
 		if ( 'const' !== $ksrc ) {
 			echo '<details' . ( 'none' === $ksrc ? ' open' : '' ) . '><summary>' . esc_html__( 'Δική σου εφαρμογή Dropbox (προαιρετικό)', 'data-migrator' ) . '</summary><p><label for="nm-dbx-key">App key</label> <input type="text" id="nm-dbx-key" name="app_key" value="' . esc_attr( $d['app_key'] ) . '" class="regular-text" autocomplete="off" spellcheck="false"></p><p class="description">' . esc_html__( 'Κενό: η κοινή εφαρμογή της σουίτας. Μια αλλαγή εφαρμογής θέλει νέα σύνδεση. Εναλλακτικά, η σταθερά NM_DROPBOX_APP_KEY στο wp-config.php.', 'data-migrator' ) . '</p></details>';
 		} else {
 			echo '<p class="description">' . esc_html__( 'Το app key ορίζεται στο wp-config.php (NM_DROPBOX_APP_KEY).', 'data-migrator' ) . '</p>';
 		}
 		echo '<p><button class="button button-primary">' . esc_html__( 'Αποθήκευση', 'data-migrator' ) . '</button></p></form></div>';
+	}
+
+	/** Settings: the optional Dropbox folder shared by all sites (1.4.0). */
+	private static function render_folder(): void {
+		$fsrc = NM_Dropbox::folder_source();
+		if ( 'invalid' === $fsrc ) {
+			echo '<p class="nm-err">' . esc_html__( 'Η σταθερά NM_DROPBOX_FOLDER στο wp-config.php δεν είναι έγκυρη, οπότε τίποτα δεν πάει στο Dropbox ούτε διαβάζεται από εκεί μέχρι να διορθωθεί ή να αφαιρεθεί.', 'data-migrator' ) . '</p>';
+		} elseif ( 'const' === $fsrc ) {
+			echo '<p class="description">' . esc_html( sprintf( /* translators: %s: folder such as /wordpress/ */ __( 'Ο φάκελος στο Dropbox ορίζεται στο wp-config.php (NM_DROPBOX_FOLDER): %s', 'data-migrator' ), NM_Remote::folder_label( NM_Dropbox::folder() ) ) ) . '</p>';
+		} else {
+			echo '<p><label for="nm-dbx-folder">' . esc_html__( 'Φάκελος στο Dropbox', 'data-migrator' ) . '</label> <input type="text" id="nm-dbx-folder" name="folder" value="' . esc_attr( NM_Dropbox::get()['folder'] ) . '" class="regular-text" maxlength="' . esc_attr( (string) NM_Dropbox::FOLDER_MAX ) . '" placeholder="wordpress" autocomplete="off" spellcheck="false"></p>';
+			echo '<p class="description">' . esc_html__( 'Προαιρετικό. Κενό: κάθε site σε δικό του φάκελο στη ρίζα (Apps/<εφαρμογή>/<site>/). Με φάκελο, π.χ. wordpress, όλα τα sites μαζί: Apps/<εφαρμογή>/wordpress/<site>/, και το site διαβάζει και σβήνει μόνο εκεί μέσα. Έως 3 επίπεδα χωρισμένα με /, με πεζά λατινικά, αριθμούς, τελεία, παύλα και κάτω παύλα. Εναλλακτικά, η σταθερά NM_DROPBOX_FOLDER στο wp-config.php.', 'data-migrator' ) . '</p>';
+		}
+		$n = self::backups_elsewhere();
+		if ( $n > 0 ) {
+			echo '<p class="nm-warn">' . esc_html( self::elsewhere_line( $n ) ) . '</p>';
+		}
+	}
+
+	/** How many backups are in Dropbox in another folder than the one in use. */
+	private static function backups_elsewhere(): int {
+		$n = 0;
+		foreach ( NM_Storage::all() as $m ) {
+			if ( NM_Remote::in_dropbox( $m ) && NM_Remote::elsewhere( $m ) ) {
+				++$n;
+			}
+		}
+		return $n;
+	}
+
+	private static function elsewhere_line( int $n ): string {
+		return sprintf(
+			/* translators: 1: count, 2: folder such as /wordpress/ */
+			_n( '%1$d αντίγραφο είναι σε άλλον φάκελο του Dropbox: μένει εκεί και φαίνεται στη λίστα μέχρι να το σβήσεις με το χέρι. Τα νέα αντίγραφα πάνε στο %2$s.', '%1$d αντίγραφα είναι σε άλλον φάκελο του Dropbox: μένουν εκεί και φαίνονται στη λίστα μέχρι να τα σβήσεις με το χέρι. Τα νέα αντίγραφα πάνε στο %2$s.', $n, 'data-migrator' ),
+			$n,
+			NM_Remote::folder_label( NM_Dropbox::folder() )
+		);
 	}
 
 	/** Settings: encryption (off by default). */
@@ -970,7 +1011,18 @@ final class NM_Admin_UI {
 				break;
 
 			case 'dropbox_save':
-				$prev = NM_Dropbox::app_key();
+				$prev    = NM_Dropbox::app_key();
+				$pfolder = NM_Dropbox::folder();
+				$folder  = NM_Dropbox::get()['folder'];
+				$fin     = strtolower( self::post( 'folder' ) );
+				$fbad    = false;
+				if ( isset( $_POST['folder'] ) && in_array( NM_Dropbox::folder_source(), array( 'own', 'none' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in route().
+					if ( '' === $fin || NM_Dropbox::valid_folder( $fin ) ) {
+						$folder = $fin;
+					} else {
+						$fbad = true; // Keep the folder in use.
+					}
+				}
 				NM_Dropbox::save(
 					array(
 						'dest'     => self::post( 'dest' ),
@@ -978,10 +1030,21 @@ final class NM_Admin_UI {
 						'chunk_mb' => (int) self::post( 'chunk_mb' ),
 						'quota'    => (int) self::post( 'quota' ),
 						'app_key'  => 'const' === NM_Dropbox::app_key_source() ? NM_Dropbox::get()['app_key'] : self::post( 'app_key' ),
+						'folder'   => $folder,
 					)
 				);
 				if ( '' !== self::post( 'app_key' ) && ! preg_match( NM_Dropbox::KEY_RE, strtolower( self::post( 'app_key' ) ) ) ) {
 					$msgs[] = self::msg( 'error', __( 'Το app key δεν είναι έγκυρο (γράμματα και αριθμοί).', 'data-migrator' ) );
+				}
+				if ( $fbad ) {
+					$msgs[] = self::msg( 'error', __( 'Ο φάκελος στο Dropbox δεν είναι έγκυρος: έως 3 επίπεδα χωρισμένα με /, έως 80 χαρακτήρες, πεζά λατινικά, αριθμοί, τελεία, παύλα και κάτω παύλα, χωρίς / στην αρχή ή στο τέλος και χωρίς «..». Έμεινε ο προηγούμενος.', 'data-migrator' ) );
+				}
+				if ( NM_Dropbox::folder() !== $pfolder ) {
+					NM_Util::log( 'dropbox: folder changed to ' . NM_Remote::folder_label( NM_Dropbox::folder() ) );
+					$n = self::backups_elsewhere();
+					if ( $n > 0 ) {
+						$msgs[] = self::msg( 'warning', self::elsewhere_line( $n ) );
+					}
 				}
 				if ( NM_Dropbox::app_key() !== $prev && 'option' === NM_Dropbox::token_source() ) {
 					NM_Dropbox::forget(); // A token belongs to the app that issued it.
