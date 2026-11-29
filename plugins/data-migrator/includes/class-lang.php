@@ -503,6 +503,15 @@ final class NM_Lang {
 		'Το κομμάτι %s δεν ταιριάζει με το αντίγραφο (διαφορετικό sha256).' => 'The part %s does not match the backup (different sha256).',
 		'Ανέβηκε στο Dropbox.' => 'Uploaded to Dropbox.',
 		'Η αποστολή στο Dropbox απέτυχε (το αντίγραφο έμεινε σε αυτόν τον server): %s' => 'The upload to Dropbox failed (the backup stayed on this server): %s',
+		'Ο φάκελος στο Dropbox (NM_DROPBOX_FOLDER) δεν είναι έγκυρος.' => 'The Dropbox folder (NM_DROPBOX_FOLDER) is not valid.',
+		'Σε παλιό φάκελο του Dropbox: %s' => 'In an earlier Dropbox folder: %s',
+		'Η σταθερά NM_DROPBOX_FOLDER στο wp-config.php δεν είναι έγκυρη, οπότε τίποτα δεν πάει στο Dropbox ούτε διαβάζεται από εκεί μέχρι να διορθωθεί ή να αφαιρεθεί.' => 'The constant NM_DROPBOX_FOLDER in wp-config.php is not valid, so nothing goes to or is read from Dropbox until it is fixed or removed.',
+		'Ο φάκελος στο Dropbox ορίζεται στο wp-config.php (NM_DROPBOX_FOLDER): %s' => 'The Dropbox folder is set in wp-config.php (NM_DROPBOX_FOLDER): %s',
+		'Φάκελος στο Dropbox' => 'Dropbox folder',
+		'Προαιρετικό. Κενό: κάθε site σε δικό του φάκελο στη ρίζα (Apps/<εφαρμογή>/<site>/). Με φάκελο, π.χ. wordpress, όλα τα sites μαζί: Apps/<εφαρμογή>/wordpress/<site>/, και το site διαβάζει και σβήνει μόνο εκεί μέσα. Έως 3 επίπεδα χωρισμένα με /, με πεζά λατινικά, αριθμούς, τελεία, παύλα και κάτω παύλα. Εναλλακτικά, η σταθερά NM_DROPBOX_FOLDER στο wp-config.php.' => 'Optional. Empty: each site in its own folder at the root (Apps/<app>/<site>/). With a folder, such as wordpress, all sites together: Apps/<app>/wordpress/<site>/, and the site reads and deletes only in there. Up to 3 levels separated by /, with lowercase Latin letters, digits, dot, hyphen and underscore. Or the constant NM_DROPBOX_FOLDER in wp-config.php.',
+		'%1$d αντίγραφο είναι σε άλλον φάκελο του Dropbox: μένει εκεί και φαίνεται στη λίστα μέχρι να το σβήσεις με το χέρι. Τα νέα αντίγραφα πάνε στο %2$s.' => '%1$d backup is in another Dropbox folder: it stays there and in the list until you delete it by hand. New backups go to %2$s.',
+		'%1$d αντίγραφα είναι σε άλλον φάκελο του Dropbox: μένουν εκεί και φαίνονται στη λίστα μέχρι να τα σβήσεις με το χέρι. Τα νέα αντίγραφα πάνε στο %2$s.' => '%1$d backups are in another Dropbox folder: they stay there and in the list until you delete them by hand. New backups go to %2$s.',
+		'Ο φάκελος στο Dropbox δεν είναι έγκυρος: έως 3 επίπεδα χωρισμένα με /, έως 80 χαρακτήρες, πεζά λατινικά, αριθμοί, τελεία, παύλα και κάτω παύλα, χωρίς / στην αρχή ή στο τέλος και χωρίς «..». Έμεινε ο προηγούμενος.' => 'The Dropbox folder is not valid: up to 3 levels separated by /, up to 80 characters, lowercase Latin letters, digits, dot, hyphen and underscore, no / at either end and no «..». The previous one stays.',
 		// @dict-end
 	);
 
