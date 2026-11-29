@@ -155,7 +155,7 @@ final class NM_Dropbox {
 	/** Where the folder comes from: const | own | none | invalid (a constant with a bad value). */
 	public static function folder_source(): string {
 		if ( defined( 'NM_DROPBOX_FOLDER' ) ) {
-			$c = NM_DROPBOX_FOLDER;
+			$c = constant( 'NM_DROPBOX_FOLDER' );
 			if ( '' === $c ) {
 				return 'none';
 			}
@@ -168,7 +168,7 @@ final class NM_Dropbox {
 	public static function folder(): string {
 		switch ( self::folder_source() ) {
 			case 'const':
-				return (string) NM_DROPBOX_FOLDER;
+				return (string) constant( 'NM_DROPBOX_FOLDER' );
 			case 'own':
 				return self::get()['folder'];
 		}
