@@ -81,6 +81,17 @@ never receives it). In short:
 This is a short guide, not legal advice. Ask your own lawyer or data
 protection officer when in doubt.
 
+## Our own breaches
+
+Noxpress itself keeps very little personal data: the e-mails of people who
+write, security reports, and the client sites Christos Koulaxizis works on
+as a paid service (there he is the client's processor and tells the client
+at once, so the client can decide on their own notices). If any of it
+leaks, he follows the breach plan shared by all his projects (BREACH-2):
+contain, record, notify the Hellenic Data Protection Authority within 72
+hours when there is a risk to people, tell the people affected when the
+risk is high, and record every breach, notified or not.
+
 ## Scope
 
 In scope: everything in this repository, i.e. the plugins under `plugins/`
