@@ -5,7 +5,7 @@ Tags: woocommerce, invoice, vat number, vies, greece
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -89,6 +89,9 @@ The details on the orders (they are store records) and, unless you tick the opti
 The plugin helps collect invoice details; checking that an invoice is issued correctly and on time stays with the store and its accountant.
 
 == Changelog ==
+
+= 1.1.4 =
+* Noxpress Core 1.6.1 (security hardening): the public-address check judges IPv6 addresses by their bytes, so IPv4-mapped, NAT64 and 6to4 forms of local addresses are refused however they are written; CSV exports also guard a formula character after ';' or a line break inside a cell; the hub's requests send only «Noxpress-Hub/<version>» as User-Agent, without the site's address.
 
 = 1.1.3 =
 * Support links (the footer pill and the Donate link) point to noxpress.tech/support/ instead of Ko-fi, with the label «♡ Support Noxpress». Noxpress Core 1.6.0: the same link in the hub, and Visitor Language in the suite catalogue.

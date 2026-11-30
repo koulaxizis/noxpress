@@ -34,10 +34,16 @@ final class MRL_Crypt {
 	const OPT = 'mrl_secret_';
 
 	/**
-	 * Option: slot => bind of the connection a wp-config.php constant
-	 * belongs to. A constant is only used for that connection, like a
-	 * sealed secret, so changing the server in the settings (or a restored
-	 * settings file) never sends it somewhere else.
+	 * Option: slot => "<bind>.<mac>", the connection a wp-config.php
+	 * constant belongs to. A constant is only used for that connection,
+	 * like a sealed secret, so changing the server in the settings (or a
+	 * restored settings file) never sends it somewhere else.
+	 *
+	 * Since 1.0.6 every pin carries an HMAC made with the salts, so writing
+	 * the option directly (e.g. through wp-admin/options.php) cannot tie the
+	 * constant to another server: a pin that fails the check counts as
+	 * belonging to another connection. Only someone who could edit
+	 * wp-config.php anyway (can_repin()) ties a constant, the first time too.
 	 */
 	const PIN = 'mrl_const_pin';
 
@@ -205,30 +211,76 @@ final class MRL_Crypt {
 		return 0 === strpos( $state, 'constant' );
 	}
 
-	private static function pin_of( string $slot ): string {
+	/** HMAC of a pin, keyed with the salts. */
+	private static function pin_mac( string $slot, string $bind ): string {
+		return hash_hmac( 'sha256', 'mrl-pin|' . $slot . '|' . $bind, self::key() );
+	}
+
+	/** The stored pin entry of a slot as written, '' when there is none. */
+	private static function pin_raw( string $slot ): string {
 		$p = get_option( self::PIN, array() );
 		return is_array( $p ) && isset( $p[ $slot ] ) && is_string( $p[ $slot ] ) ? $p[ $slot ] : '';
 	}
 
-	/** Ties the constant of a slot to a connection. */
+	/**
+	 * The bind a slot's constant is tied to: '' when it is not tied yet,
+	 * '-' when the entry does not pass the HMAC check (written by hand,
+	 * from before 1.0.6, or the salts changed), so it matches no connection.
+	 */
+	private static function pin_of( string $slot ): string {
+		$raw = self::pin_raw( $slot );
+		if ( '' === $raw ) {
+			return '';
+		}
+		$parts = explode( '.', $raw );
+		if ( 2 !== count( $parts ) || '' === $parts[0] || ! hash_equals( self::pin_mac( $slot, $parts[0] ), $parts[1] ) ) {
+			return '-';
+		}
+		return $parts[0];
+	}
+
+	/** Ties the constant of a slot to a connection. Callers check can_repin() first. */
 	public static function pin( string $slot, string $bind ): void {
+		if ( ! isset( self::SLOTS[ $slot ] ) || '' === $bind ) {
+			return;
+		}
 		$p = get_option( self::PIN, array() );
 		$p = is_array( $p ) ? $p : array();
-		$p[ $slot ] = $bind;
+		$p[ $slot ] = $bind . '.' . self::pin_mac( $slot, $bind );
 		update_option( self::PIN, $p, false );
 		self::$open = array();
 	}
 
 	/**
-	 * Whether the current user may tie a constant to another connection:
-	 * someone who could edit wp-config.php anyway. On multisite the
-	 * plugin already needs a network administrator.
+	 * Pins from before 1.0.6 (a bare bind without HMAC) are signed again
+	 * when someone who may tie a constant opens the admin, so sites that
+	 * already used a constant keep sending after the update. Nobody else
+	 * can turn an unsigned entry into a valid pin.
+	 */
+	public static function upgrade_pins(): void {
+		if ( ! self::can_repin() ) {
+			return;
+		}
+		foreach ( array_keys( self::SLOTS ) as $slot ) {
+			$raw = self::pin_raw( $slot );
+			if ( 1 === preg_match( '/^[0-9a-f]{32}$/', $raw ) ) {
+				self::pin( $slot, $raw );
+			}
+		}
+	}
+
+	/**
+	 * Whether the current user may tie a constant to a connection (the
+	 * first time or again): someone who could edit wp-config.php anyway.
+	 * On multisite the plugin already needs a network administrator. When
+	 * file editing is off, whoever edits wp-config.php can allow it for a
+	 * moment with MRL_ALLOW_PIN (true), save the connection, and remove it.
 	 */
 	public static function can_repin(): bool {
 		if ( ! current_user_can( Mail_Relay::CAP ) ) {
 			return false;
 		}
-		if ( is_multisite() ) {
+		if ( is_multisite() || ( defined( 'MRL_ALLOW_PIN' ) && true === MRL_ALLOW_PIN ) ) {
 			return true;
 		}
 		return wp_is_file_mod_allowed( 'mrl_constant_pin' ) && ! ( defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT );

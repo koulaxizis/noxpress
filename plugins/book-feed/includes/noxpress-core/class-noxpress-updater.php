@@ -121,8 +121,9 @@ final class Noxpress_Updater {
 		$response = wp_safe_remote_get(
 			self::MANIFEST_URL,
 			array(
-				'timeout' => 10,
-				'headers' => array( 'Accept' => 'application/json' ),
+				'timeout'    => 10,
+				'user-agent' => self::user_agent(),
+				'headers'    => array( 'Accept' => 'application/json' ),
 			)
 		);
 		if ( ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response ) ) {
@@ -133,6 +134,15 @@ final class Noxpress_Updater {
 		update_site_option( self::OPT_CHECKED, time() );
 		set_site_transient( self::CACHE, $data, $data ? 12 * HOUR_IN_SECONDS : HOUR_IN_SECONDS );
 		return $data;
+	}
+
+	/**
+	 * User-Agent of the hub's own requests (updates.json, packages): the
+	 * Core version only. WordPress's default carries the site's address
+	 * (Bible §12, no telemetry).
+	 */
+	public static function user_agent(): string {
+		return 'Noxpress-Hub/' . ( defined( 'NOXPRESS_CORE' ) ? NOXPRESS_CORE : '1' );
 	}
 
 	/**
@@ -616,7 +626,16 @@ final class Noxpress_Updater {
 		if ( ! function_exists( 'download_url' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
+		// Our own User-Agent, without the site's address (also on GitHub's redirect).
+		$ua   = static function ( $args, $url ) use ( $package ) {
+			if ( is_array( $args ) && ( $url === $package || 0 === strpos( (string) $url, 'https://objects.githubusercontent.com/' ) || 0 === strpos( (string) $url, 'https://release-assets.githubusercontent.com/' ) ) ) {
+				$args['user-agent'] = self::user_agent();
+			}
+			return $args;
+		};
+		add_filter( 'http_request_args', $ua, 10, 2 );
 		$file = download_url( $package, 300 );
+		remove_filter( 'http_request_args', $ua, 10 );
 		if ( is_wp_error( $file ) ) {
 			return $file;
 		}

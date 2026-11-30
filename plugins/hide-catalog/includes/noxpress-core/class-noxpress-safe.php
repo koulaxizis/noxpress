@@ -76,8 +76,29 @@ final class Noxpress_Safe {
 			}
 			return true;
 		}
-		$lower = strtolower( $ip );
-		return ! ( '::1' === $lower || 0 === strpos( $lower, 'fe8' ) || 0 === strpos( $lower, 'fe9' ) || 0 === strpos( $lower, 'fea' ) || 0 === strpos( $lower, 'feb' ) || 0 === strpos( $lower, 'fc' ) || 0 === strpos( $lower, 'fd' ) || 0 === strpos( $lower, '::ffff:' ) );
+		// IPv6: judged by its bytes, not its spelling (Core 1.6.1), so
+		// 0:0:0:0:0:ffff:7f00:1 is caught like ::ffff:127.0.0.1.
+		$b = function_exists( 'inet_pton' ) ? @inet_pton( $ip ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- false on a bad address is the answer.
+		if ( ! is_string( $b ) || 16 !== strlen( $b ) ) {
+			return false;
+		}
+		$o = array_values( unpack( 'C16', $b ) );
+		if ( str_repeat( "\0", 12 ) === substr( $b, 0, 12 ) ) {
+			return false; // ::, ::1 and IPv4-compatible ::a.b.c.d.
+		}
+		if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $b, 0, 12 ) ) {
+			return false; // IPv4-mapped ::ffff:0:0/96.
+		}
+		if ( "\x00\x64\xff\x9b" === substr( $b, 0, 4 ) || ( 0x20 === $o[0] && 0x02 === $o[1] ) ) {
+			return false; // NAT64 64:ff9b::/96 (and /48) and 6to4 2002::/16 can lead to any IPv4 address.
+		}
+		if ( 0xfe === $o[0] && 0x80 === ( $o[1] & 0xc0 ) ) {
+			return false; // Link-local fe80::/10.
+		}
+		if ( 0xfc === ( $o[0] & 0xfe ) || 0xff === $o[0] ) {
+			return false; // Unique local fc00::/7, multicast ff00::/8.
+		}
+		return true;
 	}
 
 	/**
@@ -158,9 +179,12 @@ final class Noxpress_Safe {
 			return $text;
 		}
 		if ( '' !== $text && false !== strpos( "=+-@\t\r", $text[0] ) ) {
-			return "'" . $text;
+			$text = "'" . $text;
 		}
-		return $text;
+		// A spreadsheet that splits on ';' (Greek Excel) or breaks the line
+		// inside a cell can start a new cell mid-text: guard a formula
+		// character after ';' or a line break too (Core 1.6.1).
+		return (string) preg_replace( '/([;\r\n][ \t]*)([=+\-@])/', "$1'$2", $text );
 	}
 
 	/**

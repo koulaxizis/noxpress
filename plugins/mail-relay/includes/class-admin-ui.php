@@ -31,6 +31,7 @@ final class MRL_Admin_UI {
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ), 460 );
+		add_action( 'admin_init', array( 'MRL_Crypt', 'upgrade_pins' ), 5 );
 		add_action( 'admin_init', array( __CLASS__, 'route' ) );
 		add_action( 'admin_init', array( __CLASS__, 'route_export' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
@@ -330,12 +331,18 @@ final class MRL_Admin_UI {
 		$headers = isset( $b['headers'] ) ? $b['headers'] : '';
 		$htext   = is_array( $headers ) ? implode( "\n", array_map( 'strval', $headers ) ) : (string) $headers;
 		$is_html = false !== stripos( $htext, 'text/html' ) || ( false !== strpos( $msg, '<' ) && preg_match( '/<(html|body|table|p|div|br)\b/i', $msg ) );
+		// The sandbox stops scripts and forms; this policy also stops every
+		// remote load (images, CSS, fonts, frames), so opening a logged
+		// mail never tells a third party the admin's IP or when it was read
+		// (1.0.6). Only data: images and inline styles are shown.
+		$csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:">';
 		?>
 		<div class="mrl-zone mrl-view">
 			<h2 class="mrl-h2"><?php echo esc_html( $r['subject'] ); ?></h2>
 			<p class="mrl-muted"><?php echo esc_html( $r['to'] . ' · ' . wp_date( self::fmt(), $r['created'] ) ); ?></p>
 			<?php if ( $is_html ) : ?>
-				<iframe class="mrl-frame" sandbox="" referrerpolicy="no-referrer" srcdoc="<?php echo esc_attr( $msg ); ?>"></iframe>
+				<iframe class="mrl-frame" sandbox="" referrerpolicy="no-referrer" srcdoc="<?php echo esc_attr( $csp . $msg ); ?>"></iframe>
+				<p class="mrl-muted"><?php esc_html_e( 'Οι εξωτερικές εικόνες και τα στυλ δεν φορτώνονται εδώ, για να μη μάθει τρίτος ότι άνοιξες το email.', 'mail-relay' ); ?></p>
 			<?php else : ?>
 				<pre class="mrl-pre"><?php echo esc_html( $msg ); ?></pre>
 			<?php endif; ?>
@@ -822,13 +829,18 @@ final class MRL_Admin_UI {
 		$secret = isset( $_POST[ $p . 'secret' ] ) && is_string( $_POST[ $p . 'secret' ] ) ? trim( (string) wp_unslash( $_POST[ $p . 'secret' ] ) ) : '';
 		$secret = (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $secret );
 		if ( MRL_Crypt::from_constant( $slot ) ) {
-			// The constant wins; nothing typed is stored. It is tied to this
-			// connection the first time, later only by someone who could
-			// edit wp-config.php anyway.
+			// The constant wins; nothing typed is stored. Only someone who
+			// could edit wp-config.php anyway ties it to a connection, the
+			// first time too (1.0.6).
 			$secret = '';
 			$cst    = MRL_Crypt::state( $slot, $bind );
 			if ( 'constant_new' === $cst ) {
-				MRL_Crypt::pin( $slot, $bind );
+				if ( MRL_Crypt::can_repin() ) {
+					MRL_Crypt::pin( $slot, $bind );
+				} else {
+					/* translators: %s: constant name */
+					$msgs[] = self::msg( 'error', sprintf( __( 'Τη σταθερά %s μπορεί να τη δέσει με σύνδεση μόνο διαχειριστής που μπορεί να αλλάξει αρχεία του site. Αν η επεξεργασία αρχείων είναι κλειστή, πρόσθεσε προσωρινά define( \'MRL_ALLOW_PIN\', true ); στο wp-config.php, αποθήκευσε τη σύνδεση και σβήσ\' το.', 'mail-relay' ), MRL_Crypt::SLOTS[ $slot ] ) );
+				}
 			} elseif ( 'constant_other' === $cst ) {
 				if ( MRL_Crypt::can_repin() ) {
 					MRL_Crypt::pin( $slot, $bind );
