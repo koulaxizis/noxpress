@@ -302,6 +302,10 @@ section.plugins { padding-bottom: 40px; }
 #plugins .card[hidden] { display: none; }
 .card .reqs { font-size: 0.8rem; color: var(--muted); margin: -6px 0 10px; }
 .card-shot { margin: 12px 0 4px; }
+.card.together ul { color: var(--text); font-size: 0.97rem; }
+.card.together li { margin: 8px 0; }
+.card.together li strong { color: #f2f0fe; }
+.card.together .together-end { color: var(--muted); margin-top: 14px; }
 .card-shot a { display: block; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
 .card-shot a:hover, .card-shot a:focus-visible { border-color: var(--accent); }
 .card-shot img { display: block; width: 100%; height: auto; }
@@ -1973,6 +1977,21 @@ footer .heart { color: var(--accent-bright); }
 
 </section>
 
+<section class="plugins" id="together">
+	<div class="section-title" data-i18n="tg_title">How they work together</div>
+	<article class="card together">
+		<p data-i18n="tg_lead">Every plugin works on its own, on any WordPress theme. Installed side by side, they behave like one suite:</p>
+		<ul>
+			<li data-i18n="tg_li1"><strong>One menu, one hub.</strong> They all live under one «Noxpress» menu in WP admin, with one dark look and one language choice (Ελληνικά / English) per user. The hub installs, updates and removes them from signed releases.</li>
+			<li data-i18n="tg_li2"><strong>Numbers counted once.</strong> Store Pulse reads Revenue Splitter’s own reports for the publisher’s profit and what each beneficiary is owed, instead of counting again. Production Ledger shows gift card balances as money the shop owes, never as income.</li>
+			<li data-i18n="tg_li3"><strong>One product, many plugins.</strong> A release date set in Pre-Orders reaches Home Sections, Product Feed and Broadcast. Categories hidden with Hide Catalog stay out of feeds and Viber posts. Creators from Featured Creators go into the product feeds.</li>
+			<li data-i18n="tg_li4"><strong>Fast pages that stay fresh.</strong> When a plugin changes something visitors see, it tells Fast Pages which pages to refresh. Pages with a private session, such as the author portal, are never cached.</li>
+			<li data-i18n="tg_li5"><strong>One record, one remote.</strong> Activity Log keeps who changed what across the suite. Site Bridge lets an AI assistant you connect read the site and run the plugins’ actions, within the access level you set. Mail Relay never resends an email that carries a login link.</li>
+		</ul>
+		<p class="together-end" data-i18n="tg_end">Nothing is required: remove any plugin and the others keep working.</p>
+	</article>
+</section>
+
 <section class="plugins" id="apps">
 	<div class="section-title" data-i18n="apps_title">Android apps</div>
 
@@ -2601,6 +2620,14 @@ footer .heart { color: var(--accent-bright); }
 		badge_compliance: 'compliance',
 		more_show: 'All features',
 		whats_new: 'What’s new',
+		tg_title: 'How they work together',
+		tg_lead: 'Every plugin works on its own, on any WordPress theme. Installed side by side, they behave like one suite:',
+		tg_li1: '<strong>One menu, one hub.</strong> They all live under one «Noxpress» menu in WP admin, with one dark look and one language choice (Ελληνικά / English) per user. The hub installs, updates and removes them from signed releases.',
+		tg_li2: '<strong>Numbers counted once.</strong> Store Pulse reads Revenue Splitter’s own reports for the publisher’s profit and what each beneficiary is owed, instead of counting again. Production Ledger shows gift card balances as money the shop owes, never as income.',
+		tg_li3: '<strong>One product, many plugins.</strong> A release date set in Pre-Orders reaches Home Sections, Product Feed and Broadcast. Categories hidden with Hide Catalog stay out of feeds and Viber posts. Creators from Featured Creators go into the product feeds.',
+		tg_li4: '<strong>Fast pages that stay fresh.</strong> When a plugin changes something visitors see, it tells Fast Pages which pages to refresh. Pages with a private session, such as the author portal, are never cached.',
+		tg_li5: '<strong>One record, one remote.</strong> Activity Log keeps who changed what across the suite. Site Bridge lets an AI assistant you connect read the site and run the plugins’ actions, within the access level you set. Mail Relay never resends an email that carries a login link.',
+		tg_end: 'Nothing is required: remove any plugin and the others keep working.',
 		shot_cap: 'Its screen in WP admin, on a demo shop.',
 		lang_toggle: 'ΕΛ',
 		lang_href: '/el/',
@@ -3142,6 +3169,14 @@ footer .heart { color: var(--accent-bright); }
 		badge_compliance: 'συμμόρφωση',
 		more_show: 'Όλα τα χαρακτηριστικά',
 		whats_new: 'Τι άλλαξε',
+		tg_title: 'Πώς συνεργάζονται',
+		tg_lead: 'Κάθε plugin δουλεύει μόνο του, σε οποιοδήποτε θέμα WordPress. Όταν μπουν μαζί, λειτουργούν σαν μία σουίτα:',
+		tg_li1: '<strong>Ένα μενού, ένα hub.</strong> Όλα βρίσκονται κάτω από ένα μενού «Noxpress» στο WP admin, με μία σκούρα εμφάνιση και μία επιλογή γλώσσας (Ελληνικά / English) ανά χρήστη. Το hub τα εγκαθιστά, τα ενημερώνει και τα αφαιρεί από υπογεγραμμένα releases.',
+		tg_li2: '<strong>Οι αριθμοί μετριούνται μία φορά.</strong> Το Store Pulse διαβάζει τις αναφορές του Revenue Splitter για το κέρδος του εκδότη και όσα χρωστά σε κάθε δικαιούχο, αντί να τα ξαναμετρήσει. Το Production Ledger δείχνει τα υπόλοιπα των δωροκαρτών ως χρέος του καταστήματος, ποτέ ως έσοδο.',
+		tg_li3: '<strong>Ένα προϊόν, πολλά plugins.</strong> Η ημερομηνία κυκλοφορίας του Pre-Orders φτάνει στα Home Sections, Product Feed και Broadcast. Οι κατηγορίες που κρύβει το Hide Catalog μένουν έξω από τα feeds και τις αναρτήσεις στο Viber. Οι δημιουργοί του Featured Creators μπαίνουν στα feeds προϊόντων.',
+		tg_li4: '<strong>Γρήγορες σελίδες, πάντα φρέσκες.</strong> Όταν ένα plugin αλλάζει κάτι που βλέπει ο επισκέπτης, λέει στο Fast Pages ποιες σελίδες να ανανεώσει. Σελίδες με ιδιωτική συνεδρία, όπως το portal των δημιουργών, δεν μπαίνουν ποτέ στην cache.',
+		tg_li5: '<strong>Ένα ιστορικό, ένα τηλεχειριστήριο.</strong> Το Activity Log κρατά ποιος άλλαξε τι σε όλη τη σουίτα. Το Site Bridge αφήνει έναν βοηθό AI που συνδέεις να διαβάζει το site και να τρέχει τις ενέργειες των plugins, μέσα στο επίπεδο πρόσβασης που ορίζεις. Το Mail Relay δεν ξαναστέλνει ποτέ email με link σύνδεσης.',
+		tg_end: 'Τίποτα δεν είναι υποχρεωτικό: αφαίρεσε όποιο plugin θέλεις και τα υπόλοιπα συνεχίζουν να δουλεύουν.',
 		shot_cap: 'Η οθόνη του στο WP admin, σε δοκιμαστικό κατάστημα.',
 		lang_toggle: 'EN',
 		lang_href: '/',

@@ -15,7 +15,9 @@ This script writes what is derived from it and from the repo:
          downloads (`releases/tag/nox-<code>-<version>`).
   2. The JSON-LD block (`<script type="application/ld+json" id="nx-jsonld">`),
      one SoftwareApplication per plugin from updates.json.
-  3. el/index.html: the same page pre-rendered in Greek (every [data-i18n] gets
+  3. The plugin list of README.md (between the plugins:start / plugins:end
+     markers), grouped by Hub category, from updates.json.
+  4. el/index.html: the same page pre-rendered in Greek (every [data-i18n] gets
      its EL string, [data-i18n-attr] its attributes), with lang, title,
      description, canonical, og:* and JSON-LD in Greek, so search engines see
      the Greek text without JavaScript.
@@ -246,6 +248,24 @@ def put_jsonld(page, block, errors):
     return page.replace('</head>', block + '\n</head>', 1)
 
 
+README_RE = re.compile(r'(<!-- plugins:start[^>]*-->\n).*?(<!-- plugins:end -->)', re.S)
+
+
+def readme_list(manifest):
+    """The plugin list of README.md, grouped by Hub category, one line each."""
+    out = []
+    for key, (label, _) in CATS.items():
+        rows = sorted((s for s in manifest if manifest[s].get('cat') == key), key=lambda s: manifest[s].get('name', s).lower())
+        if not rows:
+            continue
+        out.append('### %s\n' % label)
+        for slug in rows:
+            desc = re.sub(r'\s+', ' ', manifest[slug].get('desc_en', '')).strip()
+            out.append('- [%s](%s/#%s): %s' % (manifest[slug].get('name', slug), SITE, slug, desc))
+        out.append('')
+    return '\n'.join(out)
+
+
 # --- Greek page --------------------------------------------------------------
 
 def dictionaries(page):
@@ -399,17 +419,24 @@ def main():
     page = update_cards(src, manifest, errors)
     page = put_jsonld(page, jsonld(manifest, 'en'), errors)
     el = build_el(page, manifest, errors, warnings)
+    old_readme = read('README.md') if os.path.exists(os.path.join(ROOT, 'README.md')) else ''
+    readme = README_RE.sub(lambda m: m.group(1) + readme_list(manifest) + m.group(2), old_readme, count=1)
     old_el = read('el/index.html') if os.path.exists(os.path.join(ROOT, 'el', 'index.html')) else ''
 
     if args.check:
         if page != src:
             warnings.append('index.html: requirements lines, «What’s new» links or JSON-LD are stale (run python3 .github/scripts/build-site.py, or let «Site build» fix it on main)')
+        if readme != old_readme:
+            warnings.append('README.md: the plugin list is stale (rebuilt on main by «Site build»)')
         if el != old_el:
             warnings.append('el/index.html is stale (rebuilt on main by «Site build»)')
     else:
         if page != src:
             write('index.html', page)
             print('index.html: updated')
+        if readme != old_readme:
+            write('README.md', readme)
+            print('README.md: updated')
         if el != old_el:
             write('el/index.html', el)
             print('el/index.html: updated')

@@ -15,6 +15,7 @@ on:
       - 'index.html'
       - 'el/index.html'
       - '404.html'
+      - 'README.md'
       - 'updates.json'
       - 'supporters/index.html'
       - 'support/index.html'
