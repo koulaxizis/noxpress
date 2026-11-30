@@ -1,6 +1,6 @@
 {
-  "display": 2248,
-  "total": 2248,
+  "display": 2251,
+  "total": 2251,
   "offset": 5,
   "updated": "2026-11-30",
   "assets": {
@@ -2878,14 +2878,18 @@
     },
     "813896501": {
       "file": "nox-sb-1.13.8/site-bridge.zip",
-      "count": 0
+      "count": 1
     },
     "813912118": {
       "file": "nox-bf-1.13.11/book-feed.zip",
-      "count": 0
+      "count": 1
     },
     "813912441": {
       "file": "nox-ti-1.0.11/trade-feed-import.zip",
+      "count": 1
+    },
+    "814185008": {
+      "file": "nox-sb-1.13.9/site-bridge.zip",
       "count": 0
     }
   },
