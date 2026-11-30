@@ -58,6 +58,10 @@ final class BKF_Pub_Price {
 	const TTL      = 72000; // 20 h: one look per daily sync
 	const MAX_BODY = 2097152;
 	const TIMEOUT  = 8;
+	const MAX_TAG  = 4000;   // 1.13.11: longest tag read, in bytes
+	const MAX_JSON = 524288; // 1.13.11: longest JSON-LD block decoded
+	const MAX_PROD = 200;    // 1.13.11: most JSON-LD products taken
+	const MAX_API  = 1048576; // 1.13.11: longest Store API answer decoded
 
 	/** The product's own page, else the template for the record's publisher, or ''. */
 	public static function template( array $r ): string {
@@ -199,16 +203,34 @@ final class BKF_Pub_Price {
 		$img  = '';
 		$read = false;
 		$link = '';
-		$res  = BKF_Client::public_get(
+		// 1.13.11: the page streams to a temporary file with the size
+		// limit, and at most MAX_BODY is read back, so a compressed answer
+		// is never unpacked again in memory.
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		$tmp = wp_tempnam( 'bkf-page' );
+		if ( ! $tmp ) {
+			$why = __( 'Δεν δημιουργήθηκε προσωρινό αρχείο.', 'book-feed' );
+			return null;
+		}
+		$res = BKF_Client::public_get(
 			$url,
 			array(
 				'timeout'             => self::TIMEOUT,
 				'redirection'         => 3,
 				'limit_response_size' => self::MAX_BODY,
+				'stream'              => true,
+				'filename'            => $tmp,
 				'user-agent'          => 'Book Feed/' . BKF_VERSION . '; ' . home_url( '/' ),
 				'headers'             => array( 'Accept' => 'text/html,application/xhtml+xml' ),
 			)
 		);
+		$body = '';
+		if ( ! is_wp_error( $res ) && is_readable( $tmp ) ) {
+			$body = (string) file_get_contents( $tmp, false, null, 0, self::MAX_BODY ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own temporary file.
+		}
+		wp_delete_file( $tmp );
 		if ( is_wp_error( $res ) ) {
 			$why = $res->get_error_message();
 			return null;
@@ -220,15 +242,16 @@ final class BKF_Pub_Price {
 			return null;
 		}
 		$read = true;
-		$body = (string) wp_remote_retrieve_body( $res );
 		$t    = ltrim( $body );
 		if ( '' !== $t && '[' === $t[0] ) {
 			// Store API: the matching product's price, image and permalink.
-			$list = json_decode( $t, true );
+			$list = strlen( $t ) <= self::MAX_API ? json_decode( $t, true ) : null;
 			$hit  = null;
 			$p    = is_array( $list ) ? self::store_api( $list, $r['isbn_digits'], $hit ) : null;
 			if ( is_array( $hit ) ) {
 				$link = isset( $hit['permalink'] ) && is_string( $hit['permalink'] ) ? self::abs_url( $hit['permalink'] ) : '';
+				// 1.13.11: only a page on the same site becomes the book's page.
+				$link = '' !== $link && self::same_site( $link, $url ) ? $link : '';
 				$src  = $hit['images'][0]['src'] ?? '';
 				$img  = is_string( $src ) ? self::abs_url( $src ) : '';
 			}
@@ -286,7 +309,7 @@ final class BKF_Pub_Price {
 		// 0. Store API (JSON list of products).
 		$t = ltrim( $html );
 		if ( '' !== $t && '[' === $t[0] ) {
-			$list = json_decode( $t, true );
+			$list = strlen( $t ) <= self::MAX_API ? json_decode( $t, true ) : null;
 			return is_array( $list ) ? self::store_api( $list, $isbn_digits ) : null;
 		}
 		// 4 first: a labelled price is the publisher's list price.
@@ -304,34 +327,34 @@ final class BKF_Pub_Price {
 			return null;
 		}
 		// 1. JSON-LD.
-		if ( preg_match_all( '#<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>#is', $html, $m ) ) {
-			foreach ( $m[1] as $json ) {
-				$data = json_decode( trim( $json ), true );
-				if ( ! is_array( $data ) ) {
-					$data = json_decode( html_entity_decode( trim( $json ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), true );
+		foreach ( self::ld_json( $html ) as $json ) {
+			$data = json_decode( trim( $json ), true );
+			if ( ! is_array( $data ) ) {
+				$data = json_decode( html_entity_decode( trim( $json ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), true );
+			}
+			if ( ! is_array( $data ) ) {
+				continue;
+			}
+			foreach ( self::products( $data ) as $prod ) {
+				$ids = self::ids( $prod );
+				if ( $ids && ! in_array( $isbn_digits, $ids, true ) ) {
+					continue; // another book
 				}
-				if ( ! is_array( $data ) ) {
-					continue;
-				}
-				foreach ( self::products( $data ) as $prod ) {
-					$ids = self::ids( $prod );
-					if ( $ids && ! in_array( $isbn_digits, $ids, true ) ) {
-						continue; // another book
-					}
-					$p = self::offer_price( $prod['offers'] ?? null );
-					if ( null !== $p ) {
-						return $p;
-					}
+				$p = self::offer_price( $prod['offers'] ?? null );
+				if ( null !== $p ) {
+					return $p;
 				}
 			}
 		}
 		// 2. Open Graph product price.
-		if ( preg_match( '#<meta[^>]+property=["\'](?:product|og):price:amount["\'][^>]+content=["\']([\d.,]+)["\']#i', $html, $m ) || preg_match( '#<meta[^>]+content=["\']([\d.,]+)["\'][^>]+property=["\'](?:product|og):price:amount["\']#i', $html, $m ) ) {
-			return self::num( $m[1] );
+		$c = self::meta_content( $html, array( 'product:price:amount', 'og:price:amount' ) );
+		if ( '' !== $c && preg_match( '/^[\d.,]+$/', $c ) ) {
+			return self::num( $c );
 		}
 		// 3. Microdata.
-		if ( preg_match( '#itemprop=["\']price["\'][^>]*content=["\']([\d.,]+)["\']#i', $html, $m ) || preg_match( '#content=["\']([\d.,]+)["\'][^>]*itemprop=["\']price["\']#i', $html, $m ) ) {
-			return self::num( $m[1] );
+		$c = self::itemprop_price( $html );
+		if ( '' !== $c ) {
+			return self::num( $c );
 		}
 		return null;
 	}
@@ -353,36 +376,32 @@ final class BKF_Pub_Price {
 		if ( '' === $t || '[' === $t[0] || self::other_book( $html, $isbn_digits ) ) {
 			return '';
 		}
-		if ( preg_match_all( '#<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>#is', $html, $m ) ) {
-			foreach ( $m[1] as $json ) {
-				$data = json_decode( trim( $json ), true );
-				if ( ! is_array( $data ) ) {
+		foreach ( self::ld_json( $html ) as $json ) {
+			$data = json_decode( trim( $json ), true );
+			if ( ! is_array( $data ) ) {
+				continue;
+			}
+			foreach ( self::products( $data ) as $prod ) {
+				$ids = self::ids( $prod );
+				if ( $ids && ! in_array( $isbn_digits, $ids, true ) ) {
 					continue;
 				}
-				foreach ( self::products( $data ) as $prod ) {
-					$ids = self::ids( $prod );
-					if ( $ids && ! in_array( $isbn_digits, $ids, true ) ) {
-						continue;
-					}
-					$img = $prod['image'] ?? null;
-					if ( is_array( $img ) ) {
-						$img = isset( $img[0] ) ? $img[0] : $img;
-						$img = is_array( $img ) ? ( $img['contentUrl'] ?? ( $img['url'] ?? null ) ) : $img;
-					}
-					$u = is_string( $img ) ? self::abs_url( $img ) : '';
-					if ( '' !== $u ) {
-						return $u;
-					}
+				$img = $prod['image'] ?? null;
+				if ( is_array( $img ) ) {
+					$img = isset( $img[0] ) ? $img[0] : $img;
+					$img = is_array( $img ) ? ( $img['contentUrl'] ?? ( $img['url'] ?? null ) ) : $img;
+				}
+				$u = is_string( $img ) ? self::abs_url( $img ) : '';
+				if ( '' !== $u ) {
+					return $u;
 				}
 			}
 		}
 		foreach ( array( 'og:image:secure_url', 'og:image' ) as $prop ) {
-			$q = preg_quote( $prop, '#' );
-			if ( preg_match( '#<meta[^>]+property=["\']' . $q . '["\'][^>]+content=["\']([^"\']+)["\']#i', $html, $mm ) || preg_match( '#<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']' . $q . '["\']#i', $html, $mm ) ) {
-				$u = self::abs_url( $mm[1] );
-				if ( '' !== $u ) {
-					return $u;
-				}
+			$c = self::meta_content( $html, array( $prop ) );
+			$u = '' !== $c ? self::abs_url( $c ) : '';
+			if ( '' !== $u ) {
+				return $u;
 			}
 		}
 		return '';
@@ -400,11 +419,19 @@ final class BKF_Pub_Price {
 		if ( strlen( (string) $stem ) < 4 ) {
 			return $u;
 		}
-		$re = '#<a\s[^>]*href=["\']([^"\']*/' . preg_quote( $stem, '#' ) . '\.(?:jpe?g|png|webp))["\']#i';
-		if ( ! preg_match( $re, $html, $m ) ) {
+		$re   = '#/' . preg_quote( $stem, '#' ) . '\.(?:jpe?g|png|webp)$#i';
+		$href = '';
+		foreach ( self::tags( $html, 'a' ) as $t ) {
+			$h = $t['attrs']['href'] ?? '';
+			if ( '' !== $h && preg_match( $re, $h ) ) {
+				$href = $h;
+				break;
+			}
+		}
+		if ( '' === $href ) {
 			return $u;
 		}
-		$link = html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$link = html_entity_decode( $href, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		if ( '/' === substr( $link, 0, 1 ) && '/' !== substr( $link, 1, 1 ) ) {
 			$host = wp_parse_url( $u, PHP_URL_SCHEME ) . '://' . wp_parse_url( $u, PHP_URL_HOST );
 			$link = $host . $link;
@@ -427,7 +454,7 @@ final class BKF_Pub_Price {
 
 	/** True when the page (scripts included) names this ISBN. */
 	private static function names_isbn( string $html, string $isbn_digits ): bool {
-		if ( '' === $isbn_digits || ! preg_match_all( '/97[89][\d\-\s]{10,16}/', preg_replace( '/<[^>]*>/', ' ', $html ), $mm ) ) {
+		if ( '' === $isbn_digits || ! preg_match_all( '/97[89][\d\-\s]{10,16}/', (string) preg_replace( '/<[^<>]*>/', ' ', $html ), $mm ) ) {
 			return false;
 		}
 		return in_array( $isbn_digits, array_map( array( 'BKF_Record', 'isbn_digits' ), array_map( 'trim', $mm[0] ) ), true );
@@ -435,10 +462,13 @@ final class BKF_Pub_Price {
 
 	/** The page's canonical address on the same site, else the address read. */
 	private static function canonical( string $html, string $url ): string {
-		if ( preg_match( '#<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']#i', $html, $m ) || preg_match( '#<link[^>]+href=["\']([^"\']+)["\'][^>]+rel=["\']canonical["\']#i', $html, $m ) ) {
-			$u = self::abs_url( $m[1] );
-			if ( '' !== $u && self::same_site( $u, $url ) ) {
-				return $u;
+		foreach ( self::tags( $html, 'link' ) as $t ) {
+			if ( 'canonical' === strtolower( trim( $t['attrs']['rel'] ?? '' ) ) && '' !== ( $t['attrs']['href'] ?? '' ) ) {
+				$u = self::abs_url( $t['attrs']['href'] );
+				if ( '' !== $u && self::same_site( $u, $url ) ) {
+					return $u;
+				}
+				break;
 			}
 		}
 		return self::abs_url( $url );
@@ -458,16 +488,25 @@ final class BKF_Pub_Price {
 	 */
 	private static function title_link( string $html, string $url, string $title ): string {
 		$want = trim( self::fold( $title ) );
-		if ( '' === $want || ! preg_match_all( '#<a\s[^>]*href=["\']([^"\'\#]+)["\'][^>]*>(.*?)</a>#is', $html, $m, PREG_SET_ORDER ) ) {
+		if ( '' === $want ) {
 			return '';
 		}
 		$host = wp_parse_url( $url, PHP_URL_SCHEME ) . '://' . wp_parse_url( $url, PHP_URL_HOST );
-		foreach ( $m as $a ) {
-			$text = trim( self::fold( self::text( $a[2] ) ) );
+		foreach ( self::tags( $html, 'a' ) as $t ) {
+			$h = $t['attrs']['href'] ?? '';
+			if ( '' === $h || false !== strpos( $h, '#' ) ) {
+				continue;
+			}
+			// The link's text: up to </a>, at most 2000 bytes on.
+			$end = stripos( substr( $html, $t['end'], 2000 ), '</a>' );
+			if ( false === $end ) {
+				continue;
+			}
+			$text = trim( self::fold( self::text( substr( $html, $t['end'], $end ) ) ) );
 			if ( '' === $text || ( $text !== $want && 0 !== strpos( $text, $want . ' ' ) && 0 !== strpos( $text, $want . ':' ) ) ) {
 				continue;
 			}
-			$href = html_entity_decode( $a[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$href = html_entity_decode( $h, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 			if ( '/' === substr( $href, 0, 1 ) && '/' !== substr( $href, 1, 1 ) ) {
 				$href = $host . $href;
 			}
@@ -481,13 +520,31 @@ final class BKF_Pub_Price {
 
 	/** The visible text of a page, one space between words. */
 	private static function text( string $html ): string {
-		$t = html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$t = html_entity_decode( self::strip( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		return trim( (string) preg_replace( '/[\s\x{00a0}]+/u', ' ', $t ) );
+	}
+
+	/**
+	 * 1.13.11: wp_strip_all_tags() in linear time. Scripts and styles go
+	 * with their content (an unclosed one up to the end), then the tags.
+	 */
+	private static function strip( string $html ): string {
+		$out = '';
+		$pos = 0;
+		$len = strlen( $html );
+		while ( $pos < $len && 1 === preg_match( '#<(script|style)\b#i', $html, $m, PREG_OFFSET_CAPTURE, $pos ) ) {
+			$out  .= substr( $html, $pos, $m[0][1] - $pos );
+			$close = stripos( $html, '</' . $m[1][0], $m[0][1] );
+			$gt    = false === $close ? false : strpos( $html, '>', $close );
+			$pos   = false === $gt ? $len : $gt + 1;
+		}
+		$out .= (string) substr( $html, $pos );
+		return trim( strip_tags( $out ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- scripts and styles are already gone.
 	}
 
 	/** True when the page (scripts included) names ISBNs and none is this title's. */
 	private static function other_book( string $html, string $isbn_digits ): bool {
-		if ( ! preg_match_all( '/97[89][\d\-\s]{10,16}/', preg_replace( '/<[^>]*>/', ' ', $html ), $mm ) ) {
+		if ( ! preg_match_all( '/97[89][\d\-\s]{10,16}/', (string) preg_replace( '/<[^<>]*>/', ' ', $html ), $mm ) ) {
 			return false;
 		}
 		$seen = array_filter( array_unique( array_map( array( 'BKF_Record', 'isbn_digits' ), array_map( 'trim', $mm[0] ) ) ) );
@@ -518,7 +575,7 @@ final class BKF_Pub_Price {
 			}
 			$l   = preg_quote( self::fold( trim( $label ) ), '/' );
 			$num = '[^\d]{0,20}?(\d{1,6}(?:[.,]\d{3})*(?:[.,]\d{1,2})?)(?!\d)';
-			if ( mb_strlen( $t ) >= 3 && preg_match( '/' . preg_quote( $t, '/' ) . '(?:(?!' . $l . ')(?!\d{4})(?!\d+[.,]\d).){0,150}?' . $l . $num . '/isu', $flat, $m ) ) {
+			if ( mb_strlen( $t ) >= 3 && preg_match( '/' . preg_quote( $t, '/' ) . '(?:(?!' . $l . ')(?!\d{4})(?!\d{1,12}[.,]\d).){0,150}?' . $l . $num . '/isu', $flat, $m ) ) {
 				$p = self::num( $m[1] );
 				if ( null !== $p ) {
 					return $p;
@@ -580,12 +637,24 @@ final class BKF_Pub_Price {
 		return null;
 	}
 
-	/** Every schema.org Product in a JSON-LD document (top level, @graph, lists). */
-	private static function products( array $d, int $depth = 0 ): array {
-		if ( $depth > 4 ) {
-			return array();
+	/**
+	 * Every schema.org Product in a JSON-LD document (top level, @graph,
+	 * lists). 1.13.11: collected in one list, at most MAX_PROD products
+	 * and 20 times as many nodes visited.
+	 */
+	private static function products( array $d ): array {
+		$out   = array();
+		$nodes = self::MAX_PROD * 20;
+		self::collect( $d, 0, $out, $nodes );
+		return $out;
+	}
+
+	/** products(): one node and what it holds. */
+	private static function collect( array $d, int $depth, array &$out, int &$nodes ): void {
+		if ( $depth > 4 || $nodes <= 0 || count( $out ) >= self::MAX_PROD ) {
+			return;
 		}
-		$out  = array();
+		--$nodes;
 		$type = $d['@type'] ?? '';
 		$type = is_array( $type ) ? $type : array( $type );
 		if ( array_intersect( array( 'Product', 'Book', 'ProductModel', 'IndividualProduct' ), $type ) ) {
@@ -596,7 +665,7 @@ final class BKF_Pub_Price {
 				$list = isset( $d[ $k ][0] ) || array() === $d[ $k ] ? $d[ $k ] : array( $d[ $k ] );
 				foreach ( $list as $x ) {
 					if ( is_array( $x ) ) {
-						$out = array_merge( $out, self::products( $x, $depth + 1 ) );
+						self::collect( $x, $depth + 1, $out, $nodes );
 					}
 				}
 			}
@@ -604,8 +673,103 @@ final class BKF_Pub_Price {
 		if ( isset( $d[0] ) ) {
 			foreach ( $d as $x ) {
 				if ( is_array( $x ) ) {
-					$out = array_merge( $out, self::products( $x, $depth + 1 ) );
+					self::collect( $x, $depth + 1, $out, $nodes );
 				}
+			}
+		}
+	}
+
+	/* ---------------------------------------------------------------------
+	 * 1.13.11: tags read in linear time. A hostile page can be 2 MB of
+	 * markup made to make nested regexes backtrack, so tags are found with
+	 * one bounded pattern and their attributes read one by one.
+	 * ------------------------------------------------------------------- */
+
+	/**
+	 * Every <$name …> tag in order: attrs (lower-case names, raw values)
+	 * and end (the byte after ">"). At most 5000 tags, read one by one so
+	 * memory stays small.
+	 */
+	private static function tags( string $html, string $name ): array {
+		$out = array();
+		$pos = 0;
+		$re  = '#<' . $name . '\b([^<>]{0,' . self::MAX_TAG . '})>#i';
+		while ( count( $out ) < 5000 && 1 === preg_match( $re, $html, $m, PREG_OFFSET_CAPTURE, $pos ) ) {
+			$pos   = $m[0][1] + strlen( $m[0][0] );
+			$out[] = array(
+				'attrs' => self::attrs( $m[1][0] ),
+				'end'   => $pos,
+			);
+		}
+		return $out;
+	}
+
+	/** The attributes of one tag's inside: name => raw value (first wins). */
+	private static function attrs( string $s ): array {
+		$a = array();
+		if ( preg_match_all( '/([a-z_:][-a-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+))/i', $s, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $x ) {
+				$k = strtolower( $x[1] );
+				if ( ! isset( $a[ $k ] ) ) {
+					$a[ $k ] = (string) ( ( $x[4] ?? '' ) . ( $x[3] ?? '' ) . $x[2] );
+				}
+			}
+		}
+		return $a;
+	}
+
+	/** The content of the first <meta property="…"> among $props, or ''. */
+	private static function meta_content( string $html, array $props ): string {
+		foreach ( self::tags( $html, 'meta' ) as $t ) {
+			$p = strtolower( trim( $t['attrs']['property'] ?? '' ) );
+			if ( in_array( $p, $props, true ) && '' !== trim( $t['attrs']['content'] ?? '' ) ) {
+				return trim( $t['attrs']['content'] );
+			}
+		}
+		return '';
+	}
+
+	/** The number in content="…" of the first tag with itemprop="price", or ''. */
+	private static function itemprop_price( string $html ): string {
+		if ( ! preg_match_all( '/itemprop\s*=\s*["\']price["\']/i', $html, $m, PREG_OFFSET_CAPTURE ) ) {
+			return '';
+		}
+		foreach ( array_slice( $m[0], 0, 200 ) as $hit ) {
+			// The tag around the attribute, within MAX_TAG bytes each way.
+			$from   = max( 0, $hit[1] - self::MAX_TAG );
+			$before = substr( $html, $from, $hit[1] - $from );
+			$open   = strrpos( $before, '<' );
+			$close  = strpos( substr( $html, $hit[1], self::MAX_TAG ), '>' );
+			if ( false === $open || false === $close || false !== strpos( substr( $before, $open ), '>' ) ) {
+				continue;
+			}
+			$inside = substr( $before, $open ) . substr( $html, $hit[1], $close );
+			$c      = trim( self::attrs( $inside )['content'] ?? '' );
+			if ( '' !== $c && preg_match( '/^[\d.,]+$/', $c ) ) {
+				return $c;
+			}
+		}
+		return '';
+	}
+
+	/** The inside of every <script type="application/ld+json"> (at most 50, each at most MAX_JSON). */
+	private static function ld_json( string $html ): array {
+		$out = array();
+		$pos = 0;
+		foreach ( self::tags( $html, 'script' ) as $t ) {
+			if ( $t['end'] <= $pos || 'application/ld+json' !== strtolower( trim( $t['attrs']['type'] ?? '' ) ) ) {
+				continue;
+			}
+			$end = stripos( $html, '</script', $t['end'] );
+			if ( false === $end ) {
+				break;
+			}
+			$pos = $end;
+			if ( $end - $t['end'] <= self::MAX_JSON ) {
+				$out[] = substr( $html, $t['end'], $end - $t['end'] );
+			}
+			if ( count( $out ) >= 50 ) {
+				break;
 			}
 		}
 		return $out;

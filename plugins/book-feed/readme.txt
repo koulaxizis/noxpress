@@ -5,7 +5,7 @@ Tags: woocommerce, books, isbn, bookpoint, product import
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.13.10
+Stable tag: 1.13.11
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -101,6 +101,13 @@ The settings, the history, the password, the scheduled actions and the plugin's 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.11 =
+* Security hardening (NXS-32): publisher pages are read with bounded, linear-time parsing (tags one by one, scripts and styles removed in one pass, at most 200 JSON-LD products, Store API answers up to 1 MB) and stream to a temporary file within the 2 MB limit.
+* A book's page from a Store API answer is kept only when it is on the publisher's own site.
+* Cover downloads stop at the 10 MB limit, and images above 25 megapixels or animated GIF/WebP files are refused before they are decoded.
+* A cover that Book Feed downloaded and then replaced is deleted once no product uses it (catalogue, back and publisher covers). A cover file of another product is never reused or rewritten.
+* Once https has worked for the catalogue's host, that is kept as an option for the host, so a cleared cache or a connection test never brings plain http back.
 
 = 1.13.10 =
 * Covers, publisher pages and prices are fetched through Core's public_get(), which ties the connection to the checked addresses.

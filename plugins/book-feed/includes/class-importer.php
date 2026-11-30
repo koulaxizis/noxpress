@@ -48,9 +48,13 @@ final class BKF_Importer {
 
 	const SOURCE    = 'bookpoint';
 	const MAX_IMAGE = 10485760; // 10 MB
+	const MAX_PIXEL = 25000000; // 1.13.11: 25 megapixels at most
 
 	/** True when the last sideload() reused an attachment already in the library. */
 	private static $reused = false;
+
+	/** 1.13.11: replaced covers to delete after the save: [old id, new id]. */
+	private static $drop = array();
 
 	/** Ids changed during this request (for noxpress_products_changed). */
 	private static $changed = array();
@@ -1093,11 +1097,13 @@ final class BKF_Importer {
 		// A cover taken from the publisher's page stays until a full update.
 		$from_pub = '' !== (string) get_post_meta( $pid, '_bkf_pub_cover_src', true ) && $p->get_image_id();
 		if ( '' !== $r['cover'] && ! in_array( $r['cover'], $failed, true ) && ( $force || ! $from_pub ) && ( $force || (string) get_post_meta( $pid, '_bkf_cover_src', true ) !== $r['cover'] || ! $p->get_image_id() ) ) {
+			$old = (int) $p->get_image_id();
 			$att = self::sideload( $r['cover'], $pid, $r, '' );
 			if ( ! $att ) {
 				$fail[] = $r['cover'];
 			} else {
 				$p->set_image_id( $att );
+				self::$drop[] = array( $old, $att );
 				update_post_meta( $pid, '_bkf_cover_src', $r['cover'] );
 				delete_post_meta( $pid, '_bkf_pub_cover_src' );
 				$changed = true;
@@ -1107,11 +1113,17 @@ final class BKF_Importer {
 			$changed = true;
 		}
 		if ( $s['back_cover'] && '' !== $r['back'] && ! in_array( $r['back'], $failed, true ) && ( $force || (string) get_post_meta( $pid, '_bkf_back_src', true ) !== $r['back'] ) ) {
-			$att = self::sideload( $r['back'], $pid, $r, '-back' );
+			$old_src = (string) get_post_meta( $pid, '_bkf_back_src', true );
+			$att     = self::sideload( $r['back'], $pid, $r, '-back' );
 			if ( ! $att ) {
 				$fail[] = $r['back'];
 			} else {
-				$gallery = array_values( array_diff( $p->get_gallery_image_ids(), array( $att ) ) );
+				// 1.13.11: the back cover it replaces leaves the gallery.
+				$old     = '' !== $old_src ? self::own_cover( $old_src, $pid ) : 0;
+				$gallery = array_values( array_diff( $p->get_gallery_image_ids(), array( $att, $old ) ) );
+				if ( $old ) {
+					self::$drop[] = array( $old, $att );
+				}
 				array_unshift( $gallery, $att );
 				$p->set_gallery_image_ids( $gallery );
 				update_post_meta( $pid, '_bkf_back_src', $r['back'] );
@@ -1128,7 +1140,59 @@ final class BKF_Importer {
 		if ( $changed ) {
 			$p->save();
 		}
+		// 1.13.11: covers this plugin downloaded and replaced go, once the
+		// product no longer uses them and no other product does.
+		$drop       = self::$drop;
+		self::$drop = array();
+		if ( $changed ) {
+			foreach ( $drop as $pair ) {
+				self::drop_cover( (int) $pair[0], (int) $pair[1], $pid );
+			}
+		}
 		return $changed;
+	}
+
+	/** The attachment of this product downloaded from $src, or 0. */
+	private static function own_cover( string $src, int $pid ): int {
+		$found = get_posts(
+			array(
+				'post_type'      => 'attachment',
+				'post_status'    => 'inherit',
+				'post_parent'    => $pid,
+				'meta_key'       => '_bkf_cover_src', // phpcs:ignore WordPress.DB.SlowDBQuery -- one indexed lookup.
+				'meta_value'     => $src, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'fields'         => 'ids',
+				'posts_per_page' => 1,
+			)
+		);
+		return $found ? (int) $found[0] : 0;
+	}
+
+	/**
+	 * 1.13.11: deletes a replaced cover when Book Feed downloaded it for
+	 * this product (_bkf_cover_src, attached here) and no product or post
+	 * uses it as its image or in a gallery.
+	 */
+	private static function drop_cover( int $old, int $new, int $pid ): void {
+		global $wpdb;
+		if ( ! $old || $old === $new || 'attachment' !== get_post_type( $old ) || (int) wp_get_post_parent_id( $old ) !== $pid || '' === (string) get_post_meta( $old, '_bkf_cover_src', true ) ) {
+			return;
+		}
+		$p = wc_get_product( $pid );
+		if ( $p && ( (int) $p->get_image_id() === $old || in_array( $old, array_map( 'intval', $p->get_gallery_image_ids() ), true ) ) ) {
+			return;
+		}
+		$used = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT post_id FROM {$wpdb->postmeta} WHERE ( meta_key = '_thumbnail_id' AND meta_value = %s ) OR ( meta_key = '_product_image_gallery' AND CONCAT( ',', meta_value, ',' ) LIKE %s ) LIMIT 1",
+				(string) $old,
+				'%,' . $wpdb->esc_like( (string) $old ) . ',%'
+			)
+		);
+		if ( null !== $used ) {
+			return;
+		}
+		wp_delete_attachment( $old, true );
 	}
 
 	/**
@@ -1156,8 +1220,12 @@ final class BKF_Importer {
 			return false;
 		}
 		if ( self::pixels( $att ) > self::pixels( $cur ) ) {
-			self::keep_image_text( $cur, $att );
+			// 1.13.11: texts move only onto a file of this product.
+			if ( (int) wp_get_post_parent_id( $att ) === $pid ) {
+				self::keep_image_text( $cur, $att );
+			}
 			$p->set_image_id( $att );
+			self::$drop[] = array( $cur, $att );
 			update_post_meta( $pid, '_bkf_pub_cover_src', $url );
 			delete_post_meta( $pid, '_bkf_pub_cover_no' );
 			return true;
@@ -1216,21 +1284,39 @@ final class BKF_Importer {
 		return is_array( $size ) ? (int) $size[0] * (int) $size[1] : 0;
 	}
 
+	/**
+	 * 1.13.11: an animated GIF or WebP, whose frames the image
+	 * editor may unpack one by one past the pixel check: not a cover.
+	 */
+	private static function animated( string $file, string $mime ): bool {
+		if ( 'image/gif' === $mime ) {
+			$data = (string) file_get_contents( $file, false, null, 0, self::MAX_IMAGE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own temporary file.
+			return substr_count( $data, "\x21\xF9\x04" ) > 1;
+		}
+		if ( 'image/webp' === $mime ) {
+			$head = (string) file_get_contents( $file, false, null, 0, 32 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			return strlen( $head ) > 20 && 'VP8X' === substr( $head, 12, 4 ) && 0 !== ( ord( $head[20] ) & 0x02 );
+		}
+		return false;
+	}
+
 	/** Downloads one image; attachment id or 0 (logged). */
 	private static function sideload( string $url, int $pid, array $r, string $suffix ): int {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
-		// Same source already in the library: reuse it.
+		// Same source already in the library: reuse it. 1.13.11: only a
+		// file of this product or of none, never another product's.
 		$found = get_posts(
 			array(
-				'post_type'      => 'attachment',
-				'post_status'    => 'inherit',
-				'meta_key'       => '_bkf_cover_src', // phpcs:ignore WordPress.DB.SlowDBQuery -- one indexed lookup.
-				'meta_value'     => $url, // phpcs:ignore WordPress.DB.SlowDBQuery
-				'fields'         => 'ids',
-				'posts_per_page' => 1,
+				'post_type'       => 'attachment',
+				'post_status'     => 'inherit',
+				'post_parent__in' => array( $pid, 0 ),
+				'meta_key'        => '_bkf_cover_src', // phpcs:ignore WordPress.DB.SlowDBQuery -- one indexed lookup.
+				'meta_value'      => $url, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'fields'          => 'ids',
+				'posts_per_page'  => 1,
 			)
 		);
 		if ( $found ) {
@@ -1244,9 +1330,11 @@ final class BKF_Importer {
 		$res = $tmp ? BKF_Client::public_get(
 			$url,
 			array(
-				'timeout'  => 10,
-				'stream'   => true,
-				'filename' => $tmp,
+				'timeout'             => 10,
+				'stream'              => true,
+				'filename'            => $tmp,
+				// 1.13.11: the download stops at the limit.
+				'limit_response_size' => self::MAX_IMAGE + 1,
 			)
 		) : new WP_Error( 'bkf_tmp', __( 'Δεν δημιουργήθηκε προσωρινό αρχείο.', 'book-feed' ) );
 		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
@@ -1267,6 +1355,14 @@ final class BKF_Importer {
 		if ( $size <= 0 || $size > self::MAX_IMAGE || ! isset( $exts[ $mime ] ) ) {
 			wp_delete_file( $tmp );
 			BKF_Log::add( 'error', $pid, $r['isbn'], $r['title'], array( 'image' ), __( 'Το εξώφυλλο δεν είναι εικόνα JPEG, PNG, GIF ή WebP έως 10 MB.', 'book-feed' ) );
+			return 0;
+		}
+		// 1.13.11: the size in pixels is read from the header before any
+		// decoding, so a small file cannot unpack into a huge picture.
+		$dim = @getimagesize( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ( ! is_array( $dim ) || (int) $dim[0] <= 0 || (int) $dim[1] <= 0 || (int) $dim[0] * (int) $dim[1] > self::MAX_PIXEL || self::animated( $tmp, $mime ) ) {
+			wp_delete_file( $tmp );
+			BKF_Log::add( 'error', $pid, $r['isbn'], $r['title'], array( 'image' ), __( 'Το εξώφυλλο είναι κινούμενο, μεγαλύτερο από 25 megapixel ή δεν διαβάζεται: δεν κατέβηκε.', 'book-feed' ) );
 			return 0;
 		}
 

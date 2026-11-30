@@ -37,6 +37,10 @@ defined( 'ABSPATH' ) || exit;
 final class TFI_Importer {
 
 	const MAX_IMAGE = 10485760; // 10 MB
+	const MAX_PIXEL = 25000000; // 1.0.11: 25 megapixels at most
+
+	/** 1.0.11: replaced covers to delete after the save: [old id, new id, product id]. */
+	private static $drop = array();
 
 	/** Ids changed during this request (for noxpress_products_changed). */
 	private static $changed = array();
@@ -201,6 +205,7 @@ final class TFI_Importer {
 		if ( $p ) {
 			if ( self::write_image( $p, $r ) ) {
 				$p->save();
+				self::drop_covers();
 			}
 			self::store_hashes( $p, TFI_Settings::SYNC_FIELDS );
 		}
@@ -225,6 +230,7 @@ final class TFI_Importer {
 		}
 		$was_gone    = '1' === (string) get_post_meta( $pid, '_tfi_gone', true );
 		$gone_status = (string) get_post_meta( $pid, '_tfi_gone_status', true );
+		self::$drop = array();
 		try {
 			$before = self::snapshot( $p );
 			$linked = '1' === (string) $p->get_meta( '_tfi_linked', true, 'edit' );
@@ -254,7 +260,9 @@ final class TFI_Importer {
 			$changed = self::snapshot( $p ) !== $before || $was_gone;
 			if ( $changed ) {
 				$p->save();
+				self::drop_covers();
 			}
+			self::$drop = array();
 			if ( $was_gone && 'draft' === $gone_status && 'draft' === get_post_status( $pid ) ) {
 				// It went to draft when it left the feed: back as it was.
 				wp_update_post(
@@ -623,7 +631,51 @@ final class TFI_Importer {
 			return false;
 		}
 		$p->set_image_id( $att );
+		self::$drop[] = array( $cur, $att, (int) $p->get_id() );
 		return true;
+	}
+
+	/**
+	 * 1.0.11: deletes the covers replaced in this save when Trade Feed
+	 * downloaded them for that product (_tfi_img_src, attached there) and
+	 * no product or post uses them as image or in a gallery.
+	 */
+	private static function drop_covers(): void {
+		global $wpdb;
+		$list       = self::$drop;
+		self::$drop = array();
+		foreach ( $list as $d ) {
+			list( $old, $new, $pid ) = array_map( 'intval', $d );
+			if ( ! $old || $old === $new || 'attachment' !== get_post_type( $old ) || (int) wp_get_post_parent_id( $old ) !== $pid || '' === (string) get_post_meta( $old, '_tfi_img_src', true ) ) {
+				continue;
+			}
+			$used = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->prepare(
+					"SELECT post_id FROM {$wpdb->postmeta} WHERE ( meta_key = '_thumbnail_id' AND meta_value = %s ) OR ( meta_key = '_product_image_gallery' AND CONCAT( ',', meta_value, ',' ) LIKE %s ) LIMIT 1",
+					(string) $old,
+					'%,' . $wpdb->esc_like( (string) $old ) . ',%'
+				)
+			);
+			if ( null === $used ) {
+				wp_delete_attachment( $old, true );
+			}
+		}
+	}
+
+	/**
+	 * 1.0.11: an animated GIF or WebP, whose frames the image
+	 * editor may unpack one by one past the pixel check: not a cover.
+	 */
+	private static function animated( string $file, string $mime ): bool {
+		if ( 'image/gif' === $mime ) {
+			$data = (string) file_get_contents( $file, false, null, 0, self::MAX_IMAGE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own temporary file.
+			return substr_count( $data, "\x21\xF9\x04" ) > 1;
+		}
+		if ( 'image/webp' === $mime ) {
+			$head = (string) file_get_contents( $file, false, null, 0, 32 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			return strlen( $head ) > 20 && 'VP8X' === substr( $head, 12, 4 ) && 0 !== ( ord( $head[20] ) & 0x02 );
+		}
+		return false;
 	}
 
 	private static function sideload( string $url, int $pid, array $r ): int {
@@ -646,9 +698,24 @@ final class TFI_Importer {
 			return (int) $found[0];
 		}
 
-		$tmp = download_url( $url, 15 );
-		if ( is_wp_error( $tmp ) ) {
-			TFI_Log::add( 'error', $pid, $r['isbn'], $r['title'], array( 'image' ), $tmp->get_error_message() );
+		// 1.0.11: the cover address comes from another site, so it goes
+		// through Core's public-address check, redirects included, and the
+		// connection is tied to the addresses that were checked.
+		$tmp = wp_tempnam( $url );
+		$res = $tmp ? Noxpress_Safe::public_get(
+			$url,
+			array(
+				'timeout'             => 15,
+				'stream'              => true,
+				'filename'            => $tmp,
+				'limit_response_size' => self::MAX_IMAGE + 1,
+			)
+		) : new WP_Error( 'tfi_tmp', __( 'Δεν δημιουργήθηκε προσωρινό αρχείο.', 'trade-feed-import' ) );
+		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+			if ( $tmp ) {
+				wp_delete_file( $tmp );
+			}
+			TFI_Log::add( 'error', $pid, $r['isbn'], $r['title'], array( 'image' ), is_wp_error( $res ) ? $res->get_error_message() : 'HTTP ' . (int) wp_remote_retrieve_response_code( $res ) );
 			return 0;
 		}
 		$size = (int) @filesize( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
@@ -662,6 +729,14 @@ final class TFI_Importer {
 		if ( $size <= 0 || $size > self::MAX_IMAGE || ! isset( $exts[ $mime ] ) ) {
 			wp_delete_file( $tmp );
 			TFI_Log::add( 'error', $pid, $r['isbn'], $r['title'], array( 'image' ), __( 'Το εξώφυλλο δεν είναι εικόνα JPEG, PNG, GIF ή WebP έως 10 MB.', 'trade-feed-import' ) );
+			return 0;
+		}
+		// 1.0.11: the size in pixels is read from the header before any
+		// decoding, so a small file cannot unpack into a huge picture.
+		$dim = @getimagesize( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ( ! is_array( $dim ) || (int) $dim[0] <= 0 || (int) $dim[1] <= 0 || (int) $dim[0] * (int) $dim[1] > self::MAX_PIXEL || self::animated( $tmp, $mime ) ) {
+			wp_delete_file( $tmp );
+			TFI_Log::add( 'error', $pid, $r['isbn'], $r['title'], array( 'image' ), __( 'Το εξώφυλλο είναι κινούμενο, μεγαλύτερο από 25 megapixel ή δεν διαβάζεται: δεν κατέβηκε.', 'trade-feed-import' ) );
 			return 0;
 		}
 		$name = function_exists( 'glp_convert' ) ? glp_convert( $r['title'], 'slug' ) : remove_accents( $r['title'] );
