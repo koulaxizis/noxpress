@@ -29,6 +29,15 @@ final class Noxpress_Safe {
 	const PRIVATE_ERROR = 'noxpress_private_url';
 
 	/**
+	 * Checked addresses of the request public_get() is making: "host:port"
+	 * => list of IPs. The http_api_curl hook ties every connection of that
+	 * request (redirects included) to them, so a DNS answer that changes
+	 * between the check and the connection (rebinding) cannot reach an
+	 * internal address (Core 1.6.2).
+	 */
+	private static $pins = array();
+
+	/**
 	 * True when the URL is http(s) and its host resolves only to public
 	 * addresses (no loopback, private, link-local 169.254/16 or reserved
 	 * ranges). wp_safe_remote_get() alone lets 169.254/16 through. Both
@@ -38,16 +47,31 @@ final class Noxpress_Safe {
 	 * allow a host.
 	 */
 	public static function public_url( string $url ): bool {
+		return null !== self::resolve_public( $url );
+	}
+
+	/**
+	 * The checked target of a public URL: array{host:string, port:int,
+	 * ips:string[]} (ips empty when the site allows the host through
+	 * http_request_host_is_external), or null when it is not public.
+	 */
+	public static function resolve_public( string $url ): ?array {
 		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
 		if ( 'http' !== $scheme && 'https' !== $scheme ) {
-			return false;
+			return null;
 		}
 		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
 		if ( '' === $host ) {
-			return false;
+			return null;
 		}
+		$port = (int) wp_parse_url( $url, PHP_URL_PORT );
+		$port = $port > 0 ? $port : ( 'https' === $scheme ? 443 : 80 );
 		if ( apply_filters( 'http_request_host_is_external', false, $host, $url ) ) {
-			return true;
+			return array(
+				'host' => $host,
+				'port' => $port,
+				'ips'  => array(),
+			);
 		}
 		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
 			$ips = array( $host );
@@ -62,14 +86,47 @@ final class Noxpress_Safe {
 			}
 		}
 		if ( ! $ips ) {
-			return false;
+			return null;
 		}
 		foreach ( $ips as $ip ) {
 			if ( ! self::public_ip( (string) $ip ) ) {
-				return false;
+				return null;
 			}
 		}
-		return true;
+		return array(
+			'host' => $host,
+			'port' => $port,
+			'ips'  => array_values( array_unique( array_map( 'strval', $ips ) ) ),
+		);
+	}
+
+	/** Remembers the checked addresses of a target for the running public_get(). */
+	private static function add_pin( array $t ): void {
+		if ( $t['ips'] && ! filter_var( $t['host'], FILTER_VALIDATE_IP ) ) {
+			self::$pins[ $t['host'] . ':' . $t['port'] ] = $t['ips'];
+		}
+	}
+
+	/**
+	 * http_api_curl hook of public_get(): CURLOPT_RESOLVE with the checked
+	 * addresses, so cURL connects to them and not to a new DNS answer. TLS
+	 * still checks the certificate against the host name.
+	 *
+	 * @param resource|\CurlHandle $handle cURL handle.
+	 */
+	public static function pin_curl( $handle ): void {
+		if ( ! self::$pins || ! defined( 'CURLOPT_RESOLVE' ) ) {
+			return;
+		}
+		$list = array();
+		foreach ( self::$pins as $hp => $ips ) {
+			$v = array();
+			foreach ( $ips as $ip ) {
+				$v[] = false !== strpos( $ip, ':' ) ? '[' . $ip . ']' : $ip;
+			}
+			$list[] = $hp . ':' . implode( ',', $v );
+		}
+		curl_setopt( $handle, CURLOPT_RESOLVE, $list ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- the WordPress HTTP API hands us its own cURL handle.
 	}
 
 	/** True for a public IPv4 / IPv6 address. */
@@ -120,7 +177,12 @@ final class Noxpress_Safe {
 	 * wp_safe_remote_get's own redirect check).
 	 */
 	public static function check_redirect( $location ): void {
-		if ( self::public_url( (string) $location ) || ! class_exists( '\WpOrg\Requests\Exception' ) ) {
+		$t = self::resolve_public( (string) $location );
+		if ( null !== $t ) {
+			self::add_pin( $t );
+			return;
+		}
+		if ( ! class_exists( '\WpOrg\Requests\Exception' ) ) {
 			return;
 		}
 		throw new \WpOrg\Requests\Exception( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
@@ -134,14 +196,21 @@ final class Noxpress_Safe {
 	 * @return array|WP_Error
 	 */
 	public static function public_get( string $url, array $args = array(), string $method = 'GET' ) {
-		if ( ! self::public_url( $url ) ) {
+		$t = self::resolve_public( $url );
+		if ( null === $t ) {
 			return new WP_Error( self::PRIVATE_ERROR, __( 'Η διεύθυνση δεν είναι δημόσια (τοπικό ή εσωτερικό δίκτυο): το αίτημα δεν στάλθηκε.', 'noxpress' ) );
 		}
+		$outer      = self::$pins;
+		self::$pins = array();
+		self::add_pin( $t );
 		add_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10, 1 );
+		add_action( 'http_api_curl', array( __CLASS__, 'pin_curl' ), 10, 1 );
 		try {
 			$r = 'POST' === strtoupper( $method ) ? wp_safe_remote_post( $url, $args ) : wp_safe_remote_get( $url, $args );
 		} finally {
 			remove_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10 );
+			remove_action( 'http_api_curl', array( __CLASS__, 'pin_curl' ), 10 );
+			self::$pins = $outer;
 		}
 		return $r;
 	}

@@ -5,7 +5,7 @@ Tags: smtp, email, mail log, proton mail, deliverability
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -75,6 +75,9 @@ What is not in 1.0.0: OAuth sign-in for Gmail and Microsoft 365 (their SMTP with
 3. Tools → Test email. When it arrives, deactivate your old mail plugin, then Connection → Turn on.
 
 == Changelog ==
+
+= 1.0.7 =
+* Noxpress Core 1.6.2 (security hardening): requests to addresses that come from settings or other sites connect only to the addresses that were checked as public, redirects included, so a DNS answer that changes in between (DNS rebinding) cannot reach the local network.
 
 = 1.0.6 =
 * Security hardening: a wp-config.php constant (MRL_PRIMARY_SECRET, MRL_BACKUP_SECRET) is tied to a connection with a pin signed with the salts, and only an administrator who can change the site's files ties it, the first time too. A pin written by hand counts as another connection, and without real salts no pin is valid. Pins from earlier versions are not signed by themselves: after the update, such an administrator checks the connection and saves it once (until then the constant is not used). On multisite the same file rule applies to network administrators. When file editing is off, define MRL_ALLOW_PIN as true in wp-config.php for a moment to tie the constant.
