@@ -6,6 +6,8 @@ index.html stays the one source the threads edit: cards, EN/EL dictionaries
 This script writes what is derived from it and from the repo:
 
   1. In every plugin card of index.html
+       - the screenshot media/shots/<slug>.webp (when there is one) at the top
+         of «All features», where it loads only when the card is opened;
        - the requirements line `<div class="reqs" data-cat="<cat>">` right under
          `.meta`, from the plugin header (Requires at least, Requires PHP,
          WC requires at least) and the Hub category of updates.json;
@@ -34,6 +36,7 @@ import html as htmlmod
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -91,6 +94,41 @@ def reqs_text(h):
     return ' · '.join(parts)
 
 
+def webp_size(path):
+    """(width, height) of a WebP file, from its header (VP8, VP8L or VP8X)."""
+    with open(path, 'rb') as f:
+        head = f.read(30)
+    if head[:4] != b'RIFF' or head[8:12] != b'WEBP':
+        return None
+    kind = head[12:16]
+    if kind == b'VP8X':
+        w = 1 + int.from_bytes(head[24:27], 'little')
+        h = 1 + int.from_bytes(head[27:30], 'little')
+        return w, h
+    if kind == b'VP8 ':
+        w, h = struct.unpack('<HH', head[26:30])
+        return w & 0x3fff, h & 0x3fff
+    if kind == b'VP8L':
+        b = int.from_bytes(head[21:25], 'little')
+        return (b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1
+    return None
+
+
+SHOT_RE = re.compile(r'\n[ \t]*<figure class="card-shot">.*?</figure>', re.S)
+
+
+def shot_markup(slug, name, indent):
+    """Screenshot inside «All features» (media/shots/<slug>.webp), or '' without one."""
+    rel = 'media/shots/%s.webp' % slug
+    full = os.path.join(ROOT, rel)
+    if not os.path.isfile(full):
+        return ''
+    size = webp_size(full) or (1120, 700)
+    return ('\n%s<figure class="card-shot"><a href="%s"><img src="%s" width="%d" height="%d" loading="lazy" decoding="async" alt="%s"></a>'
+            '<figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>') % (
+        indent, rel, rel, size[0], size[1], htmlmod.escape(name, quote=True))
+
+
 def card_bounds(page, slug):
     start = page.find('<article class="card" id="%s">' % slug)
     if start < 0:
@@ -118,6 +156,12 @@ def update_cards(page, manifest, errors):
                 errors.append('%s: card has no <div class="meta">' % slug)
                 continue
             card = card[:m.end()] + '\n' + m.group(2) + line + card[m.end():]
+        card = SHOT_RE.sub('', card)
+        m = re.search(r'\n([ \t]*)<summary>.*?</summary>', card)
+        if m:
+            card = card[:m.end()] + shot_markup(slug, manifest[slug].get('name', slug), m.group(1)) + card[m.end():]
+        elif os.path.isfile(os.path.join(ROOT, 'media', 'shots', slug + '.webp')):
+            errors.append('%s: has a screenshot but no <details class="more"> to put it in' % slug)
         tag = re.search(r'/releases/download/(nox-[a-z]{2}-[0-9.]+)/', card)
         if not tag:
             errors.append('%s: card has no download link' % slug)

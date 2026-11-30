@@ -301,6 +301,11 @@ section.plugins { padding-bottom: 40px; }
 #plugins .actions { margin-top: 16px; gap: 8px; }
 #plugins .card[hidden] { display: none; }
 .card .reqs { font-size: 0.8rem; color: var(--muted); margin: -6px 0 10px; }
+.card-shot { margin: 12px 0 4px; }
+.card-shot a { display: block; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+.card-shot a:hover, .card-shot a:focus-visible { border-color: var(--accent); }
+.card-shot img { display: block; width: 100%; height: auto; }
+.card-shot figcaption { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
 /* Quick navigation: Hub categories and a search box (Bible §13). */
 .nx-filter { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .nx-filter[hidden], .nx-none[hidden] { display: none; }
@@ -731,6 +736,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="rs_desc">Sales reporting with automatic per-product VAT extraction and dynamic revenue distribution among beneficiaries — authors, publishers, collaborators. Configure global defaults once, override per product, and let every beneficiary track their own net earnings through a private, key-protected portal with full transparency: sales breakdown, non-sales income, payments and outstanding balances.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/revenue-splitter.webp"><img src="media/shots/revenue-splitter.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Revenue Splitter"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="rs_li1">Per-product VAT override with global default (gross × rate ÷ (100 + rate)), aggregated per VAT rate</li>
 			<li data-i18n="rs_li2">Beneficiary percentage splits with live Σ = 100% validation</li>
@@ -773,6 +779,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="sp_desc">A store-health dashboard and a WordPress home-screen widget for WooCommerce managers: pending and completed orders, refunds, cancellations and stock at a glance. With Revenue Splitter active, it also shows the publisher's profit and what is owed to every other beneficiary for the period.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/store-pulse.webp"><img src="media/shots/store-pulse.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Store Pulse"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="sp_li1">Pending orders (pending, processing, on hold), with a separate count of those older than 7 days</li>
 			<li data-i18n="sp_li2">Completed orders per configurable period: unique customers, average order value and the top 10 best sellers</li>
@@ -802,6 +809,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="sf_desc">Bulk formatting for WooCommerce product texts — safely. Strip stray formatting, normalize whitespace or highlight quotes, parentheses and numbers across your whole catalogue, with preview, dry run and one-click undo for every run.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/smart-formatter.webp"><img src="media/shots/smart-formatter.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Smart Formatter"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="sf_li1">Targets: all published products, hand-picked products, or selected categories / tags</li>
 			<li data-i18n="sf_li2">Fields: short &amp; long description, purchase note, custom attribute values and category / tag descriptions</li>
@@ -831,6 +839,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="tp_desc">Fixes classic WooCommerce themes without a child theme and without touching theme files: product cards, texts, category tiles, theme settings, accessibility, price labels and a care &amp; safety product tab.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/theme-patcher.webp"><img src="media/shots/theme-patcher.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Theme Patcher"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="tp_li1">Product cards: price with the old price struck through, add-to-cart button, rating, sale badge for every product type (variable too), and other plugins' card additions</li>
 			<li data-i18n="tp_li2">Every area on its own: shop / categories / search, related products, up-sells, cross-sells and each theme section with its own product query</li>
@@ -862,6 +871,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="sh_desc">Lean product filters for classic WooCommerce themes: a real category tree, attribute filters with counts, a price slider, and value groups for messy attribute data.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/shop-filters.webp"><img src="media/shots/shop-filters.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Shop Filters"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="sh_li1">Category tree with open / close per parent and any depth; attribute filters with product counts; two-handle price slider without jQuery UI</li>
 			<li data-i18n="sh_li2">Value groups without touching products: e.g. 88 ages in 6 ranges or 350 colours in 12, with suggestions from ranges («6-18M», «3 Ετών+») and keywords</li>
@@ -888,6 +898,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="pf_desc">Links the products that are the same work in another format (print, e-book, audiobook, film, music) and shows an «Available formats» block with label, price and link on each product page.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/product-formats.webp"><img src="media/shots/product-formats.webp" width="1120" height="755" loading="lazy" decoding="async" alt="Product Formats"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="pf_li1">One work per product, with a format and an optional subtitle; five built-in formats plus your own, with Greek and English labels and drag-and-drop order</li>
 			<li data-i18n="pf_li2">Suggestions from slugs (-ebook, -audiobook…), titles and existing upsells, with confidence; nothing changes until you accept</li>
@@ -914,6 +925,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ew_desc">A compliance plugin for any WooCommerce shop: the online withdrawal function the EU requires from 19 June 2026 (Directive 2023/2673; in Greece art. 3ζα of law 2251/1994). A link on every page, a form for customers and guests, a two-step «Confirm withdrawal», an email receipt with date and time, and a request list for the store.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/easy-withdrawal.webp"><img src="media/shots/easy-withdrawal.webp" width="1120" height="737" loading="lazy" decoding="async" alt="Easy Withdrawal"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ew_li1">Form by shortcode in four steps: find the order, choose products and quantities, confirm, receipt; links in order emails, on the thank-you page and in My Account</li>
 			<li data-i18n="ew_li2">Recorded the moment it is confirmed, receipt to the order’s billing email in the customer’s language; signed tokens between steps, rate limit, no page cache</li>
@@ -940,6 +952,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="sn_desc">Two messages for your customers, without third-party plugins: how much is left for free shipping, with a progress bar, in the cart, mini-cart and checkout, and how many business days delivery takes on the product page.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/shipping-notes.webp"><img src="media/shots/shipping-notes.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Shipping Notes"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="sn_li1">Free shipping threshold read from your WooCommerce shipping zones (or a fixed amount), counted like WooCommerce counts it: coupons, tax display, “won” confirmed by the method itself</li>
 			<li data-i18n="sn_li2">Progress bar with empty, remaining and won states in the classic cart, mini-cart and checkout and in the Cart and Checkout blocks; refreshes with WooCommerce’s own fragments and Store API</li>
@@ -967,6 +980,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="bp_desc">A book sample on the product page: the server builds a separate PDF with only the pages you choose, and visitors read it in a full-screen viewer. The full PDF never reaches the browser.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/book-preview.webp"><img src="media/shots/book-preview.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Book Preview"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="bp_li1">Per product: the PDF from the downloadable files or the media library and a page list such as 1-12, 20, 35-40; clear messages for every error</li>
 			<li data-i18n="bp_li2">Own pure-PHP PDF engine for files from any layout app (PDF 1.5+ compressed cross-references, repair of damaged files); unused images and fonts left out; qpdf and Ghostscript as automatic fallbacks</li>
@@ -993,6 +1007,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="cr_desc">One page for every creator of your catalog (authors, illustrators, translators, musicians…), filled automatically with their products by role from your WooCommerce attributes, and their name turned into a link across the store.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/featured-creators.webp"><img src="media/shots/featured-creators.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Featured Creators"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="cr_li1">Creator pages with photo, roles, biography, links (Spotify, YouTube, Instagram… recognised from the address) and lists of interviews, videos and reviews</li>
 			<li data-i18n="cr_li2">Matching by the same slug across the role attributes you choose, with manual fixes for pseudonyms and homonyms and a coverage check</li>
@@ -1018,6 +1033,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="pk_desc">Store pickup as a WooCommerce shipping method, free or with your own cost, with a choice of store, address and opening hours right at checkout.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/store-pickup.webp"><img src="media/shots/store-pickup.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Store Pickup"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="pk_li1">A normal shipping method for your zones, with its own name in Greek and English, cost (0 by default) and tax status; each zone offers all stores or only some</li>
 			<li data-i18n="pk_li2">Your stores with name, address, opening hours and details in Greek and English, an optional map link, active flag and order</li>
@@ -1043,6 +1059,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="hc_desc">Hide product categories and their products from the shop, other listings, search, related products, shortcodes and blocks, with one rule per category and without changing a single product.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/hide-catalog.webp"><img src="media/shots/hide-catalog.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Hide Catalog"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="hc_li1">Per category: hide its products from the shop page, other listings (categories, tags, attributes), search, related products / upsells / cross-sells, and product shortcodes and blocks — each switch on its own</li>
 			<li data-i18n="hc_li2">Subcategories included on request; a product in a visible category too stays hidden, or only when all its categories are hidden</li>
@@ -1067,6 +1084,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="vp_desc">Swatches for WooCommerce variations: buttons, colors, two-tone colors, images or the variation’s own image, with a size guide and swatches on shop cards.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/variation-picker.webp"><img src="media/shots/variation-picker.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Variation Picker"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="vp_li1">Six types per attribute, changeable per product: text button, color (two-tone), image, the variation’s image, radio list or dropdown</li>
 			<li data-i18n="vp_li2">Missing combinations and out-of-stock values blurred, crossed out or hidden; one click on any value never leaves the customer stuck</li>
@@ -1092,6 +1110,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="gl_desc">Greek to Latin in new permalinks and, if you want, in uploaded file names, with on-demand bulk conversion of existing ones, redirects and undo. Works with or without WooCommerce.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/greeklish-permalinks.webp"><img src="media/shots/greeklish-permalinks.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Greeklish Permalinks"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="gl_li1">New slugs of posts, pages, products, categories, tags, attributes and users in Latin; existing addresses never change on their own</li>
 			<li data-i18n="gl_li2">Simple or phonetic style (ευχαριστώ → efcharisto), monotonic and polytonic Greek, optional stop words and your own word rules</li>
@@ -1118,6 +1137,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="oc_desc">Connects your site to orOS, the free operating system in your browser, in modules you switch on one by one. Newsletter sign-ups go to your list in orOS Newsletter, and Publishing Quote requests become draft offers in orOS. Works with or without WooCommerce.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/oros-connect.webp"><img src="media/shots/oros-connect.webp" width="1120" height="760" loading="lazy" decoding="async" alt="orOS Connect"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="oc_li1">Sign-up form for your orOS Newsletter list as a block, a shortcode, a widget or a popup (after 20 seconds or half the page, at most once a month, no cookies): paste the HTML orOS gives and check the connection with one click</li>
 			<li data-i18n="oc_li2">The form posts straight to orOS, with no script and a hidden field against bots; nothing is stored on your site and page caches are fine</li>
@@ -1145,6 +1165,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="pb_desc">Product bundles for WooCommerce: a «Bundle» product made of other products, with a bundle discount. In the cart and the order every product stays itself, with its own stock and VAT, so your sales reports stay right.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/product-bundles.webp"><img src="media/shots/product-bundles.webp" width="1120" height="715" loading="lazy" decoding="async" alt="Product Bundles"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="pb_li1">New product type «Bundle» with its own page and URL: simple products or variations, a quantity each, and sizes the customer picks</li>
 			<li data-i18n="pb_li2">Discount per bundle as a percentage or a final price; price, stock status and weight come from the products inside, updated in the background</li>
@@ -1169,6 +1190,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="pq_desc">A publishing cost calculator for prospective authors: editing, cover, illustration, printing and extras. The visitor sees the amount of each service and a total; your rates stay on the server. «I'm interested» sends you the request with what they chose and saw.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/publishing-quote.webp"><img src="media/shots/publishing-quote.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Publishing Quote"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="pq_li1">Size, manuscript pages or words, editing kinds, cover design, illustrations in black and white or colour, print run, paper, binding and cover finishes</li>
 			<li data-i18n="pq_li2">Extras you define: fixed, per item, per copy, per word or «on request», e.g. book presentation, bookmarks, t-shirts, trailer, ISBN, translation</li>
@@ -1193,6 +1215,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="po_desc">Pre-orders for WooCommerce products that are not out yet: a release date or «Coming soon», a «Pre-order» badge and button, and the date in the cart, on the order and in emails. On the release day the product becomes a normal product by itself.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/pre-orders.webp"><img src="media/shots/pre-orders.webp" width="1120" height="546" loading="lazy" decoding="async" alt="Pre-Orders"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="po_li1">Pre-order on simple products and on each variation, with a date or «Coming soon» and an optional text per product; quick and bulk edit in the products list</li>
 			<li data-i18n="po_li2">Badge, «Pre-order» button and «Releases on …» text, in classic and block themes, plus PreOrder structured data for Google (WooCommerce or Rank Math)</li>
@@ -1217,6 +1240,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ws_desc">A wishlist for WooCommerce: a heart on shop cards and product pages, lists for guests without cookies, a list page and a My Account tab, share links, and a report of what your customers want most.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/wish-shelf.webp"><img src="media/shots/wish-shelf.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Wish Shelf"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ws_li1">Heart on shop cards (before or after the button, or over the image) and on the product page, in classic and block themes; button, list and counter blocks and shortcodes</li>
 			<li data-i18n="ws_li2">Guests keep their list in their own browser, with no cookies and nothing stored on the server; it joins their account when they sign in</li>
@@ -1242,6 +1266,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ce_desc">Four small things around the checkout, in one plugin: «This is a gift» with a message and an optional wrapping fee, your own message and product picks on the thank-you page, a unique thank-you coupon for the next order (only on paid orders), and a store vacation that closes buying while the site stays open.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/checkout-extras.webp"><img src="media/shots/checkout-extras.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Checkout Extras"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ce_li1">«This is a gift» at checkout in three positions, with an optional or required message and an optional wrapping fee; classic and block checkout</li>
 			<li data-i18n="ce_li2">The gift on the order: totals row, admin box, 🎁 column with a «Gifts only» filter, and a line at the top of the New order email</li>
@@ -1267,6 +1292,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="nm_desc">Full backup of your WordPress or WooCommerce site and restore on the same or another server, at the same or another address, with no manual fixes afterwards. No external services, unless you connect your own Dropbox.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/data-migrator.webp"><img src="media/shots/data-migrator.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Data Migrator"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="nm_li1">Full, database-only, files-only or custom backups in one ZIP or in parts, made in short steps that work on shared hosting; scheduled backups in the background with retention and a free-space guard; optional copy to your own Dropbox, encrypted by default</li>
 			<li data-i18n="nm_li2">Analysis before every restore: checks every file and the server, counts what will change and shows the plan, changing nothing</li>
@@ -1291,6 +1317,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="hs_desc">Smarter [products] shortcodes for your homepage and any page: write a marker class in the shortcode and the section leaves out products, categories or pre-orders, or keeps only products with a word in their title. Products are not changed.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/home-sections.webp"><img src="media/shots/home-sections.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Home Sections"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="hs_li1">Built-in markers with no setup: leave out a product (e.g. the one the hero already shows) or a category with its subcategories, leave out pre-orders, keep only products with a word in the title</li>
 			<li data-i18n="hs_li2">Presets: your own marker names that combine categories, pre-orders, a title phrase and product IDs; change a preset once and every section that uses it follows</li>
@@ -1316,6 +1343,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="bf_desc">Titles of other publishers from the Bookpoint book catalogue (OSDEL web service) as WooCommerce products: search and import, rules per publisher, and a daily sync of price and availability.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/book-feed.webp"><img src="media/shots/book-feed.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Book Feed"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="bf_li1">Search by title, contributor, ISBN, publisher, years, kind and publishing status; import the ticked titles or every result in the background; titles already in the store are marked, and a product with the same ISBN is linked instead of duplicated</li>
 			<li data-i18n="bf_li2">Complete products: description, ISBN as GTIN and SKU, cover in the media library, publisher and contributors as attributes in the order you choose, mapped categories with their parents, a subcategory per publisher with its logo and a small sliding strip of the logos, tags from subjects, tax class from the VAT rate, weight and dimensions</li>
@@ -1339,6 +1367,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="sb_desc">Let Claude manage your WordPress and WooCommerce sites over MCP, from your own servers, with no service in between. One Hub takes Claude’s connection and forwards every call, signed, to your sites; each site decides what is allowed. Works with Claude; not affiliated with Anthropic.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/site-bridge.webp"><img src="media/shots/site-bridge.webp" width="1120" height="758" loading="lazy" decoding="async" alt="Site Bridge"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="sb_li1">One custom connector for every site: OAuth 2.1 with PKCE, approval per scope and per site, revoke any connection or all of them at once</li>
 			<li data-i18n="sb_li2">Each site decides: off, read, write or admin, plus a write window that only the owner opens for 15 minutes up to 12 hours, or on a weekly schedule set on the site, with an e-mail for every change</li>
@@ -1363,6 +1392,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="lo_desc">The live chat of PurioChat Pro on your phone: an online / offline switch kept on the server, a notification for every request and message, and replies from an Android app or a home-screen web app. No Firebase, no third-party account.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/live-operator.webp"><img src="media/shots/live-operator.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Live Operator"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="lo_li1">Online / offline from the phone, kept on the server even with the screen off, with automatic offline after the hours you choose and a notification when it ends</li>
 			<li data-i18n="lo_li6">Weekly schedule: online by itself on the days and hours you choose, in the site’s time zone, with closed dates and a one-tap pause; set it in the settings or in the app</li>
@@ -1388,6 +1418,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ta_desc">Trade accounts for bookstores and resellers: a preset discount on the titles you choose, in the shop, the cart and the order, and the Trade Feed, an API with a username and password per account to list your books in their own e-shops.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/trade-accounts.webp"><img src="media/shots/trade-accounts.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Trade Accounts"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ta_li1">A «Χονδρική» (trade) role made by the shop, never by self sign-up; one discount for everyone (default 40%) or an account’s own</li>
 			<li data-i18n="ta_li2">Only the categories and brands you choose, physical products only; never other publishers’ titles from Book Feed, and a «Not for trade» checkbox per product</li>
@@ -1412,6 +1443,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="fp_desc">A page cache for visitors with smart purging and background preload, CSS / JS minify, lazy load and click-to-play YouTube. It replaces WP Rocket with no account or external service, and Claude can run it through Site Bridge.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/fast-pages.webp"><img src="media/shots/fast-pages.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Fast Pages"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="fp_li1">Pages served before WordPress loads (advanced-cache.php drop-in), with test mode first and an X-Fast-Pages header (HIT / MISS / BYPASS)</li>
 			<li data-i18n="fp_li2">Never cached: logged-in users, cart, checkout, account, visitors with a cart, searches and pages that send cookies; 10-hour lifespan so forms keep fresh nonces</li>
@@ -1435,6 +1467,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="br_desc">Announces your site’s events on a Viber Channel: new products, a newsletter that went out, new YouTube videos, new Instagram posts and posts you prepare. A queue with approval, one template per source and no duplicates; no Zapier, no account in the middle.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/broadcast.webp"><img src="media/shots/broadcast.webp" width="1120" height="470" loading="lazy" decoding="async" alt="Broadcast"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="br_li1">New WooCommerce products with a category filter, checked a few minutes after publishing; other publishers’ titles from Book Feed and categories hidden by Hide Catalog stay out</li>
 			<li data-i18n="br_li2">MailerLite’s «campaign sent» webhook and orOS Newsletter’s «issue sent» notice with the subject (signatures checked), YouTube channels without an API key and without Shorts by default, your Instagram account (photos, through your own Meta app), and a post queue that waits for your «Published» on the phone</li>
@@ -1458,6 +1491,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ml_desc">Passwordless login for your customers: one button in WooCommerce’s login form emails a one-time link that expires in minutes. The password stays as an alternative, and staff accounts never log in by link.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/magic-login.webp"><img src="media/shots/magic-login.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Magic Login"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ml_li1">A button in the My Account and classic checkout login forms; after the login the customer goes back where they were, the checkout with their cart included</li>
 			<li data-i18n="ml_li2">256-bit one-time links, only their HMAC stored, 5–60 minutes (default 15); a new link or a password change cancels the old one</li>
@@ -1481,6 +1515,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ti_desc">For bookshops: a publisher’s titles in your own WooCommerce shop, from the publisher’s Trade Feed (Trade Accounts). Paste the publisher’s e-mail, press one button, and the books come in; price, availability and pre-orders then update by themselves every day.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/trade-feed-import.webp"><img src="media/shots/trade-feed-import.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Trade Feed Import"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ti_li1">A three-step guide for shop owners without technical knowledge: the address, username and password are read from the publisher’s e-mail and checked at once</li>
 			<li data-i18n="ti_li2">Simple products with cover, ISBN as GTIN and SKU, contributors and attributes, dimensions, the publisher as a brand, your category and tax class; books you already sell are linked, never duplicated</li>
@@ -1504,6 +1539,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="li_desc">Lighter images without an external service: your JPEG and PNG images become WebP (and optionally AVIF) on your own server, in small background batches, and browsers that accept them get them. The originals never change; no account, no quota.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/lean-images.webp"><img src="media/shots/lean-images.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Lean Images"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="li_li1">Conversion with the image editor WordPress already uses (Imagick or GD): the full image and every size, saved next to the original; a copy is kept only when it is clearly smaller</li>
 			<li data-i18n="li_li2">Gentle on shared hosting: one small batch every 5 minutes with a limit on images, seconds and memory, an optional night window, and a test on 20 images that estimates time and space first</li>
@@ -1527,6 +1563,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="rd_desc">301 and 410 for old addresses, only where your site answers 404, and a 404 log in a private file instead of the database, without IPs and without bots. See which links are broken and fix them with one click.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/redirects.webp"><img src="media/shots/redirects.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Redirects"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="rd_li1">Exact, «starts with» and regex rules with 301, 302, 307 or 410; Greek, encoded, upper or lower case and the final slash all count as the same address</li>
 			<li data-i18n="rd_li2">Rules run only on a 404, so a page that exists is never hidden; a new 301 starts as 302 and becomes permanent after 7 days; test mode for administrators first</li>
@@ -1548,6 +1585,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ss_desc">The SEO signals a shop needs and nothing else: titles, descriptions, robots, canonical, one JSON-LD graph, Open Graph, sitemaps and llms.txt. Imports everything from Rank Math, shows the differences before you switch, and switches over in one click.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/search-signals.webp"><img src="media/shots/search-signals.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Search Signals"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ss_li1">Title and description templates per type, taxonomy and archive, with own values, noindex, canonical, share image and primary category per page, product and term</li>
 			<li data-i18n="ss_li2">One JSON-LD graph: Organization with phones, WebSite with a product search box, WebPage, BreadcrumbList, Article, and the Product node built by WooCommerce itself, so price, stock and pre-orders stay right</li>
@@ -1570,6 +1608,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="pl_desc">What each product really earned: production costs by category, shipping, consumables and payment fees spread over the month’s orders, creator payouts and general expenses, down to a net result and a break-even point. Every amount net, with VAT in its own column.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/production-ledger.webp"><img src="media/shots/production-ledger.webp" width="1120" height="440" loading="lazy" decoding="async" alt="Production Ledger"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="pl_li1">One entry per invoice line: printing, editing, design, mastering, ISBNs, promotion, events and more, with supplier, invoice number, VAT and a link to the document; soft delete with undo</li>
 			<li data-i18n="pl_li2">A carrier’s invoice falls equally on its parcels, consumables on every shipped order, payment fees on the orders paid through that provider; general expenses in their own ledger</li>
@@ -1591,6 +1630,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="al_desc">Who changed what and when: products, prices, stock, orders, coupons, pages, users and logins, plugins, themes and settings, with the source of every change: admin, REST API, WP-CLI, cron or Claude through Site Bridge. No secrets and no customer details.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/activity-log.webp"><img src="media/shots/activity-log.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Activity Log"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="al_li1">Old → new value for every changed field: price, sale price and dates, stock, SKU, status, categories, settings of WordPress, WooCommerce and the suite</li>
 			<li data-i18n="al_li2">Order status changes with who moved them (staff, the customer, a payment gateway or cron), refunds and admin edits; orders and customers only as numbers</li>
@@ -1614,6 +1654,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="pt_desc">Extra tabs on the product page: per product, or shared by category, tag or product type, videos that load only when the visitor presses play, and one order for every tab on the page. Moves over from Custom Product Tabs for WooCommerce without touching its data.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/product-tabs.webp"><img src="media/shots/product-tabs.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Product Tabs"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="pt_li1">Tabs per product in the classic editor, with HTML and shortcodes, a position and an on / off switch; with Product Formats a tab can show on every format of the same work</li>
 			<li data-i18n="pt_li2">Shared tabs such as shipping or a size guide, on all products or by category, tag or type, in Greek and English, with per-product hide or own text</li>
@@ -1636,6 +1677,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ed_desc">Every PDF and EPUB your shop sells leaves with the buyer’s name, the order number and a short code on its pages, a «My library» page in the customer’s account, and a tool that finds which order a leaked file came from.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/ebook-delivery.webp"><img src="media/shots/ebook-delivery.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Ebook Delivery"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ed_li1">PDF: a small line at the bottom of every page, a hidden code and the buyer in the document info, added as an incremental update so fonts, images and links stay exactly as they were</li>
 			<li data-i18n="ed_li2">EPUB 2 and 3: an Ex libris page after the cover, a line at the end of every chapter and the buyer in the metadata, EPUBCheck clean; Greek, polytonic and Cyrillic with an embedded Noto Sans</li>
@@ -1658,6 +1700,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="fm_desc">Contact forms with a block and a shortcode, e-mail notifications and spam protection without third-party services or cookies. A message is never lost when the e-mail fails, and Contact Form 7 forms move over with their shortcode.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/forms.webp"><img src="media/shots/forms.webp" width="1120" height="687" loading="lazy" decoding="async" alt="Forms"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="fm_li1">A builder with 13 field types, Greek and English texts and templates for contact, e-mail sign-up and product questions; inputs and buttons keep the theme’s look</li>
 			<li data-i18n="fm_li2">Spam protection without reCAPTCHA: hidden field, signed time token, an invisible proof of work in the browser, content rules and limits per visitor, with a daily counter</li>
@@ -1680,6 +1723,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="iv_desc">Receipt or invoice at checkout, in the classic checkout and the Checkout block: company name, VAT number, tax office and activity, checked before the order is placed, and handed to your invoicing provider on the order, in the emails and in an invoice list with CSV. Moves over from Timologia and OBS without losing old orders.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/invoice-details.webp"><img src="media/shots/invoice-details.webp" width="1120" height="709" loading="lazy" decoding="async" alt="Invoice Details"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="iv_li1">«Receipt / Invoice» in the classic checkout and «I need an invoice» in the Checkout block; the Greek fields (tax office, activity) only for a Greek billing address, each required, optional or hidden</li>
 			<li data-i18n="iv_li2">Greek VAT numbers checked locally with the check digit, without any network; numbers of other EU countries checked in the EU VIES service, and an outage never stops an order</li>
@@ -1703,6 +1747,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="lg_desc">Two-step verification with an authenticator app, and limits on failed logins per IP and per account on every way in (login form, WooCommerce, XML-RPC, Application Passwords), with lockouts that end by themselves and an unlock link by e-mail for the real owner, with a test mode first.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/login-guard.webp"><img src="media/shots/login-guard.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Login Guard"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="lg_li6">Two-step verification with any authenticator app on wp-login and the WooCommerce login, 10 one-time recovery codes, «do not ask again in this browser», required for the roles you choose with a grace period, and sessions that skip the second step ended</li>
 			<li data-i18n="lg_li1">5 failures in 15 minutes lock an IP for 15 minutes, repeat offenders for 24 hours; 20 failures an hour lock an account from any address; every number is a setting, with an allow list</li>
@@ -1726,6 +1771,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="lv_desc">Search suggestions as the visitor types: title, ISBN, authors and more, without accents, with greeklish and tolerant of small typos. The theme’s own search forms stay as they are and simply find more; an exact ISBN opens the book directly. Moves over from FiboSearch.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/live-search.webp"><img src="media/shots/live-search.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Live Search"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="lv_li1">Searches title, ISBN / GTIN / SKU (10 ↔ 13 digits), authors and other attributes, categories, tags and publishers; «h eirini» finds «Η Ειρήνη», one wrong letter is forgiven, synonyms per line</li>
 			<li data-i18n="lv_li2">Suggestions from one static file in the browser: no request per keystroke, a new file name with every change and the old one kept 13 hours, so cached pages keep working; from the server above 5,000 products</li>
@@ -1749,6 +1795,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="gc_desc">Digital gift cards as a product: fixed or own amounts, for yourself or as a gift on a chosen date, delivered by email with a printable PDF. Redeemed as a payment in the classic checkout and the Checkout block, so prices and VAT stay as they are, with the balance kept for the next order and a ledger of every movement.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/gift-cards.webp"><img src="media/shots/gift-cards.webp" width="1120" height="460" loading="lazy" decoding="async" alt="Gift Cards"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="gc_li1">Gift card product type with fixed amounts and an optional own amount; «For me» or «As a gift» with name, message and delivery date up to 12 months ahead</li>
 			<li data-i18n="gc_li2">16-character codes stored only as a hash, created at delivery and sent only to the holder; the buyer of a gift gets a «sent» email without the code</li>
@@ -1771,6 +1818,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="fd_desc">Product feeds for Google Merchant Center, Skroutz, BestPrice and the Meta catalog, plus a general CSV: one static file per feed with a fixed URL, rebuilt in the background, with ISBN / GTIN, publisher, pre-orders and a check before anything is published.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/product-feed.webp"><img src="media/shots/product-feed.webp" width="1120" height="595" loading="lazy" decoding="async" alt="Product Feed"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="fd_li1">Google Merchant Center (RSS with g: fields, variations with item_group_id, availability with pre-orders), Skroutz XML with the four availability texts, BestPrice XML, Meta catalog and CSV</li>
 			<li data-i18n="fd_li2">GTIN / ISBN from WooCommerce’s own field with check-digit test, brand from the publisher, real prices with VAT and sale dates, pre-orders from Pre-Orders, Hide Catalog and Book Feed per feed</li>
@@ -1792,6 +1840,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="mm_desc">A «Coming soon» or «Maintenance» page for visitors, while you, your client with a preview link and your office see the real site. The right status code for search engines, a schedule, page cache purging, and payments, logins and the REST API never cut off.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/maintenance-mode.webp"><img src="media/shots/maintenance-mode.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Maintenance Mode"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="mm_li1">Two modes: Maintenance answers 503 with Retry-After, so search engines come back later; Coming soon answers 200 with noindex, robots.txt «Disallow: /» and closed feeds and sitemaps</li>
 			<li data-i18n="mm_li2">Roles, IP addresses or ranges, and preview links with a label and an expiry for your client, without an account; revoke a link and it stops at once</li>
@@ -1814,6 +1863,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="dr_desc">Dated discount rules for WooCommerce: product sales, quantity tiers, «3 for 2» and a cart discount. Each cart line gets the one rule that saves the customer the most, under an order cap, with the EU lowest price of 30 days.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/discount-rules.webp"><img src="media/shots/discount-rules.webp" width="1120" height="461" loading="lazy" decoding="async" alt="Discount Rules"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="dr_li1">Four rule types: sale on products, categories, tags or brands; up to 6 quantity tiers with a table on the product page; buy X pay Y per product or across a set; a discount on the cart total over a minimum</li>
 			<li data-i18n="dr_li2">Start and end date and time, guests or logged-in customers, cart minimum and a Greek / English label per rule; rules start and end by themselves and purge the page cache</li>
@@ -1836,6 +1886,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="mr_desc">Every email of your site through the account you choose: SMTP with a ready setup for Proton Mail, or Brevo, Mailgun, SendGrid, Postmark and Amazon SES. A backup connection takes over when the primary fails, and a sent log shows what went out, what failed and which plugin sent it. Replaces FluentSMTP and WP Mail SMTP.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/mail-relay.webp"><img src="media/shots/mail-relay.webp" width="1120" height="587" loading="lazy" decoding="async" alt="Mail Relay"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="mr_li1">SMTP with presets for Proton Mail (SMTP token), Gmail / Google Workspace, Microsoft 365 and your hosting's mail server; Brevo, Mailgun (US or EU), SendGrid, Postmark and Amazon SES over their APIs, with fixed endpoints</li>
 			<li data-i18n="mr_li2">Backup connection tried at once when the primary fails; WordPress's own wp_mail() stays in charge, so attachments, HTML and headers are what WordPress builds</li>
@@ -1858,6 +1909,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="bs_desc">A «Notify me when it is back» form on out-of-stock products and variations: email confirmation for guests, one email when the product is back in stock, sending in batches in the background and the demand per product. No newsletter, no outside service.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/back-in-stock.webp"><img src="media/shots/back-in-stock.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Back in Stock"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="bs_li1">Under «Out of stock» on simple products, and on variable products only for an out-of-stock variation; the same HTML for every guest, so page caches keep working</li>
 			<li data-i18n="bs_li2">Double opt-in for guests with a confirm page and a POST button, logged-in customers in one click; honeypot, time check and limits per IP and per email</li>
@@ -1880,6 +1932,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="ev_desc">Events — book presentations, readings, signings, concerts, workshops, online events — with a date, venue, status and entry, linked to your products and creators: an upcoming list, an archive, «Add to calendar» and Event schema. With WooCommerce: tickets with seats, codes and QR, check-in from a phone and an attendee list.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/events.webp"><img src="media/shots/events.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Events"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="ev_li1">Start and end in the site time zone, a venue with address and map link and/or an online link, free or ticketed entry with a price, and a tickets or RSVP link</li>
 			<li data-i18n="ev_li2">Postponed, new date or cancelled shown at the top of the page and in the schema; past events leave every list on their own</li>
@@ -1902,6 +1955,7 @@ footer .heart { color: var(--accent-bright); }
 		<p data-i18n="vl_desc">An English version of a Greek site at /en/, for visitors from abroad: WordPress, WooCommerce, the cart, the checkout, the theme and the noxpress plugins speak English on their own, and you translate only the products and pages you choose. No copies of pages, no translation service, and the Greek site stays exactly as it is.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+			<figure class="card-shot"><a href="media/shots/visitor-language.webp"><img src="media/shots/visitor-language.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Visitor Language"></a><figcaption data-i18n="shot_cap">Its screen in WP admin, on a demo shop.</figcaption></figure>
 		<ul>
 			<li data-i18n="vl_li1">An «English» box on every product, page and post (name, short description, description); empty fields stay Greek, with a small «only in Greek» note</li>
 			<li data-i18n="vl_li2">One list for the short texts («Μέγεθος = Size»): attribute names and values, categories, tags, menu items, shipping and payment labels; an English menu per theme location</li>
@@ -2547,6 +2601,7 @@ footer .heart { color: var(--accent-bright); }
 		badge_compliance: 'compliance',
 		more_show: 'All features',
 		whats_new: 'What’s new',
+		shot_cap: 'Its screen in WP admin, on a demo shop.',
 		lang_toggle: 'ΕΛ',
 		lang_href: '/el/',
 		lang_code: 'el',
@@ -3087,6 +3142,7 @@ footer .heart { color: var(--accent-bright); }
 		badge_compliance: 'συμμόρφωση',
 		more_show: 'Όλα τα χαρακτηριστικά',
 		whats_new: 'Τι άλλαξε',
+		shot_cap: 'Η οθόνη του στο WP admin, σε δοκιμαστικό κατάστημα.',
 		lang_toggle: 'EN',
 		lang_href: '/',
 		lang_code: 'en',
@@ -3450,7 +3506,11 @@ footer .heart { color: var(--accent-bright); }
 		t = String(t || '').toLowerCase();
 		return t.normalize ? t.normalize('NFD').replace(/[̀-ͯ]/g, '') : t;
 	}
-	var texts = cards.map(function (c) { return norm(c.textContent); });
+	var texts = cards.map(function (c) {
+		var t = c.textContent;
+		var shot = c.querySelector('.card-shot');
+		return norm(shot ? t.replace(shot.textContent, '') : t);
+	});
 	chips.forEach(function (chip) {
 		var k = chip.getAttribute('data-cat');
 		var n = cards.filter(function (c) { return !k || catOf(c) === k; }).length;
