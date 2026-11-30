@@ -1,6 +1,6 @@
 {
-  "display": 2247,
-  "total": 2247,
+  "display": 2248,
+  "total": 2248,
   "offset": 5,
   "updated": "2026-11-30",
   "assets": {
@@ -2646,7 +2646,7 @@
     },
     "812422097": {
       "file": "nox-fm-1.0.5/forms.zip",
-      "count": 4
+      "count": 5
     },
     "812422253": {
       "file": "nox-lv-1.0.5/live-search.zip",
@@ -2875,12 +2875,16 @@
     "813126795": {
       "file": "nox-vl-1.0.7/visitor-language.zip",
       "count": 2
+    },
+    "813896501": {
+      "file": "nox-sb-1.13.8/site-bridge.zip",
+      "count": 0
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 289,
+      "github": 297,
       "manager": 10
     },
     "net.glarolykoi.android": {
@@ -3002,7 +3006,7 @@
     "online.useoros.music": {
       "estimate": 6,
       "github": 5,
-      "manager": 15
+      "manager": 16
     },
     "online.useoros.music_8096000": {
       "manager": 2
