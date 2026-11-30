@@ -111,6 +111,10 @@ final class SBR_Guard {
 		if ( '' !== $pairs ) {
 			return array( 'error' => $pairs );
 		}
+		$uses = self::value_uses( $bare );
+		if ( '' !== $uses ) {
+			return array( 'error' => $uses );
+		}
 
 		if ( 'select' === $kind ) {
 			$sql = self::cap_limit( $sql, $bare, $max_rows );
@@ -165,8 +169,9 @@ final class SBR_Guard {
 			if ( ! $plain || ( isset( $m[3] ) && '' !== $m[3] && strtolower( $m[3] ) !== strtolower( $m[2] ) ) ) {
 				return $why;
 			}
-			$named         = true;
-			$quals[ $out ] = strtolower( $m[1] );
+			$named = true;
+			// 1.13.9: aliases compared as written ("A" and "a" are two tables).
+			$quals[ $out ] = (string) $m[1];
 		}
 		if ( $star && $named ) {
 			return $why;
@@ -177,6 +182,98 @@ final class SBR_Guard {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * 1.13.9: where option_value / meta_value may appear. Masking works on
+	 * what comes back, so the values may not steer the query either: in
+	 * the select list only as plain columns (value_pairs()), elsewhere only
+	 * as an exact comparison with quoted text ("meta_value = '…'", "<>",
+	 * "IN ('…', …)", "IS NULL"). No LIKE, ranges, functions, joins on the
+	 * value, sorting or grouping by it; with a meta or options table, no
+	 * sorting or grouping by column number either. Returns the refusal, or ''.
+	 */
+	private static function value_uses( string $bare ): string {
+		if ( preg_match( '/(meta|options)\b/i', $bare ) && preg_match_all( '/\b(?:ORDER|GROUP|PARTITION)\s+BY\b/i', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $mm[0] as $hit ) {
+				foreach ( self::clause_items( $bare, $hit[1] + strlen( $hit[0] ) ) as $item ) {
+					if ( preg_match( '/^[0-9]+(\s+(ASC|DESC))?$/i', $item ) ) {
+						return 'With a meta or options table, sort and group by column names, not by column numbers.';
+					}
+				}
+			}
+		}
+		if ( ! preg_match_all( '/(?:[A-Za-z0-9_$]+\s*\.\s*)?\b(?:option_value|meta_value)\b/i', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
+			return '';
+		}
+		$why = 'option_value and meta_value can be read in the select list, and compared only exactly with quoted text (= \'…\', <> \'…\', IN (\'…\'), IS NULL). LIKE, ranges, functions, joins, sorting or grouping on them are refused, since their masking would not hold; filter by meta_key / option_name and ids instead.';
+		list( $from, $to ) = self::outer_range( $bare );
+		foreach ( $mm[0] as $hit ) {
+			$at = $hit[1];
+			if ( $at >= $from && $at < $to ) {
+				continue; // The select list: value_pairs() checked it.
+			}
+			$after  = substr( $bare, $at + strlen( $hit[0] ) );
+			$before = substr( $bare, 0, $at );
+			$ok     = preg_match( "/^\s*(?:=|<>|!=|<=>)\s*''(?!\s*(?:[-+*\/%|&^]|COLLATE\b|\|\||'))/i", $after )
+				|| preg_match( "/^\s+(?:NOT\s+)?IN\s*\(\s*''(?:\s*,\s*'')*\s*\)/i", $after )
+				|| preg_match( '/^\s+IS\s+(?:NOT\s+)?NULL\b/i', $after );
+			$ok     = $ok || ( preg_match( "/''\s*(?:=|<>|!=|<=>)\s*$/", $before ) && preg_match( '/^\s*(?:$|\)|AND\b|OR\b|XOR\b|LIMIT\b|ORDER\b|GROUP\b|HAVING\b)/i', $after ) );
+			// Nothing may work on the value before the comparison.
+			$ok = $ok && ! preg_match( '/(?:[-+*\/%|&^~!]|\b(?:CAST|CONVERT|INTERVAL)|\|\|)\s*$/i', $before );
+			if ( ! $ok ) {
+				return $why;
+			}
+		}
+		return '';
+	}
+
+	/** The top-level items of an ORDER / GROUP / PARTITION BY list that starts at $i. */
+	private static function clause_items( string $bare, int $i ): array {
+		$len   = strlen( $bare );
+		$depth = 0;
+		$cur   = '';
+		$items = array();
+		for ( ; $i < $len; $i++ ) {
+			$ch = $bare[ $i ];
+			if ( 0 === $depth && ( ')' === $ch || preg_match( '/\G(LIMIT|HAVING|WINDOW|ORDER|GROUP|ROWS|RANGE|UNION|FOR)\b/i', $bare, $k, 0, $i ) && ! preg_match( '/[A-Za-z0-9_$]/', $bare[ $i - 1 ] ) ) ) {
+				break;
+			}
+			if ( '(' === $ch ) {
+				++$depth;
+			} elseif ( ')' === $ch ) {
+				--$depth;
+			} elseif ( ',' === $ch && 0 === $depth ) {
+				$items[] = trim( $cur );
+				$cur     = '';
+				continue;
+			}
+			$cur .= $ch;
+		}
+		$items[] = trim( $cur );
+		return $items;
+	}
+
+	/** Byte range [from, to) of the outer select list in $bare (0, 0 when none). */
+	private static function outer_range( string $bare ): array {
+		if ( ! preg_match( '/\bSELECT\b(\s+(?:DISTINCT|ALL|DISTINCTROW|HIGH_PRIORITY|STRAIGHT_JOIN|SQL_\w+)\b)*/i', $bare, $m, PREG_OFFSET_CAPTURE ) ) {
+			return array( 0, 0 );
+		}
+		$len   = strlen( $bare );
+		$depth = 0;
+		$from  = $m[0][1] + strlen( $m[0][0] );
+		for ( $i = $from; $i < $len; $i++ ) {
+			$ch = $bare[ $i ];
+			if ( 0 === $depth && preg_match( '/\GFROM\b/i', $bare, $f, 0, $i ) && ( 0 === $i || ! preg_match( '/[A-Za-z0-9_$]/', $bare[ $i - 1 ] ) ) ) {
+				return array( $from, $i );
+			}
+			if ( '(' === $ch ) {
+				++$depth;
+			} elseif ( ')' === $ch ) {
+				--$depth;
+			}
+		}
+		return array( $from, $len );
 	}
 
 	/** Items of the outer select list (top-level commas, up to the top-level FROM). */
@@ -248,7 +345,13 @@ final class SBR_Guard {
 				}
 				if ( '`' === $q ) {
 					// An identifier: keep its name visible to the checks.
-					$out .= ' ' . preg_replace( '/[^A-Za-z0-9_$]/', '_', $buf ) . ' ';
+					// 1.13.9: a name with other characters gets a name of
+					// its own, so it never equals another alias.
+					if ( preg_match( '/^[A-Za-z0-9_$]+$/', $buf ) ) {
+						$out .= ' ' . $buf . ' ';
+					} else {
+						$out .= ' bq' . count( $literals ) . '_' . md5( $buf ) . ' ';
+					}
 				} else {
 					$literals[] = $buf;
 					$out       .= " '' ";

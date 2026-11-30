@@ -727,6 +727,16 @@ final class SBR_Tools {
 		if ( '' !== (string) $db->last_error ) {
 			// Plain text (the SQLite drop-in reports HTML), first 500 characters.
 			$err = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $db->last_error ) ) );
+			// 1.13.9: quoted parts of the message that are not part of the
+			// query itself (values the server quotes back) are hidden.
+			$asked = (string) preg_replace( '/\s+/', ' ', $sql );
+			$err   = (string) preg_replace_callback(
+				'/([\'"`])(.*?)\1/s',
+				static function ( $q ) use ( $asked ) {
+					return ( '' === $q[2] || false !== strpos( $asked, $q[2] ) ) ? $q[0] : $q[1] . SBR_Guard::MASK . $q[1];
+				},
+				$err
+			);
 			return new WP_Error( 'sbr_sql', 'Database error: ' . substr( $err, 0, 500 ) );
 		}
 		$rows      = is_array( $rows ) ? $rows : array();
