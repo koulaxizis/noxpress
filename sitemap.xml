@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+	<url>
+		<loc>https://noxpress.tech/</loc>
+		<xhtml:link rel="alternate" hreflang="en" href="https://noxpress.tech/"/>
+		<xhtml:link rel="alternate" hreflang="el" href="https://noxpress.tech/el/"/>
+		<xhtml:link rel="alternate" hreflang="x-default" href="https://noxpress.tech/"/>
+	</url>
+	<url>
+		<loc>https://noxpress.tech/el/</loc>
+		<xhtml:link rel="alternate" hreflang="en" href="https://noxpress.tech/"/>
+		<xhtml:link rel="alternate" hreflang="el" href="https://noxpress.tech/el/"/>
+		<xhtml:link rel="alternate" hreflang="x-default" href="https://noxpress.tech/"/>
+	</url>
+	<url><loc>https://noxpress.tech/support/</loc></url>
+	<url><loc>https://noxpress.tech/privacy/</loc></url>
+</urlset>

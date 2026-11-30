@@ -1,0 +1,65 @@
+# Ξαναγράφει τα παραγόμενα μέρη του noxpress.tech στο main (Bible §13):
+# γραμμή απαιτήσεων και «What's new» κάθε κάρτας, JSON-LD από το
+# updates.json, τη λίστα plugins του README και τη στατική ελληνική σελίδα el/index.html από το
+# index.html (.github/scripts/build-site.py). Τα PR δεν χρειάζεται να
+# αγγίζουν το el/index.html: γράφεται εδώ μετά από κάθε merge και κάθε
+# release (που αλλάζει το updates.json).
+name: Site build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'plugins/*/*.php'
+      - '.github/scripts/build-site.py'
+      - '.github/workflows/site-build.yml'
+  workflow_run:
+    workflows: ['Release plugin']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+
+      - name: Build and push the generated parts
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/build-site.py
+          if git diff --quiet -- index.html el/index.html README.md && git ls-files --error-unmatch el/index.html > /dev/null 2>&1; then
+            echo "Site already up to date."
+            exit 0
+          fi
+          python3 .github/scripts/check-site-js.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html el/index.html README.md
+          git commit -m 'Update the generated parts of the site'
+          for i in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            sleep $((i * 4))
+            git pull --rebase origin main
+            # index.html or updates.json may have changed: build again on top.
+            python3 .github/scripts/build-site.py
+            if ! git diff --quiet -- index.html el/index.html README.md; then
+              git add index.html el/index.html README.md
+              git commit -m 'Update the generated parts of the site'
+            fi
+          done
+          echo "::error::Could not push the generated parts of the site"
+          exit 1
