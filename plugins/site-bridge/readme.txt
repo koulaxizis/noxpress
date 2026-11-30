@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.13.8
+Stable tag: 1.13.9
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -101,6 +101,9 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.9 =
+* Security hardening (NXS-33): `db_select` accepts fewer query shapes that involve `option_value` or `meta_value` (each refusal says how to write the query instead), and database errors quote less.
 
 = 1.13.8 =
 * Security hardening (NXS-31): `rest_write` reaches only content and shop routes (an allowlist; a site can add its own with the `sbr_rest_write_routes` filter), `option_set` refuses more core options and masks the old value like `option_get`, and `upload_read` works only while the uploads folder lies inside the WordPress install.
