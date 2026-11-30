@@ -99,11 +99,11 @@ final class BKF_Client {
 		if ( ! self::public_url( $url ) ) {
 			return new WP_Error( 'bkf_private', __( 'Η διεύθυνση δεν είναι δημόσια (τοπικό ή εσωτερικό δίκτυο): το αίτημα δεν στάλθηκε.', 'book-feed' ) );
 		}
-		add_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10, 1 );
-		try {
-			$r = wp_safe_remote_get( $url, $args );
-		} finally {
-			remove_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10 );
+		// 1.13.10: Core's public_get() also ties the connection, redirects
+		// included, to the addresses it checked (no DNS rebinding).
+		$r = Noxpress_Safe::public_get( $url, $args );
+		if ( is_wp_error( $r ) && Noxpress_Safe::PRIVATE_ERROR === $r->get_error_code() ) {
+			return new WP_Error( 'bkf_private', __( 'Η διεύθυνση δεν είναι δημόσια (τοπικό ή εσωτερικό δίκτυο): το αίτημα δεν στάλθηκε.', 'book-feed' ) );
 		}
 		return $r;
 	}
