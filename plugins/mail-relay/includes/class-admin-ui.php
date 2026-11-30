@@ -330,12 +330,18 @@ final class MRL_Admin_UI {
 		$headers = isset( $b['headers'] ) ? $b['headers'] : '';
 		$htext   = is_array( $headers ) ? implode( "\n", array_map( 'strval', $headers ) ) : (string) $headers;
 		$is_html = false !== stripos( $htext, 'text/html' ) || ( false !== strpos( $msg, '<' ) && preg_match( '/<(html|body|table|p|div|br)\b/i', $msg ) );
+		// The sandbox stops scripts and forms; this policy also stops every
+		// remote load (images, CSS, fonts, frames), so opening a logged
+		// mail never tells a third party the admin's IP or when it was read
+		// (1.0.6). Only data: images and inline styles are shown.
+		$csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:">';
 		?>
 		<div class="mrl-zone mrl-view">
 			<h2 class="mrl-h2"><?php echo esc_html( $r['subject'] ); ?></h2>
 			<p class="mrl-muted"><?php echo esc_html( $r['to'] . ' · ' . wp_date( self::fmt(), $r['created'] ) ); ?></p>
 			<?php if ( $is_html ) : ?>
-				<iframe class="mrl-frame" sandbox="" referrerpolicy="no-referrer" srcdoc="<?php echo esc_attr( $msg ); ?>"></iframe>
+				<iframe class="mrl-frame" sandbox="" referrerpolicy="no-referrer" srcdoc="<?php echo esc_attr( $csp . $msg ); ?>"></iframe>
+				<p class="mrl-muted"><?php esc_html_e( 'Οι εξωτερικές εικόνες και τα στυλ δεν φορτώνονται εδώ, για να μη μάθει τρίτος ότι άνοιξες το email.', 'mail-relay' ); ?></p>
 			<?php else : ?>
 				<pre class="mrl-pre"><?php echo esc_html( $msg ); ?></pre>
 			<?php endif; ?>
@@ -512,6 +518,9 @@ final class MRL_Admin_UI {
 						case 'constant_other':
 							/* translators: %s: constant name */
 							echo '<strong>' . esc_html( sprintf( __( 'Η σταθερά %s του wp-config.php ανήκει σε άλλη σύνδεση (άλλαξε ο server, ο χρήστης ή ο πάροχος) και δεν χρησιμοποιείται εδώ. Μπορεί να τη δέσει με αυτή τη σύνδεση μόνο διαχειριστής που μπορεί να αλλάξει αρχεία του site.', 'mail-relay' ), $c_name ) ) . '</strong>';
+							if ( MRL_Crypt::legacy_pin( $slot ) ) {
+								echo ' ' . esc_html__( 'Από την 1.0.6 το δέσιμο υπογράφεται με τα salts: έλεγξε τη σύνδεση και πάτα «Αποθήκευση σύνδεσης» μία φορά.', 'mail-relay' );
+							}
 							break;
 						case 'set':
 							esc_html_e( 'Υπάρχει αποθηκευμένος κωδικός (σφραγισμένος). Κενό πεδίο = μένει ο τωρινός.', 'mail-relay' );
@@ -522,11 +531,14 @@ final class MRL_Admin_UI {
 						default:
 							esc_html_e( 'Δεν υπάρχει αποθηκευμένος κωδικός.', 'mail-relay' );
 					}
+					if ( MRL_Crypt::is_constant_state( $state ) && ! MRL_Crypt::can_pin() ) {
+						echo ' <strong>' . esc_html__( 'Το wp-config.php δεν έχει δικά του salts, οπότε η σταθερά δεν μπορεί να δεθεί με σύνδεση και δεν χρησιμοποιείται. Πρόσθεσε salts.', 'mail-relay' ) . '</strong>';
+					}
 					echo ' ';
 					if ( ! MRL_Crypt::is_constant_state( $state ) ) {
 						if ( ! MRL_Crypt::available() ) {
 							/* translators: %s: constant name */
-							echo '<strong>' . esc_html( sprintf( __( 'Το wp-config.php δεν έχει δικά του salts ή λείπει το OpenSSL, οπότε ο κωδικός δεν μπορεί να σφραγιστεί και δεν αποθηκεύεται στη βάση. Βάλ\' τον ως σταθερά %s στο wp-config.php.', 'mail-relay' ), $c_name ) ) . '</strong>';
+							echo '<strong>' . esc_html( sprintf( __( 'Το wp-config.php δεν έχει δικά του salts ή λείπει το OpenSSL, οπότε ο κωδικός δεν μπορεί να σφραγιστεί και δεν αποθηκεύεται στη βάση. Πρόσθεσε στο wp-config.php δικά του salts: χωρίς αυτά ούτε η σταθερά %s μπορεί να δεθεί με σύνδεση.', 'mail-relay' ), $c_name ) ) . '</strong>';
 						} else {
 							/* translators: %s: constant name */
 							echo esc_html( sprintf( __( 'Σφραγίζεται (AES-256-GCM) με τα salts του wp-config.php. Πιο ασφαλές: σταθερά %s στο wp-config.php. Σβήνεται μόνος του όταν αλλάξει ο server, ο χρήστης ή ο πάροχος.', 'mail-relay' ), $c_name ) );
@@ -822,13 +834,20 @@ final class MRL_Admin_UI {
 		$secret = isset( $_POST[ $p . 'secret' ] ) && is_string( $_POST[ $p . 'secret' ] ) ? trim( (string) wp_unslash( $_POST[ $p . 'secret' ] ) ) : '';
 		$secret = (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $secret );
 		if ( MRL_Crypt::from_constant( $slot ) ) {
-			// The constant wins; nothing typed is stored. It is tied to this
-			// connection the first time, later only by someone who could
-			// edit wp-config.php anyway.
+			// The constant wins; nothing typed is stored. Only someone who
+			// could edit wp-config.php anyway ties it to a connection, the
+			// first time too (1.0.6).
 			$secret = '';
 			$cst    = MRL_Crypt::state( $slot, $bind );
-			if ( 'constant_new' === $cst ) {
-				MRL_Crypt::pin( $slot, $bind );
+			if ( MRL_Crypt::is_constant_state( $cst ) && 'constant' !== $cst && ! MRL_Crypt::can_pin() ) {
+				$msgs[] = self::msg( 'error', __( 'Το wp-config.php δεν έχει δικά του salts, οπότε η σταθερά δεν μπορεί να δεθεί με σύνδεση και δεν χρησιμοποιείται. Πρόσθεσε salts.', 'mail-relay' ) );
+			} elseif ( 'constant_new' === $cst ) {
+				if ( MRL_Crypt::can_repin() ) {
+					MRL_Crypt::pin( $slot, $bind );
+				} else {
+					/* translators: %s: constant name */
+					$msgs[] = self::msg( 'error', sprintf( __( 'Τη σταθερά %s μπορεί να τη δέσει με σύνδεση μόνο διαχειριστής που μπορεί να αλλάξει αρχεία του site. Αν η επεξεργασία αρχείων είναι κλειστή, πρόσθεσε προσωρινά define( \'MRL_ALLOW_PIN\', true ); στο wp-config.php, αποθήκευσε τη σύνδεση και σβήσ\' το.', 'mail-relay' ), MRL_Crypt::SLOTS[ $slot ] ) );
+				}
 			} elseif ( 'constant_other' === $cst ) {
 				if ( MRL_Crypt::can_repin() ) {
 					MRL_Crypt::pin( $slot, $bind );
@@ -852,7 +871,7 @@ final class MRL_Admin_UI {
 				$msgs[] = self::msg( 'success', __( 'Ο κωδικός αποθηκεύτηκε σφραγισμένος.', 'mail-relay' ) );
 			} else {
 				/* translators: %s: constant name */
-				$msgs[] = self::msg( 'error', sprintf( __( 'Ο κωδικός δεν αποθηκεύτηκε: λείπουν τα salts του wp-config.php ή το OpenSSL. Βάλ\' τον ως σταθερά %s στο wp-config.php.', 'mail-relay' ), MRL_Crypt::SLOTS[ $slot ] ) );
+				$msgs[] = self::msg( 'error', sprintf( __( 'Ο κωδικός δεν αποθηκεύτηκε: λείπουν τα salts του wp-config.php ή το OpenSSL. Πρόσθεσε στο wp-config.php δικά του salts: χωρίς αυτά ούτε η σταθερά %s μπορεί να δεθεί με σύνδεση.', 'mail-relay' ), MRL_Crypt::SLOTS[ $slot ] ) );
 			}
 		}
 		$secret = '';

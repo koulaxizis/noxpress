@@ -5,7 +5,7 @@ Tags: smtp, email, mail log, proton mail, deliverability
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -28,7 +28,7 @@ Nothing changes after activation: sending through Mail Relay stays off until you
 
 **Passwords and keys**
 
-* A constant in wp-config.php wins: MRL_PRIMARY_SECRET, MRL_BACKUP_SECRET. Saving the connection once ties the constant to it; after a change of server, user or provider it is only used again when an administrator who can change the site's files saves the new connection.
+* A constant in wp-config.php wins: MRL_PRIMARY_SECRET, MRL_BACKUP_SECRET. It is only used for the connection it is tied to, with a pin signed with your salts (so real salts are needed for constants too). Only an administrator who can change the site's files ties it, by saving the connection (the first time and after a change of server, user or provider). When file editing is off, add define( 'MRL_ALLOW_PIN', true ); to wp-config.php for a moment, save the connection, then remove it.
 * Otherwise the secret is sealed with AES-256-GCM under a key made from your wp-config.php salts. Without real salts or OpenSSL it is not stored at all and the page asks for the constant.
 * Never shown again (an empty field keeps the current one), never in the settings backup, the log, an error message or PHPMailer's debug output.
 * Deleted by itself when the server, the user or the provider changes, so a password typed for one server never goes to another.
@@ -75,6 +75,11 @@ What is not in 1.0.0: OAuth sign-in for Gmail and Microsoft 365 (their SMTP with
 3. Tools → Test email. When it arrives, deactivate your old mail plugin, then Connection → Turn on.
 
 == Changelog ==
+
+= 1.0.6 =
+* Security hardening: a wp-config.php constant (MRL_PRIMARY_SECRET, MRL_BACKUP_SECRET) is tied to a connection with a pin signed with the salts, and only an administrator who can change the site's files ties it, the first time too. A pin written by hand counts as another connection, and without real salts no pin is valid. Pins from earlier versions are not signed by themselves: after the update, such an administrator checks the connection and saves it once (until then the constant is not used). On multisite the same file rule applies to network administrators. When file editing is off, define MRL_ALLOW_PIN as true in wp-config.php for a moment to tie the constant.
+* The log viewer blocks every remote load (images, styles, fonts) in a stored email, so opening it never reveals your IP or when you read it.
+* Noxpress Core 1.6.1 (security hardening): the public-address check also checks a host's IPv6 answers and refuses a host that does not resolve, and judges IPv6 addresses by their bytes, so IPv4-mapped, NAT64 and 6to4 forms of local addresses are refused however they are written; CSV exports also guard a formula character after ';' or a line break inside a cell; the hub's requests send only «Noxpress-Hub/<version>» as User-Agent, without the site's address.
 
 = 1.0.5 =
 * Security hardening: the sent log's total count always runs through $wpdb->prepare(), also when no filter is set. No change in behaviour.

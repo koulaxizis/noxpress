@@ -31,9 +31,11 @@ final class Noxpress_Safe {
 	/**
 	 * True when the URL is http(s) and its host resolves only to public
 	 * addresses (no loopback, private, link-local 169.254/16 or reserved
-	 * ranges). wp_safe_remote_get() alone lets 169.254/16 through. A host
-	 * that does not resolve here passes: the request itself then fails.
-	 * The http_request_host_is_external filter can allow a host.
+	 * ranges). wp_safe_remote_get() alone lets 169.254/16 through. Both
+	 * the IPv4 and the IPv6 answers are checked, and a host that does not
+	 * resolve here is refused (Core 1.6.1), so an empty first answer cannot
+	 * hide an internal one. The http_request_host_is_external filter can
+	 * allow a host.
 	 */
 	public static function public_url( string $url ): bool {
 		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
@@ -47,9 +49,20 @@ final class Noxpress_Safe {
 		if ( apply_filters( 'http_request_host_is_external', false, $host, $url ) ) {
 			return true;
 		}
-		$ips = filter_var( $host, FILTER_VALIDATE_IP ) ? array( $host ) : gethostbynamel( $host );
-		if ( ! is_array( $ips ) || ! $ips ) {
-			return true;
+		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			$ips = array( $host );
+		} else {
+			$ips = gethostbynamel( $host );
+			$ips = is_array( $ips ) ? $ips : array();
+			$v6  = function_exists( 'dns_get_record' ) ? @dns_get_record( $host, DNS_AAAA ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a failed lookup is just no answer.
+			foreach ( is_array( $v6 ) ? $v6 : array() as $rec ) {
+				if ( isset( $rec['ipv6'] ) ) {
+					$ips[] = (string) $rec['ipv6'];
+				}
+			}
+		}
+		if ( ! $ips ) {
+			return false;
 		}
 		foreach ( $ips as $ip ) {
 			if ( ! self::public_ip( (string) $ip ) ) {
@@ -76,8 +89,29 @@ final class Noxpress_Safe {
 			}
 			return true;
 		}
-		$lower = strtolower( $ip );
-		return ! ( '::1' === $lower || 0 === strpos( $lower, 'fe8' ) || 0 === strpos( $lower, 'fe9' ) || 0 === strpos( $lower, 'fea' ) || 0 === strpos( $lower, 'feb' ) || 0 === strpos( $lower, 'fc' ) || 0 === strpos( $lower, 'fd' ) || 0 === strpos( $lower, '::ffff:' ) );
+		// IPv6: judged by its bytes, not its spelling (Core 1.6.1), so
+		// 0:0:0:0:0:ffff:7f00:1 is caught like ::ffff:127.0.0.1.
+		$b = function_exists( 'inet_pton' ) ? @inet_pton( $ip ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- false on a bad address is the answer.
+		if ( ! is_string( $b ) || 16 !== strlen( $b ) ) {
+			return false;
+		}
+		$o = array_values( unpack( 'C16', $b ) );
+		if ( str_repeat( "\0", 12 ) === substr( $b, 0, 12 ) ) {
+			return false; // ::, ::1 and IPv4-compatible ::a.b.c.d.
+		}
+		if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $b, 0, 12 ) ) {
+			return false; // IPv4-mapped ::ffff:0:0/96.
+		}
+		if ( "\x00\x64\xff\x9b" === substr( $b, 0, 4 ) || ( 0x20 === $o[0] && 0x02 === $o[1] ) ) {
+			return false; // NAT64 64:ff9b::/96 (and /48) and 6to4 2002::/16 can lead to any IPv4 address.
+		}
+		if ( 0xfe === $o[0] && 0x80 === ( $o[1] & 0xc0 ) ) {
+			return false; // Link-local fe80::/10.
+		}
+		if ( 0xfc === ( $o[0] & 0xfe ) || 0xff === $o[0] ) {
+			return false; // Unique local fc00::/7, multicast ff00::/8.
+		}
+		return true;
 	}
 
 	/**
@@ -158,9 +192,12 @@ final class Noxpress_Safe {
 			return $text;
 		}
 		if ( '' !== $text && false !== strpos( "=+-@\t\r", $text[0] ) ) {
-			return "'" . $text;
+			$text = "'" . $text;
 		}
-		return $text;
+		// A spreadsheet that splits on ';' (Greek Excel) or breaks the line
+		// inside a cell can start a new cell mid-text: guard a formula
+		// character after ';' or a line break too (Core 1.6.1).
+		return (string) preg_replace( '/([;\r\n][ \t]*)([=+\-@])/', "$1'$2", $text );
 	}
 
 	/**
