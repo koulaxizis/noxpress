@@ -2,6 +2,10 @@
 # plugin (meta, link λήψης, `{p}_download` EN/EL) και έχει το βίντεό της
 # (Bible §13), και ότι τα inline scripts των σελίδων περνούν το `node --check`
 # (Bible §17). Ελέγχει και τις κάρτες των εφαρμογών Android (versionName).
+# Ελέγχει και τα παραγόμενα μέρη (build-site.py: γραμμή απαιτήσεων,
+# «What's new», JSON-LD, el/index.html): λάθος που θέλει άνθρωπο (π.χ. EN
+# key χωρίς EL) σταματά το PR· όσα απλώς έμειναν πίσω τα ξαναγράφει το
+# workflow «Site build» στο main.
 # Τρέχει σε κάθε PR που αγγίζει το site ή τα plugins.
 name: Site cards
 
@@ -9,6 +13,9 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'el/index.html'
+      - '404.html'
+      - 'updates.json'
       - 'supporters/index.html'
       - 'support/index.html'
       - 'privacy/index.html'
@@ -16,6 +23,7 @@ on:
       - 'apps/*/app/build.gradle.kts'
       - 'media/videos/**'
       - '.github/scripts/check-site-*.py'
+      - '.github/scripts/build-site.py'
       - '.github/workflows/site-check.yml'
   workflow_dispatch:
 
@@ -34,5 +42,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check plugin cards
         run: python3 .github/scripts/check-site-cards.py
+      - name: Check generated parts and the Greek page
+        run: python3 .github/scripts/build-site.py --check
       - name: Check inline scripts
         run: python3 .github/scripts/check-site-js.py

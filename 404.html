@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Page not found — noxpress</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+	font-family: "Inter";
+	src: url("/fonts/inter.woff2") format("woff2");
+	font-weight: 400 800;
+	font-style: normal;
+	font-display: swap;
+}
+:root {
+	--bg: #0d0f14;
+	--surface: #14161d;
+	--border: #262a35;
+	--text: #e4e2f5;
+	--muted: #9b97b8;
+	--accent: #6d4aff;
+	--accent-bright: #b3a4ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+	background: var(--bg);
+	color: var(--text);
+	font: 16px/1.65 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	max-width: 640px;
+	margin: 0 auto;
+	padding: 0 24px;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+}
+main { flex: 1; padding: 96px 0 48px; }
+.wordmark { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; color: #f2f0fe; text-decoration: none; }
+.wordmark .dot { color: var(--accent); }
+.code { margin-top: 48px; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-size: clamp(1.8rem, 6vw, 2.4rem); font-weight: 700; letter-spacing: -0.02em; color: #f2f0fe; margin: 6px 0 12px; line-height: 1.2; }
+p { color: var(--muted); }
+form { display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
+label { flex: 1 1 240px; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+input {
+	width: 100%;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	color: var(--text);
+	font: 400 1rem/1.4 "Inter", system-ui, sans-serif;
+	padding: 11px 14px;
+}
+input::placeholder { color: var(--muted); }
+input:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn {
+	display: inline-flex;
+	align-items: center;
+	padding: 11px 20px;
+	border-radius: 10px;
+	border: 1px solid var(--accent);
+	background: var(--accent);
+	color: #fff;
+	font: 600 0.95rem/1 "Inter", system-ui, sans-serif;
+	text-decoration: none;
+	cursor: pointer;
+}
+.btn:hover { background: #8263ff; }
+.btn.ghost { background: transparent; border-color: var(--border); color: var(--text); }
+.btn.ghost:hover { border-color: var(--accent); color: var(--accent-bright); background: transparent; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+footer { padding: 28px 0 40px; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+footer a { color: var(--accent-bright); }
+.heart { color: var(--accent-bright); }
+</style>
+</head>
+<body>
+<main>
+	<a class="wordmark" href="/" id="home1">noxpress<span class="dot">.</span></a>
+	<div class="code">404</div>
+	<h1 data-t="title">This page does not exist</h1>
+	<p data-t="text">The link may be old, or a plugin may have moved. Search for the plugin you were looking for:</p>
+	<form action="/" method="get" id="form" role="search">
+		<label><span class="sr" data-t="label">Search plugins</span><input type="search" name="q" id="q" autocomplete="off" placeholder="e.g. bundles, invoices, backup" data-t-ph="ph"></label>
+		<button class="btn" type="submit" data-t="go">Search</button>
+	</form>
+	<div class="links">
+		<a class="btn ghost" href="/" id="home2" data-t="home">All plugins</a>
+		<a class="btn ghost" href="https://github.com/koulaxizis/noxpress/releases" rel="noopener" data-t="releases">Releases on GitHub</a>
+	</div>
+</main>
+<footer>
+	<p data-t="credits">Designed with <span class="heart">♥</span> by <a href="https://koulaxizis.gr" rel="noopener">Christos Koulaxizis</a>. Assisted by <a href="https://lumo.proton.me" rel="noopener">Lumo</a>. Audited by <a href="https://claude.ai" rel="noopener">Claude</a>.</p>
+</footer>
+<script>
+(function () {
+	'use strict';
+	/* 404 for GitHub Pages (Bible §13). Greek when the visitor chose it on
+	 * the site (nx_lang) or the browser's first language is Greek; the search
+	 * goes to the plugin list (/ or /el/) with ?q=, which fills its filter. */
+	var lang = '';
+	try { lang = localStorage.getItem('nx_lang') || ''; } catch (e) { /* blocked storage */ }
+	if (!lang) {
+		var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+		lang = /^el(-|$)/i.test(String(langs[0] || '')) ? 'el' : 'en';
+	}
+	if ('el' !== lang) { return; }
+	var EL = {
+		title: 'Αυτή η σελίδα δεν υπάρχει',
+		text: 'Ο σύνδεσμος μπορεί να είναι παλιός ή ένα plugin να άλλαξε θέση. Ψάξε το plugin που ήθελες:',
+		label: 'Αναζήτηση plugins',
+		ph: 'π.χ. πακέτα, τιμολόγια, αντίγραφα',
+		go: 'Αναζήτηση',
+		home: 'Όλα τα plugins',
+		releases: 'Εκδόσεις στο GitHub',
+		credits: 'Σχεδιάστηκε με <span class="heart">♥</span> από τον <a href="https://koulaxizis.gr" rel="noopener">Christos Koulaxizis</a>. Με τη βοήθεια του <a href="https://lumo.proton.me" rel="noopener">Lumo</a>. Ελέγχθηκε από το <a href="https://claude.ai" rel="noopener">Claude</a>.'
+	};
+	document.documentElement.lang = 'el';
+	document.title = 'Η σελίδα δεν βρέθηκε — noxpress';
+	document.querySelectorAll('[data-t]').forEach(function (n) {
+		var k = n.getAttribute('data-t');
+		if (EL[k]) { n.innerHTML = EL[k]; }
+	});
+	document.querySelectorAll('[data-t-ph]').forEach(function (n) {
+		n.setAttribute('placeholder', EL[n.getAttribute('data-t-ph')] || '');
+	});
+	document.getElementById('form').setAttribute('action', '/el/');
+	document.getElementById('home1').setAttribute('href', '/el/');
+	document.getElementById('home2').setAttribute('href', '/el/');
+})();
+</script>
+</body>
+</html>
