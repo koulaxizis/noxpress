@@ -230,8 +230,9 @@ final class MRL_Log {
 		}
 		global $wpdb;
 		$t      = self::table();
-		$where  = array( '1=1' );
-		$params = array();
+		// Always one placeholder, so both queries below always go through prepare().
+		$where  = array( '1 = %d' );
+		$params = array( 1 );
 		$status = isset( $a['status'] ) ? (string) $a['status'] : '';
 		if ( in_array( $status, array( 'sent', 'failed', 'held', 'sending' ), true ) ) {
 			$where[]  = 'status = %s';
@@ -255,7 +256,7 @@ final class MRL_Log {
 		$w      = implode( ' AND ', $where );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- our own table, placeholders built above.
-		$total = (int) $wpdb->get_var( $params ? $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE {$w}", $params ) : "SELECT COUNT(*) FROM {$t} WHERE {$w}" );
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE {$w}", $params ) );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare( "SELECT id, created, status, conn, to_email, subject, source, attach, error, delicate, (body IS NOT NULL) AS body, body_until, resent_of FROM {$t} WHERE {$w} ORDER BY id DESC LIMIT %d OFFSET %d", array_merge( $params, array( $limit, $offset ) ) ),
 			ARRAY_A
