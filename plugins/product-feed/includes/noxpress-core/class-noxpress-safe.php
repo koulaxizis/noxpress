@@ -186,7 +186,10 @@ final class Noxpress_Safe {
 			throw new \WpOrg\Requests\Exception( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
 		}
 		// WordPress 6.0-6.1 (Requests 1): fail closed there too (Core 1.6.2).
-		throw new \Requests_Exception( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
+		$legacy = 'Requests_Exception';
+		if ( class_exists( $legacy ) ) {
+			throw new $legacy( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
+		}
 	}
 
 	/**
