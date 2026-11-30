@@ -5,7 +5,7 @@ Tags: smtp, email, mail log, proton mail, deliverability
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -75,6 +75,9 @@ What is not in 1.0.0: OAuth sign-in for Gmail and Microsoft 365 (their SMTP with
 3. Tools → Test email. When it arrives, deactivate your old mail plugin, then Connection → Turn on.
 
 == Changelog ==
+
+= 1.0.5 =
+* Security hardening: the sent log's total count always runs through $wpdb->prepare(), also when no filter is set. No change in behaviour.
 
 = 1.0.4 =
 * Suggested privacy policy text for the sent log and the optional email content (Settings → Privacy → Policy guide).
