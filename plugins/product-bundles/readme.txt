@@ -80,7 +80,7 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 == Changelog ==
 
 = 1.2.1 =
-* Noxpress Core 1.6.1 (security hardening): the public-address check judges IPv6 addresses by their bytes, so IPv4-mapped, NAT64 and 6to4 forms of local addresses are refused however they are written; CSV exports also guard a formula character after ';' or a line break inside a cell; the hub's requests send only «Noxpress-Hub/<version>» as User-Agent, without the site's address.
+* Noxpress Core 1.6.1 (security hardening): the public-address check also checks a host's IPv6 answers and refuses a host that does not resolve, and judges IPv6 addresses by their bytes, so IPv4-mapped, NAT64 and 6to4 forms of local addresses are refused however they are written; CSV exports also guard a formula character after ';' or a line break inside a cell; the hub's requests send only «Noxpress-Hub/<version>» as User-Agent, without the site's address.
 
 = 1.2.0 =
 * New setting «Ένδειξη έκπτωσης» (Settings → Bundle page, on by default). Off: a bundle shows only its own price everywhere (product page, shop lists, cart), with no struck-through value and no theme "Sale" badge, is_on_sale() is false and _regular_price = _price, for fixed book price laws (Greek law 4549/2018). The bundle price and the «Χωριστά … · Εξοικονομείς …» line stay as they are. Changing it rebuilds every bundle.

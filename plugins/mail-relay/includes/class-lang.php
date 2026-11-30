@@ -150,7 +150,7 @@ final class MRL_Lang {
 		'Η σταθερά του wp-config.php δεν έχει δεθεί ακόμη με τη σύνδεση: πάτα «Αποθήκευση σύνδεσης» μία φορά.' => 'The wp-config.php constant is not tied to the connection yet: press «Save connection» once.',
 		'Η σταθερά του wp-config.php ανήκει σε άλλη σύνδεση και δεν χρησιμοποιείται εδώ.' => 'The wp-config.php constant belongs to another connection and is not used here.',
 		'Ο κωδικός αποθηκεύτηκε σφραγισμένος.' => 'The password was saved sealed.',
-		'Ο κωδικός δεν αποθηκεύτηκε: λείπουν τα salts του wp-config.php ή το OpenSSL. Βάλ\' τον ως σταθερά %s στο wp-config.php.' => 'The password was not saved: the wp-config.php salts or OpenSSL are missing. Set it as the constant %s in wp-config.php.',
+		'Ο κωδικός δεν αποθηκεύτηκε: λείπουν τα salts του wp-config.php ή το OpenSSL. Πρόσθεσε στο wp-config.php δικά του salts: χωρίς αυτά ούτε η σταθερά %s μπορεί να δεθεί με σύνδεση.' => 'The password was not saved: the wp-config.php salts or OpenSSL are missing. Add salts of its own to wp-config.php: without them the constant %s cannot be tied to a connection either.',
 		'Ο κωδικός δεν αποθηκεύτηκε: χωρίς κρυπτογράφηση δεν στέλνεται ποτέ. Διάλεξε SSL ή STARTTLS.' => 'The password was not saved: it is never sent without encryption. Choose SSL or STARTTLS.',
 		'Ο κωδικός είναι πολύ μεγάλος.' => 'The password is too long.',
 		'Οι εγγραφές σβήνονται μετά από %d ημέρες.' => 'Rows are deleted after %d days.',
@@ -191,7 +191,7 @@ final class MRL_Lang {
 		'Το Mail Relay στο %s δεν μπόρεσε να στείλει email.' => 'Mail Relay on %s could not send email.',
 		'Το Proton Mail και οι πάροχοι API δέχονται μόνο διευθύνσεις που έχεις επιβεβαιώσει εκεί. Για το Proton, το From πρέπει να είναι η διεύθυνση για την οποία έφτιαξες το SMTP token.' => 'Proton Mail and the API providers accept only addresses you have verified there. For Proton, the From must be the address you made the SMTP token for.',
 		'Το email στάλθηκε ξανά.' => 'The email was sent again.',
-		'Το wp-config.php δεν έχει δικά του salts ή λείπει το OpenSSL, οπότε ο κωδικός δεν μπορεί να σφραγιστεί και δεν αποθηκεύεται στη βάση. Βάλ\' τον ως σταθερά %s στο wp-config.php.' => 'wp-config.php has no salts of its own or OpenSSL is missing, so the password cannot be sealed and is not stored in the database. Set it as the constant %s in wp-config.php.',
+		'Το wp-config.php δεν έχει δικά του salts ή λείπει το OpenSSL, οπότε ο κωδικός δεν μπορεί να σφραγιστεί και δεν αποθηκεύεται στη βάση. Πρόσθεσε στο wp-config.php δικά του salts: χωρίς αυτά ούτε η σταθερά %s μπορεί να δεθεί με σύνδεση.' => 'wp-config.php has no salts of its own or OpenSSL is missing, so the password cannot be sealed and is not stored in the database. Add salts of its own to wp-config.php: without them the constant %s cannot be tied to a connection either.',
 		'Το αρχείο είναι πολύ μεγάλο.' => 'The file is too large.',
 		'Το δοκιμαστικό δεν στάλθηκε:' => 'The test was not sent:',
 		'Το δοκιμαστικό στάλθηκε. Έλεγξε τα εισερχόμενα (και τα ανεπιθύμητα).' => 'The test was sent. Check the inbox (and spam).',
@@ -217,6 +217,8 @@ final class MRL_Lang {
 		'Αν ο διαχειριστής το ενεργοποιήσει, κρατάμε και το περιεχόμενο των email για 7 ημέρες, κρυπτογραφημένο, για επανάληψη αποστολής. Email με κωδικούς ή συνδέσμους σύνδεσης δεν αποθηκεύονται ποτέ με το περιεχόμενό τους.' => 'If the administrator turns it on, we also keep the content of the emails for 7 days, encrypted, to resend them. Emails with passwords or sign-in links are never stored with their content.',
 		// 1.0.6: constant pin and log viewer.
 		'Τη σταθερά %s μπορεί να τη δέσει με σύνδεση μόνο διαχειριστής που μπορεί να αλλάξει αρχεία του site. Αν η επεξεργασία αρχείων είναι κλειστή, πρόσθεσε προσωρινά define( \'MRL_ALLOW_PIN\', true ); στο wp-config.php, αποθήκευσε τη σύνδεση και σβήσ\' το.' => 'Only an administrator who can change the site\'s files can tie the constant %s to a connection. If file editing is off, add define( \'MRL_ALLOW_PIN\', true ); to wp-config.php for a moment, save the connection, then remove it.',
+		'Από την 1.0.6 το δέσιμο υπογράφεται με τα salts: έλεγξε τη σύνδεση και πάτα «Αποθήκευση σύνδεσης» μία φορά.' => 'Since 1.0.6 the tie is signed with the salts: check the connection and press «Save connection» once.',
+		'Το wp-config.php δεν έχει δικά του salts, οπότε η σταθερά δεν μπορεί να δεθεί με σύνδεση και δεν χρησιμοποιείται. Πρόσθεσε salts.' => 'wp-config.php has no salts of its own, so the constant cannot be tied to a connection and is not used. Add salts.',
 		'Οι εξωτερικές εικόνες και τα στυλ δεν φορτώνονται εδώ, για να μη μάθει τρίτος ότι άνοιξες το email.' => 'External images and styles are not loaded here, so no third party learns that you opened the email.',
 	);
 

@@ -31,9 +31,11 @@ final class Noxpress_Safe {
 	/**
 	 * True when the URL is http(s) and its host resolves only to public
 	 * addresses (no loopback, private, link-local 169.254/16 or reserved
-	 * ranges). wp_safe_remote_get() alone lets 169.254/16 through. A host
-	 * that does not resolve here passes: the request itself then fails.
-	 * The http_request_host_is_external filter can allow a host.
+	 * ranges). wp_safe_remote_get() alone lets 169.254/16 through. Both
+	 * the IPv4 and the IPv6 answers are checked, and a host that does not
+	 * resolve here is refused (Core 1.6.1), so an empty first answer cannot
+	 * hide an internal one. The http_request_host_is_external filter can
+	 * allow a host.
 	 */
 	public static function public_url( string $url ): bool {
 		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
@@ -47,9 +49,20 @@ final class Noxpress_Safe {
 		if ( apply_filters( 'http_request_host_is_external', false, $host, $url ) ) {
 			return true;
 		}
-		$ips = filter_var( $host, FILTER_VALIDATE_IP ) ? array( $host ) : gethostbynamel( $host );
-		if ( ! is_array( $ips ) || ! $ips ) {
-			return true;
+		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			$ips = array( $host );
+		} else {
+			$ips = gethostbynamel( $host );
+			$ips = is_array( $ips ) ? $ips : array();
+			$v6  = function_exists( 'dns_get_record' ) ? @dns_get_record( $host, DNS_AAAA ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a failed lookup is just no answer.
+			foreach ( is_array( $v6 ) ? $v6 : array() as $rec ) {
+				if ( isset( $rec['ipv6'] ) ) {
+					$ips[] = (string) $rec['ipv6'];
+				}
+			}
+		}
+		if ( ! $ips ) {
+			return false;
 		}
 		foreach ( $ips as $ip ) {
 			if ( ! self::public_ip( (string) $ip ) ) {

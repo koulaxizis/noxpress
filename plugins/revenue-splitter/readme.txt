@@ -65,7 +65,7 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 == Changelog ==
 
 = 1.22.1 =
-* Noxpress Core 1.6.1 (security hardening): the public-address check judges IPv6 addresses by their bytes, so IPv4-mapped, NAT64 and 6to4 forms of local addresses are refused however they are written; CSV exports also guard a formula character after ';' or a line break inside a cell; the hub's requests send only «Noxpress-Hub/<version>» as User-Agent, without the site's address.
+* Noxpress Core 1.6.1 (security hardening): the public-address check also checks a host's IPv6 answers and refuses a host that does not resolve, and judges IPv6 addresses by their bytes, so IPv4-mapped, NAT64 and 6to4 forms of local addresses are refused however they are written; CSV exports also guard a formula character after ';' or a line break inside a cell; the hub's requests send only «Noxpress-Hub/<version>» as User-Agent, without the site's address.
 
 = 1.22.0 =
 * Privacy (Bible §12 «Προσωπικά δεδομένα»): Tools → Export / Erase Personal Data now find a beneficiary by the e-mail in the Revenue Splitter map. The export holds the name, e-mail, creator page, whether a portal key exists (never the key), contracts, ledger entries, monthly statements, profile requests and renewal requests. The eraser deletes closed profile requests (with their photos) and closed renewal requests; contracts, ledger, statements and the e-mail stay as contract and accounting records (GDPR art. 17(3)(b), (e)), and the message says so. An address that is not in the map is never touched.

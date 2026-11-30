@@ -211,9 +211,22 @@ final class MRL_Crypt {
 		return 0 === strpos( $state, 'constant' );
 	}
 
-	/** HMAC of a pin, keyed with the salts. */
+	/**
+	 * HMAC of a pin, keyed with the salts (its own key, not the sealing
+	 * key). '' without real salts: the key would then be public, so no pin
+	 * is valid and none is written (fail closed).
+	 */
 	private static function pin_mac( string $slot, string $bind ): string {
-		return hash_hmac( 'sha256', 'mrl-pin|' . $slot . '|' . $bind, self::key() );
+		if ( ! self::has_salts() ) {
+			return '';
+		}
+		$k = hash_hmac( 'sha256', 'mail-relay-pin-key', self::key(), true );
+		return hash_hmac( 'sha256', 'mrl-pin|' . $slot . '|' . $bind, $k );
+	}
+
+	/** Whether a constant can be tied to a connection here (real salts). */
+	public static function can_pin(): bool {
+		return self::has_salts();
 	}
 
 	/** The stored pin entry of a slot as written, '' when there is none. */
@@ -233,7 +246,8 @@ final class MRL_Crypt {
 			return '';
 		}
 		$parts = explode( '.', $raw );
-		if ( 2 !== count( $parts ) || '' === $parts[0] || ! hash_equals( self::pin_mac( $slot, $parts[0] ), $parts[1] ) ) {
+		$mac   = 2 === count( $parts ) && '' !== $parts[0] ? self::pin_mac( $slot, $parts[0] ) : '';
+		if ( '' === $mac || ! hash_equals( $mac, $parts[1] ) ) {
 			return '-';
 		}
 		return $parts[0];
@@ -241,7 +255,7 @@ final class MRL_Crypt {
 
 	/** Ties the constant of a slot to a connection. Callers check can_repin() first. */
 	public static function pin( string $slot, string $bind ): void {
-		if ( ! isset( self::SLOTS[ $slot ] ) || '' === $bind ) {
+		if ( ! isset( self::SLOTS[ $slot ] ) || '' === $bind || ! self::can_pin() ) {
 			return;
 		}
 		$p = get_option( self::PIN, array() );
@@ -252,35 +266,26 @@ final class MRL_Crypt {
 	}
 
 	/**
-	 * Pins from before 1.0.6 (a bare bind without HMAC) are signed again
-	 * when someone who may tie a constant opens the admin, so sites that
-	 * already used a constant keep sending after the update. Nobody else
-	 * can turn an unsigned entry into a valid pin.
+	 * Whether a slot holds an unsigned pin from before 1.0.6. Such a pin is
+	 * never signed by itself (anyone with manage_options could have written
+	 * it): the page asks for the connection to be saved again by someone
+	 * who may tie a constant.
 	 */
-	public static function upgrade_pins(): void {
-		if ( ! self::can_repin() ) {
-			return;
-		}
-		foreach ( array_keys( self::SLOTS ) as $slot ) {
-			$raw = self::pin_raw( $slot );
-			if ( 1 === preg_match( '/^[0-9a-f]{32}$/', $raw ) ) {
-				self::pin( $slot, $raw );
-			}
-		}
+	public static function legacy_pin( string $slot ): bool {
+		return 1 === preg_match( '/^[0-9a-f]{32}$/', self::pin_raw( $slot ) );
 	}
 
 	/**
 	 * Whether the current user may tie a constant to a connection (the
-	 * first time or again): someone who could edit wp-config.php anyway.
-	 * On multisite the plugin already needs a network administrator. When
-	 * file editing is off, whoever edits wp-config.php can allow it for a
+	 * first time or again): someone who could edit wp-config.php anyway,
+	 * on multisite too (1.0.6). When file editing is off, whoever edits wp-config.php can allow it for a
 	 * moment with MRL_ALLOW_PIN (true), save the connection, and remove it.
 	 */
 	public static function can_repin(): bool {
 		if ( ! current_user_can( Mail_Relay::CAP ) ) {
 			return false;
 		}
-		if ( is_multisite() || ( defined( 'MRL_ALLOW_PIN' ) && true === MRL_ALLOW_PIN ) ) {
+		if ( defined( 'MRL_ALLOW_PIN' ) && true === MRL_ALLOW_PIN ) {
 			return true;
 		}
 		return wp_is_file_mod_allowed( 'mrl_constant_pin' ) && ! ( defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT );
