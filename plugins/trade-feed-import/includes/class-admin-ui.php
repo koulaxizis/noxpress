@@ -831,6 +831,10 @@ final class TFI_Admin_UI {
 		$s['url']  = $url;
 		$s['user'] = $user;
 		TFI_Settings::save( $s );
+		if ( ! Noxpress_Safe::has_salts() ) {
+			TFI_Settings::set_password( '' );
+			return array( self::msg( 'error', __( 'Ο κωδικός δεν αποθηκεύτηκε: το wp-config.php δεν έχει δικά του κλειδιά (AUTH_KEY, SECURE_AUTH_KEY, AUTH_SALT, SECURE_AUTH_SALT). Πρόσθεσέ τα και σύνδεσε ξανά.', 'trade-feed-import' ) ) );
+		}
 		if ( ! TFI_Settings::set_password( $pass ) ) {
 			return array( self::msg( 'error', __( 'Ο κωδικός δεν μπορεί να φυλαχτεί κρυπτογραφημένος σε αυτόν τον server (λείπει το OpenSSL). Ζήτησε βοήθεια από την εταιρεία φιλοξενίας.', 'trade-feed-import' ) ) );
 		}

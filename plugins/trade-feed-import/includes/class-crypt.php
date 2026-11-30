@@ -14,8 +14,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class TFI_Crypt {
 
+	/** 1.0.11: nothing is sealed while wp-config.php has no real salts of its own. */
 	public static function available(): bool {
-		return function_exists( 'openssl_encrypt' )
+		return Noxpress_Safe::has_salts()
+			&& function_exists( 'openssl_encrypt' )
 			&& in_array( 'aes-256-gcm', array_map( 'strtolower', (array) openssl_get_cipher_methods() ), true );
 	}
 

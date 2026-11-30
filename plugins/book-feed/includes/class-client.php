@@ -22,6 +22,8 @@ final class BKF_Client {
 	const MAX_ROWS  = 100;
 	const TIMEOUT   = 15;
 	const SCHEME_TR = 'bkf_scheme';
+	/** 1.13.11: the host (host:port) where https has worked, kept as an option. */
+	const TLS_OK    = 'bkf_tls_ok';
 
 	/** Fields asked for on books (the guide's list). */
 	const BOOK_FIELDS = 'product_id,add_product_ts,last_update,cover,back_cover,product_kind,product_form,publishing_status,edition_no,volume,total_volumes,pub_id,pub_name,imprint,distinctive_title,distinctive_subtitle,alternative_title,original_title,city,isbn13,rel_isbn,rel_descr,coll_title,coll_seq_no,short_descr,description,category,category_main,classification,thema_code,audience,contr_name,contr_id,contr_role,language,translated,original_language,height,width,price,vat,price_type,price_valid_until,last_price_update,pages,weight,pub_year,pub_month,pub_day,avq';
@@ -115,12 +117,14 @@ final class BKF_Client {
 		$tries = array( $base );
 		if ( $s['https'] && $https !== $base ) {
 			$known = get_transient( self::SCHEME_TR );
-			if ( 'http' === $known ) {
-				$tries = array( $base );
-			} elseif ( 'https' === $known ) {
+			if ( self::tls_known( $base ) || 'https' === $known ) {
 				// 1.13.6: once https has worked, a failure never falls back to
 				// plain http, where the password would travel in clear text.
+				// 1.13.11: that memory is an option for this host, so a
+				// cleared cache or a connection test does not undo it.
 				$tries = array( $https );
+			} elseif ( 'http' === $known ) {
+				$tries = array( $base );
 			} else {
 				$tries = array( $https, $base );
 			}
@@ -146,6 +150,9 @@ final class BKF_Client {
 			if ( $s['https'] && $https !== $base ) {
 				$tls = 0 === stripos( $url, 'https://' );
 				set_transient( self::SCHEME_TR, $tls ? 'https' : 'http', $tls ? 0 : 12 * HOUR_IN_SECONDS ); // https is kept until the address changes.
+				if ( $tls && ! self::tls_known( $base ) ) {
+					update_option( self::TLS_OK, BKF_Settings::host_of( $base ), false );
+				}
 			}
 			$code = (int) wp_remote_retrieve_response_code( $r );
 			$body = (string) wp_remote_retrieve_body( $r );
@@ -210,6 +217,12 @@ final class BKF_Client {
 		return self::$last;
 	}
 
+	/** 1.13.11: true when https has worked for this address's host. */
+	private static function tls_known( string $url ): bool {
+		$ok = get_option( self::TLS_OK, '' );
+		return is_string( $ok ) && '' !== $ok && hash_equals( $ok, BKF_Settings::host_of( $url ) );
+	}
+
 	/** 'https' | 'http' | '' — what the last successful request used. */
 	public static function scheme(): string {
 		$s = BKF_Settings::get();
@@ -218,6 +231,9 @@ final class BKF_Client {
 		}
 		if ( ! $s['https'] ) {
 			return 'http';
+		}
+		if ( self::tls_known( $s['url'] ) ) {
+			return 'https';
 		}
 		$k = get_transient( self::SCHEME_TR );
 		return is_string( $k ) ? $k : '';

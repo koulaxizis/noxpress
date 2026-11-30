@@ -31,6 +31,7 @@ final class BKF_Lang {
 		'Η διεύθυνση δεν είναι δημόσια (τοπικό ή εσωτερικό δίκτυο): το αίτημα δεν στάλθηκε.' => 'The address is not public (local or internal network): the request was not sent.',
 		'Το προϊόν δεν αποθηκεύτηκε.'                               => 'The product was not saved.',
 		'Το εξώφυλλο δεν είναι εικόνα JPEG, PNG, GIF ή WebP έως 10 MB.' => 'The cover is not a JPEG, PNG, GIF or WebP image of up to 10 MB.',
+		'Το εξώφυλλο είναι κινούμενο, μεγαλύτερο από 25 megapixel ή δεν διαβάζεται: δεν κατέβηκε.' => 'The cover is animated, larger than 25 megapixels or cannot be read: it was not downloaded.',
 		'Ο συγχρονισμός σταμάτησε με το χέρι.'                      => 'The sync was stopped by hand.',
 		'Ο συγχρονισμός δεν τελείωσε σε 12 ώρες και σταμάτησε.'     => 'The sync did not finish within 12 hours and was stopped.',
 		'Η υπηρεσία δεν επέστρεψε κανέναν από τους τίτλους του καταστήματος. Ο συγχρονισμός σταμάτησε χωρίς να αλλάξει κάτι· έλεγξε τη σύνδεση στις Ρυθμίσεις.' => 'The service returned none of the store\'s titles. The sync stopped without changing anything; check the connection in Settings.',

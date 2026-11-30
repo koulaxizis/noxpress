@@ -166,7 +166,9 @@ final class TFI_Client {
 		$url  = $plain
 			? add_query_arg( array_merge( array( 'rest_route' => '/tra/v1' . $route ), $args ), $site . '/' )
 			: add_query_arg( $args, $site . self::NS . $route );
-		return wp_safe_remote_get(
+		// 1.0.11: Core's public_get(): only public addresses, and the
+		// connection is tied to the addresses that were checked.
+		return Noxpress_Safe::public_get(
 			$url,
 			array(
 				'timeout'     => self::TIMEOUT,
