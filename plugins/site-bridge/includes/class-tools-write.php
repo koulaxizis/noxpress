@@ -44,11 +44,16 @@ final class SBR_Tools_Write {
 		$existed  = $old !== $sentinel;
 		$autoload = array_key_exists( 'autoload', $a ) ? SBR_Tools::a_bool( $a, 'autoload' ) : null;
 		$changed  = update_option( $name, $a['value'], $autoload );
+		$shown    = $existed ? SBR_Guard::clean_tree( is_object( $old ) ? get_object_vars( $old ) : $old ) : null;
+		// 1.13.8: the old value is masked like option_get masks it.
+		if ( $existed && SBR_Settings::v( 'pii_mask' ) && is_scalar( $shown ) && SBR_Guard::is_pii( $name ) ) {
+			$shown = SBR_Guard::mask_value( $name, $shown );
+		}
 		return array(
 			'name'       => $name,
 			'existed'    => $existed,
 			'changed'    => (bool) $changed,
-			'old'        => $existed ? SBR_Guard::clean_tree( $old ) : null,
+			'old'        => $shown,
 			'_log_extra' => array(
 				'option'  => $name,
 				'existed' => $existed,

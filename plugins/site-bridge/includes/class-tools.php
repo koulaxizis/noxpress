@@ -229,7 +229,7 @@ final class SBR_Tools {
 			'rest_write'             => array(
 				'class'       => 'write',
 				'title'       => 'REST write',
-				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Users, plugins, themes, site settings, application passwords and batch routes are refused. Needs level write and an open write window.',
+				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords and batch routes are refused. Needs level write and an open write window.',
 				'props'       => array(
 					'method' => array(
 						'type' => 'string',
@@ -984,6 +984,19 @@ final class SBR_Tools {
 
 	private static function tool_upload_read( array $a ) {
 		$up   = wp_upload_dir( null, false );
+		// 1.13.8: the uploads folder itself must lie inside the WordPress
+		// install or wp-content, whatever upload_path says.
+		$base = realpath( (string) $up['basedir'] );
+		$ok   = false;
+		foreach ( array( ABSPATH, WP_CONTENT_DIR ) as $root ) {
+			$r = realpath( $root );
+			if ( false !== $base && false !== $r && ( $base === $r || 0 === strpos( $base, rtrim( $r, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) ) ) {
+				$ok = true;
+			}
+		}
+		if ( ! $ok ) {
+			return new WP_Error( 'sbr_path', 'The uploads folder is outside the WordPress install, so upload_read is off.' );
+		}
 		$file = SBR_Guard::path_in( (string) $up['basedir'], self::a_str( $a, 'path' ) );
 		if ( is_wp_error( $file ) ) {
 			return $file;

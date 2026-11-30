@@ -577,8 +577,45 @@ final class SBR_Guard {
 			if ( preg_match( '#^/wp/v2/(users|plugins|themes|settings)(/|$)#', $route ) ) {
 				return 'Users, plugins, themes and site settings do not change through rest_write: use the plugin tools or option_set.';
 			}
+			// 1.13.8: writes reach only content and shop routes (allowlist).
+			// Routes of other plugins can change users, plugins or settings
+			// as the run-as administrator, so they stay out unless the site
+			// adds them with the sbr_rest_write_routes filter.
+			if ( ! self::write_route_allowed( $route ) ) {
+				return 'rest_write reaches only content (posts, pages, media, terms, comments, menus) and shop routes (products, orders, coupons). Other routes, such as customers or plugin installers, are refused.';
+			}
 		}
 		return '';
+	}
+
+	/** 1.13.8: whether rest_write may change this (lowercased) route. */
+	public static function write_route_allowed( string $route ): bool {
+		$route = untrailingslashit( $route );
+		if ( false !== strpos( $route, '//' ) || false !== strpos( $route, '..' ) || 1 !== preg_match( '#^[a-z0-9/_\-.]+$#', $route ) ) {
+			return false;
+		}
+		$bases = array( 'media', 'comments' );
+		foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $pt ) {
+			$bases[] = is_string( $pt->rest_base ) && '' !== $pt->rest_base ? $pt->rest_base : $pt->name;
+		}
+		foreach ( get_taxonomies( array( 'show_in_rest' => true ), 'objects' ) as $tx ) {
+			$bases[] = is_string( $tx->rest_base ) && '' !== $tx->rest_base ? $tx->rest_base : $tx->name;
+		}
+		$bases = array_diff( array_unique( array_map( 'strtolower', $bases ) ), array( 'users', 'plugins', 'themes', 'settings' ) );
+		$quote = static function ( $b ) {
+			return preg_quote( (string) $b, '#' );
+		};
+		$rules = array(
+			'#^/wp/v2/(' . implode( '|', array_map( $quote, $bases ) ) . ')(/[0-9]+(/(autosaves|revisions)(/[0-9]+)?)?)?$#',
+			'#^/wc/v[1-3]/(products|orders|coupons)(/.*)?$#',
+		);
+		$extra = (array) apply_filters( 'sbr_rest_write_routes', array() );
+		foreach ( array_merge( $rules, $extra ) as $re ) {
+			if ( is_string( $re ) && '' !== $re && 1 === @preg_match( $re, $route ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a bad pattern from the filter just does not match.
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Options no tool writes. */
@@ -604,7 +641,13 @@ final class SBR_Guard {
 	public static function blocked_option( string $name ): string {
 		global $wpdb;
 		$name = strtolower( $name );
-		$core = array( 'siteurl', 'home', 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', $wpdb->prefix . 'user_roles', 'active_plugins', 'active_sitewide_plugins', 'recently_activated', 'uninstall_plugins', 'template', 'stylesheet', 'cron', 'db_version', 'initial_db_version', 'auto_update_plugins', 'auto_update_themes', 'auto_update_core_dev', 'auto_update_core_minor', 'auto_update_core_major' );
+		// 1.13.8: the roles option in lowercase too (a table prefix may have
+		// capitals), any *user_roles name, and the upload folders that the
+		// file tools are confined to.
+		if ( 'user_roles' === substr( $name, -10 ) ) {
+			return 'Roles do not change through Site Bridge.';
+		}
+		$core = array( 'siteurl', 'home', 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', strtolower( $wpdb->prefix . 'user_roles' ), 'upload_path', 'upload_url_path', 'uploads_use_yearmonth_folders', 'active_plugins', 'active_sitewide_plugins', 'recently_activated', 'uninstall_plugins', 'template', 'stylesheet', 'cron', 'db_version', 'initial_db_version', 'auto_update_plugins', 'auto_update_themes', 'auto_update_core_dev', 'auto_update_core_minor', 'auto_update_core_major' );
 		if ( in_array( $name, $core, true ) ) {
 			return 'This core option does not change through Site Bridge.';
 		}
