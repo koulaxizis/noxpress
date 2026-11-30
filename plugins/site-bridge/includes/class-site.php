@@ -88,6 +88,11 @@ final class SBR_Site {
 	 * @param array $ctx grant_id, client, scopes (list), site_id, via (hub|local).
 	 * @return array array( 'ok' => true, 'result' => … ) or array( 'ok' => false, 'error' => array( code, message ) ).
 	 */
+	/** map_meta_cap while a tool runs: no unfiltered_html / unfiltered_upload (1.13.9). */
+	public static function no_unfiltered( $caps, $cap ) {
+		return in_array( $cap, array( 'unfiltered_html', 'unfiltered_upload' ), true ) ? array( 'do_not_allow' ) : $caps;
+	}
+
 	public static function execute( string $tool, array $args, array $ctx ): array {
 		$start = microtime( true );
 		$def   = SBR_Tools::def( $tool );
@@ -108,14 +113,21 @@ final class SBR_Site {
 		}
 
 		$prev = get_current_user_id();
+		// 1.13.9: tools never write unfiltered HTML or files: content goes
+		// through the same filters as an author's (kses is set up again on
+		// set_current_user).
+		add_filter( 'map_meta_cap', array( __CLASS__, 'no_unfiltered' ), 99, 2 );
 		wp_set_current_user( SBR_Settings::run_as_user()->ID );
+		kses_init(); // Also when the run-as user was already the current one.
 		self::announce( 'sbr_call_start', $tool, (string) ( $ctx['client'] ?? '' ), 0 );
 		try {
 			$res = SBR_Tools::run( $tool, $args );
 		} catch ( \Throwable $e ) {
 			$res = new WP_Error( 'sbr_exception', 'The tool failed: ' . $e->getMessage() );
 		}
+		remove_filter( 'map_meta_cap', array( __CLASS__, 'no_unfiltered' ), 99 );
 		wp_set_current_user( $prev );
+		kses_init();
 
 		if ( is_wp_error( $res ) ) {
 			$log_id = self::log( $tool, $class, $args, $ctx, 'error', $res->get_error_message(), 0, $start );
