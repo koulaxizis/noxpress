@@ -42,6 +42,11 @@ final class SBR_Tools_Write {
 		$sentinel = new stdClass();
 		$old      = get_option( $name, $sentinel );
 		$existed  = $old !== $sentinel;
+		// 1.13.9: a value with secrets inside (gateway keys in a settings
+		// array) is neither replaced nor written.
+		if ( ( $existed && SBR_Guard::has_secret_key( $old ) ) || SBR_Guard::has_secret_key( $a['value'] ) ) {
+			return new WP_Error( 'sbr_option', 'This option holds secrets inside its value, so it changes only on the site.' );
+		}
 		$autoload = array_key_exists( 'autoload', $a ) ? SBR_Tools::a_bool( $a, 'autoload' ) : null;
 		$changed  = update_option( $name, $a['value'], $autoload );
 		$shown    = $existed ? SBR_Guard::clean_tree( is_object( $old ) ? get_object_vars( $old ) : $old ) : null;

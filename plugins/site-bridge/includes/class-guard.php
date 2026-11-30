@@ -24,7 +24,7 @@ final class SBR_Guard {
 	const MASK = '***';
 
 	/** Names whose values are never shown. */
-	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|_)pass(_|$)|pwd|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|^_(site_)?transient_(timeout_)?sbr_)/i';
+	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|_)pass(_|$)|pwd|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|^_(site_)?transient_(timeout_)?sbr_)/i';
 
 	/** Names whose values are personal data (masked when the setting is on). */
 	const PII_RE = '/(e-?mail|phone|mobile|address_?[12]|_address$|^address$|ip_?address|remote_?addr|^ip$|_ip$|postcode|post_code|zip_?code)/i';
@@ -59,7 +59,8 @@ final class SBR_Guard {
 
 		// Split string literals out; everything outside them is checked.
 		$literals = array();
-		$bare     = self::strip_literals( $sql, $literals );
+		$idents   = array();
+		$bare     = self::strip_literals( $sql, $literals, $idents );
 		if ( null === $bare ) {
 			return array( 'error' => 'Unbalanced quotes.' );
 		}
@@ -85,13 +86,25 @@ final class SBR_Guard {
 			}
 		}
 		foreach ( self::BLOCKED_TABLES as $t ) {
-			if ( preg_match( '/\b(' . preg_quote( $wpdb->prefix, '/' ) . ')?' . $t . '\b/i', $bare ) ) {
+			// 1.13.9: any table whose name ends with it (other prefixes,
+			// subsites, other installs in the same database).
+			if ( preg_match( '/' . $t . '(?![A-Za-z0-9_$])/i', $bare ) ) {
 				return array( 'error' => 'This table is never readable: ' . $t . '.' );
 			}
 		}
 		foreach ( $literals as $lit ) {
 			if ( preg_match( self::SECRET_RE, $lit ) ) {
 				return array( 'error' => 'The query names a secret (' . $lit . '): its value is never readable.' );
+			}
+		}
+		// 1.13.9: columns and tables with secret names are not named either
+		// (an alias would hide them from the masking); SELECT * still
+		// shows them masked.
+		if ( preg_match_all( '/[A-Za-z_$][A-Za-z0-9_$]*/', $bare . ' ' . implode( ' ', $idents ), $ids ) ) {
+			foreach ( array_unique( $ids[0] ) as $id ) {
+				if ( preg_match( self::SECRET_RE, $id ) ) {
+					return array( 'error' => 'The query names a column or table with a secret name (' . $id . '): use SELECT * to see that it is there, masked.' );
+				}
 			}
 		}
 		// 1.12.1: values are masked by the column names that come back, so
@@ -114,6 +127,10 @@ final class SBR_Guard {
 		$uses = self::value_uses( $bare );
 		if ( '' !== $uses ) {
 			return array( 'error' => $uses );
+		}
+		$names = self::output_names( $bare );
+		if ( '' !== $names ) {
+			return array( 'error' => $names );
 		}
 
 		if ( 'select' === $kind ) {
@@ -228,6 +245,73 @@ final class SBR_Guard {
 		return '';
 	}
 
+	/**
+	 * 1.13.10: masking reads the names that come back, so in every select
+	 * list (subqueries included) an output named option_name, meta_key,
+	 * option_value or meta_value is that plain column, and (personal data
+	 * masked) a column with a personal name comes back under a personal
+	 * name, never renamed or inside an expression. Returns the refusal, or ''.
+	 */
+	private static function output_names( string $bare ): string {
+		if ( ! preg_match_all( '/\bSELECT\b(\s+(?:DISTINCT|ALL|DISTINCTROW|HIGH_PRIORITY|STRAIGHT_JOIN|SQL_\w+)\b)*/i', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
+			return '';
+		}
+		$pii   = (bool) SBR_Settings::v( 'pii_mask' );
+		$names = array( 'option_name', 'option_value', 'meta_key', 'meta_value' );
+		foreach ( $mm[0] as $hit ) {
+			foreach ( self::list_items( $bare, $hit[1] + strlen( $hit[0] ) ) as $item ) {
+				if ( preg_match( '/^(?:[A-Za-z0-9_$]+\s*\.\s*)?\*$/', $item ) ) {
+					continue;
+				}
+				$out = '';
+				if ( preg_match( '/(?:\bAS\s+|\s)([A-Za-z0-9_$]+)$/i', $item, $a ) ) {
+					$out = strtolower( $a[1] );
+				} elseif ( preg_match( '/(?:^|\.)\s*([A-Za-z0-9_$]+)$/', $item, $a ) ) {
+					$out = strtolower( $a[1] );
+				}
+				$plain = preg_match( '/^(?:[A-Za-z0-9_$]+\s*\.\s*)?([A-Za-z0-9_$]+)(?:\s+(?:AS\s+)?([A-Za-z0-9_$]+))?$/i', $item, $m );
+				$col   = $plain ? strtolower( $m[1] ) : '';
+				if ( in_array( $out, $names, true ) && ( ! $plain || $col !== $out ) ) {
+					return 'A column named ' . $out . ' must be that column itself: other values may not come back under that name.';
+				}
+				if ( $pii && preg_match_all( '/[A-Za-z_$][A-Za-z0-9_$]*/', $item, $ids ) ) {
+					foreach ( $ids[0] as $id ) {
+						if ( self::is_pii( $id ) && ! ( $plain && $col === strtolower( $id ) && self::is_pii( $out ) ) ) {
+							return 'Personal data (' . $id . ') comes back only as a plain column under a personal name, so that it stays masked.';
+						}
+					}
+				}
+			}
+		}
+		return '';
+	}
+
+	/** The top-level items of a select list that starts at $i (up to its FROM or closing parenthesis). */
+	private static function list_items( string $bare, int $i ): array {
+		$len   = strlen( $bare );
+		$depth = 0;
+		$cur   = '';
+		$items = array();
+		for ( ; $i < $len; $i++ ) {
+			$ch = $bare[ $i ];
+			if ( 0 === $depth && ( ')' === $ch || ( preg_match( '/\G(FROM|UNION|WHERE|LIMIT|INTO)\b/i', $bare, $k, 0, $i ) && ! preg_match( '/[A-Za-z0-9_$]/', $bare[ $i - 1 ] ) ) ) ) {
+				break;
+			}
+			if ( '(' === $ch ) {
+				++$depth;
+			} elseif ( ')' === $ch ) {
+				--$depth;
+			} elseif ( ',' === $ch && 0 === $depth ) {
+				$items[] = trim( $cur );
+				$cur     = '';
+				continue;
+			}
+			$cur .= $ch;
+		}
+		$items[] = trim( $cur );
+		return array_values( array_filter( $items, 'strlen' ) );
+	}
+
 	/** The top-level items of an ORDER / GROUP / PARTITION BY list that starts at $i. */
 	private static function clause_items( string $bare, int $i ): array {
 		$len   = strlen( $bare );
@@ -310,7 +394,7 @@ final class SBR_Guard {
 	 * placeholders. $literals receives the text of the quoted literals.
 	 * Returns null on unbalanced quotes.
 	 */
-	private static function strip_literals( string $sql, array &$literals ): ?string {
+	private static function strip_literals( string $sql, array &$literals, array &$idents = array() ): ?string {
 		$out = '';
 		$len = strlen( $sql );
 		$i   = 0;
@@ -347,6 +431,7 @@ final class SBR_Guard {
 					// An identifier: keep its name visible to the checks.
 					// 1.13.9: a name with other characters gets a name of
 					// its own, so it never equals another alias.
+					$idents[] = $buf;
 					if ( preg_match( '/^[A-Za-z0-9_$]+$/', $buf ) ) {
 						$out .= ' ' . $buf . ' ';
 					} else {
@@ -438,6 +523,11 @@ final class SBR_Guard {
 					$row[ $col ] = self::MASK . ' (select ' . $blind[ $col ] . ' too to see this value)';
 					continue;
 				}
+				// 1.13.9: a value is judged by its own name column only.
+				if ( 'option_value' === $col || 'meta_value' === $col ) {
+					$own  = 'option_value' === $col ? 'option_name' : 'meta_key';
+					$name = isset( $row[ $own ] ) ? (string) $row[ $own ] : '';
+				}
 				if ( ( 'option_value' === $col || 'meta_value' === $col ) && '' !== $name ) {
 					if ( self::is_secret( $name ) ) {
 						$row[ $col ] = null === $v ? null : self::MASK;
@@ -515,6 +605,8 @@ final class SBR_Guard {
 				$data[ $k ] = self::mask_value( $k, $v );
 			} elseif ( is_array( $v ) || is_object( $v ) ) {
 				$data[ $k ] = self::clean_tree( $v, $depth + 1 );
+			} elseif ( $pii && is_string( $v ) && false !== strpos( $v, '@' ) ) {
+				$data[ $k ] = self::mask_text( $v ); // 1.13.9: e-mails under any key.
 			}
 		}
 		return $data;
@@ -760,6 +852,11 @@ final class SBR_Guard {
 		if ( self::is_secret( $name ) ) {
 			return 'Options with secrets do not change through Site Bridge.';
 		}
+		// 1.13.9: widgets and theme settings print on every page, and shop
+		// settings hold payment credentials and e-mail recipients.
+		if ( 'sidebars_widgets' === $name || 0 === strpos( $name, 'widget_' ) || 0 === strpos( $name, 'theme_mods_' ) || 'woocommerce_bacs_accounts' === $name || preg_match( '/^woocommerce_[a-z0-9_]+_settings$/', $name ) ) {
+			return 'Widgets, theme settings and WooCommerce payment or e-mail settings do not change through option_set: change them on the site.';
+		}
 		// 1.13.2: settings that say where a stored password is sent. Other
 		// plugins add theirs with the sbr_credential_options filter.
 		$cred = (array) apply_filters( 'sbr_credential_options', array( 'mailserver_url', 'mailserver_port', 'mailserver_login', 'bkf_settings', 'bkf_pass_for', 'tfi_settings', 'mrl_settings', 'mrl_const_pin' ) );
@@ -767,6 +864,66 @@ final class SBR_Guard {
 			return 'This option decides where a stored password is sent, so it changes only on the site.';
 		}
 		return '';
+	}
+
+	/**
+	 * 1.13.10: hides values with secret names in a text file, line by line:
+	 * "key": "…", 'key' => '…', define( 'KEY', '…' ), $key = '…' and
+	 * KEY=… lines (.env style).
+	 */
+	public static function mask_secrets_text( string $text ): string {
+		$lines = preg_split( '/(\r\n|\r|\n)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE );
+		foreach ( (array) $lines as $i => $line ) {
+			if ( 0 !== $i % 2 || strlen( $line ) > 20000 ) {
+				continue;
+			}
+			$v    = '(?:"(?:[^"\\\\]++|\\\\.)*+"|\'(?:[^\'\\\\]++|\\\\.)*+\')';
+			$line = (string) preg_replace_callback(
+				'/(["\'])([^"\'\r\n]{1,200})\1(\s*(?:=>|:|,|\]\s*=)\s*)(' . $v . ')/',
+				static function ( $m ) {
+					return self::is_secret( $m[2] ) && strlen( $m[4] ) > 2 ? $m[1] . $m[2] . $m[1] . $m[3] . $m[4][0] . self::MASK . $m[4][0] : $m[0];
+				},
+				$line
+			);
+			$line = (string) preg_replace_callback(
+				'/(\$[A-Za-z_][A-Za-z0-9_]*)(\s*=\s*)(' . $v . ')/',
+				static function ( $m ) {
+					return self::is_secret( substr( $m[1], 1 ) ) && strlen( $m[3] ) > 2 ? $m[1] . $m[2] . $m[3][0] . self::MASK . $m[3][0] : $m[0];
+				},
+				$line
+			);
+			$line = (string) preg_replace_callback(
+				'/^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_.]*)(\s*=\s*)(\S.*)$/',
+				static function ( $m ) {
+					return self::is_secret( $m[2] ) ? $m[1] . $m[2] . $m[3] . self::MASK : $m[0];
+				},
+				$line
+			);
+			$lines[ $i ] = $line;
+		}
+		return implode( '', (array) $lines );
+	}
+
+	/** 1.13.9: true when a value holds a key with a secret name, at any depth. */
+	public static function has_secret_key( $data, int $depth = 0 ): bool {
+		if ( $depth > 40 ) {
+			return true;
+		}
+		if ( is_object( $data ) ) {
+			$data = get_object_vars( $data );
+		}
+		if ( ! is_array( $data ) ) {
+			return false;
+		}
+		if ( isset( $data['key'] ) && is_string( $data['key'] ) && self::is_secret( $data['key'] ) ) {
+			return true;
+		}
+		foreach ( $data as $k => $v ) {
+			if ( ( is_string( $k ) && self::is_secret( $k ) ) || self::has_secret_key( $v, $depth + 1 ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/* =====================================================================

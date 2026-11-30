@@ -657,8 +657,23 @@ final class SBR_Tools {
 		return array( 'options' => $out );
 	}
 
-	private static function tool_db_tables( array $a ): array {
+	/**
+	 * 1.13.9: on a multisite network the database holds every site, so the
+	 * database tools need a run-as user who is a network administrator.
+	 */
+	private static function db_scope() {
+		if ( is_multisite() && ! current_user_can( 'manage_network_options' ) ) {
+			return new WP_Error( 'sbr_scope', 'On a multisite network, the database tools need a run-as user who is a network administrator.' );
+		}
+		return true;
+	}
+
+	private static function tool_db_tables( array $a ) {
 		global $wpdb;
+		$scope = self::db_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$like   = self::a_str( $a, 'like' );
 		$tables = $wpdb->get_col( 'SHOW TABLES' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$tables = is_array( $tables ) ? $tables : array();
@@ -689,6 +704,10 @@ final class SBR_Tools {
 
 	private static function tool_db_describe( array $a ) {
 		global $wpdb;
+		$scope = self::db_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$t      = self::a_str( $a, 'table' );
 		$tables = $wpdb->get_col( 'SHOW TABLES' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		if ( ! in_array( $t, (array) $tables, true ) || ! preg_match( '/^[A-Za-z0-9_$]+$/', $t ) ) {
@@ -702,6 +721,10 @@ final class SBR_Tools {
 	}
 
 	private static function tool_db_select( array $a ) {
+		$scope = self::db_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$max = self::a_int( $a, 'max_rows', 100, 1, 500 );
 		$v   = SBR_Guard::sql( self::a_str( $a, 'sql' ), $max );
 		if ( isset( $v['error'] ) ) {
@@ -713,17 +736,42 @@ final class SBR_Tools {
 		}
 		$sql    = $v['sql'];
 		$engine = self::db_engine();
-		if ( 'select' === $v['kind'] && preg_match( '/^\s*SELECT\b/i', $sql ) ) {
-			if ( 'mysql' === $engine ) {
+		// 1.13.9: SHOW … WHERE cannot get a time limit on MySQL, so it may
+		// not hold a subquery.
+		if ( 'show' === $v['kind'] && preg_match( '/\bSELECT\b/i', $sql ) ) {
+			return new WP_Error( 'sbr_sql', 'SHOW cannot contain a SELECT: run the SELECT on its own.' );
+		}
+		$limit = null;
+		if ( 'mariadb' === $engine ) {
+			$sql = 'SET STATEMENT max_statement_time=5 FOR ' . $sql;
+		} elseif ( 'mysql' === $engine && 'select' === $v['kind'] ) {
+			if ( preg_match( '/^\s*SELECT\b/i', $sql ) ) {
 				$sql = (string) preg_replace( '/^\s*SELECT\b/i', 'SELECT /*+ MAX_EXECUTION_TIME(5000) */', $sql, 1 );
-			} elseif ( 'mariadb' === $engine ) {
-				$sql = 'SET STATEMENT max_statement_time=5 FOR ' . $sql;
+			} else {
+				// WITH … SELECT: the session limit, put back afterwards.
+				$limit = $db->get_var( 'SELECT @@SESSION.max_execution_time' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+				$db->query( 'SET SESSION max_execution_time = 5000' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 			}
 		}
 		$db->suppress_errors( true );
 		$start = microtime( true );
 		$rows  = $db->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery -- validated read-only statement.
 		$ms    = (int) round( 1000 * ( microtime( true ) - $start ) );
+		$error = (string) $db->last_error;
+		// 1.13.10: two columns with one name would be merged into one, so
+		// the masking could read the wrong one.
+		$dup = false;
+		if ( '' === $error && is_array( $rows ) && $rows && method_exists( $db, 'get_col_info' ) ) {
+			$cols = $db->get_col_info( 'name' );
+			$dup  = is_array( $cols ) && count( $cols ) !== count( array_unique( array_map( 'strtolower', array_map( 'strval', $cols ) ) ) );
+		}
+		if ( null !== $limit ) {
+			$db->query( $db->prepare( 'SET SESSION max_execution_time = %d', (int) $limit ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$db->last_error = $error;
+		}
+		if ( $dup ) {
+			return new WP_Error( 'sbr_sql', 'The result has two columns with the same name: give each column its own name.' );
+		}
 		if ( '' !== (string) $db->last_error ) {
 			// Plain text (the SQLite drop-in reports HTML), first 500 characters.
 			$err = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $db->last_error ) ) );
@@ -927,7 +975,7 @@ final class SBR_Tools {
 			'total_lines' => count( $lines ),
 			'from_line'   => $from,
 			'to_line'     => $from + count( $part ) - 1,
-			'content'     => implode( "\n", $part ),
+			'content'     => SBR_Guard::mask_text( SBR_Guard::mask_secrets_text( implode( "\n", $part ) ) ), // 1.13.10: secrets and e-mails masked.
 		);
 	}
 
@@ -945,10 +993,23 @@ final class SBR_Tools {
 		$exts = $exts ? $exts : array( 'php', 'js', 'css', 'html', 'twig', 'json', 'txt', 'md', 'xml' );
 		$max  = self::a_int( $a, 'max_results', 100, 1, 300 );
 		$cs   = self::a_bool( $a, 'case_sensitive' );
-		$it   = new RecursiveIteratorIterator(
+		// 1.13.9: the uploads folder (wherever it lies) and the WooCommerce
+		// logs stay out, as in files_list.
+		$skip = array();
+		$up   = wp_upload_dir( null, false );
+		foreach ( array( WP_CONTENT_DIR . '/uploads', (string) $up['basedir'], defined( 'WC_LOG_DIR' ) ? (string) WC_LOG_DIR : '' ) as $p ) {
+			$r = '' !== $p ? realpath( $p ) : false;
+			if ( false !== $r ) {
+				$skip[] = rtrim( $r, DIRECTORY_SEPARATOR );
+			}
+		}
+		$it = new RecursiveIteratorIterator(
 			new RecursiveCallbackFilterIterator(
 				new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
-				static function ( $cur ) {
+				static function ( $cur ) use ( $skip ) {
+					if ( $cur->isDir() && in_array( rtrim( (string) realpath( $cur->getPathname() ), DIRECTORY_SEPARATOR ), $skip, true ) ) {
+						return false;
+					}
 					return SBR_Guard::listable( $cur->getFilename(), $cur->isDir() ) && ! ( $cur->isDir() && 'node_modules' === $cur->getFilename() );
 				}
 			)
@@ -976,7 +1037,7 @@ final class SBR_Tools {
 					$hits[] = array(
 						'path' => $path,
 						'line' => $n,
-						'text' => substr( rtrim( $line ), 0, 300 ),
+						'text' => SBR_Guard::mask_text( substr( SBR_Guard::mask_secrets_text( rtrim( $line ) ), 0, 300 ) ),
 					);
 					if ( count( $hits ) >= $max ) {
 						break;
@@ -1013,6 +1074,10 @@ final class SBR_Tools {
 		}
 		if ( ! is_file( $file ) ) {
 			return new WP_Error( 'sbr_path', 'Not a file.' );
+		}
+		// 1.13.9: logs are read with logs_tail, which masks personal data.
+		if ( preg_match( '/\.log$/i', $file ) || preg_match( '#(^|/)wc-logs/#i', str_replace( '\\', '/', self::a_str( $a, 'path' ) ) ) ) {
+			return new WP_Error( 'sbr_path', 'Log files are read with logs_tail.' );
 		}
 		$max  = self::a_int( $a, 'max_bytes', 1000000, 1000, 5000000 );
 		$size = (int) filesize( $file );
@@ -1098,7 +1163,8 @@ final class SBR_Tools {
 				array_filter(
 					$lines,
 					static function ( $l ) use ( $grep ) {
-						return false !== stripos( $l, $grep );
+						// 1.13.9: the filter sees only what the caller may see.
+						return false !== stripos( SBR_Guard::mask_text( $l ), $grep );
 					}
 				)
 			);
@@ -1273,7 +1339,8 @@ final class SBR_Tools {
 		$f = array(
 			'tool'   => sanitize_key( self::a_str( $a, 'tool' ) ),
 			'status' => in_array( self::a_str( $a, 'status' ), array( 'ok', 'denied', 'error' ), true ) ? self::a_str( $a, 'status' ) : '',
-			'side'   => in_array( self::a_str( $a, 'side' ), array( 'site', 'hub' ), true ) ? self::a_str( $a, 'side' ) : '',
+			// 1.13.9: only this site's own rows; the Hub's rows name other sites.
+			'side'   => 'site',
 			'from'   => self::a_str( $a, 'from' ),
 			'to'     => self::a_str( $a, 'to' ),
 		);
