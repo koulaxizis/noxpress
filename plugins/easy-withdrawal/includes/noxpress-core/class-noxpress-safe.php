@@ -60,9 +60,9 @@ final class Noxpress_Safe {
 		if ( 'http' !== $scheme && 'https' !== $scheme ) {
 			return null;
 		}
-		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
-		if ( '' === $host ) {
-			return null;
+		$host = rtrim( strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) ), '.' );
+		if ( '' === $host || 1 !== preg_match( '/^[a-z0-9.:_-]+$/', $host ) ) {
+			return null; // Only ASCII names (punycode for IDN), so the pin key is the name cURL resolves.
 		}
 		$port = (int) wp_parse_url( $url, PHP_URL_PORT );
 		$port = $port > 0 ? $port : ( 'https' === $scheme ? 443 : 80 );
@@ -162,8 +162,8 @@ final class Noxpress_Safe {
 		if ( "\x00\x64\xff\x9b" === substr( $b, 0, 4 ) || ( 0x20 === $o[0] && 0x02 === $o[1] ) ) {
 			return false; // NAT64 64:ff9b::/96 (and /48) and 6to4 2002::/16 can lead to any IPv4 address.
 		}
-		if ( 0xfe === $o[0] && 0x80 === ( $o[1] & 0xc0 ) ) {
-			return false; // Link-local fe80::/10.
+		if ( 0xfe === $o[0] && 0x80 === ( $o[1] & 0x80 ) ) {
+			return false; // Link-local fe80::/10 and the old site-local fec0::/10.
 		}
 		if ( 0xfc === ( $o[0] & 0xfe ) || 0xff === $o[0] ) {
 			return false; // Unique local fc00::/7, multicast ff00::/8.
@@ -173,8 +173,8 @@ final class Noxpress_Safe {
 
 	/**
 	 * Requests hook used by public_get(): a redirect to a non-public address
-	 * stops the request (WordPress 6.2+, Requests 2; older versions keep
-	 * wp_safe_remote_get's own redirect check).
+	 * stops the request (Requests 2 on WordPress 6.2+, Requests 1 before),
+	 * and a public one is pinned like the first address.
 	 */
 	public static function check_redirect( $location ): void {
 		$t = self::resolve_public( (string) $location );
@@ -182,10 +182,11 @@ final class Noxpress_Safe {
 			self::add_pin( $t );
 			return;
 		}
-		if ( ! class_exists( '\WpOrg\Requests\Exception' ) ) {
-			return;
+		if ( class_exists( '\WpOrg\Requests\Exception' ) ) {
+			throw new \WpOrg\Requests\Exception( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
 		}
-		throw new \WpOrg\Requests\Exception( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
+		// WordPress 6.0-6.1 (Requests 1): fail closed there too (Core 1.6.2).
+		throw new \Requests_Exception( 'Redirect to a non-public address refused.', self::PRIVATE_ERROR );
 	}
 
 	/**
