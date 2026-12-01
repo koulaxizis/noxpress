@@ -1,8 +1,8 @@
 {
-  "display": 2252,
-  "total": 2252,
+  "display": 2274,
+  "total": 2274,
   "offset": 5,
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "assets": {
     "588348470": {
       "file": "nox-rs-1.5.0/revenue-splitter.zip",
@@ -2694,23 +2694,23 @@
     },
     "813114715": {
       "file": "nox-tp-1.9.2/theme-patcher.zip",
-      "count": 2
+      "count": 3
     },
     "813114946": {
       "file": "nox-sh-1.3.9/shop-filters.zip",
-      "count": 2
+      "count": 3
     },
     "813115219": {
       "file": "nox-pf-1.3.6/product-formats.zip",
-      "count": 2
+      "count": 3
     },
     "813115508": {
       "file": "nox-ew-1.3.3/easy-withdrawal.zip",
-      "count": 2
+      "count": 3
     },
     "813115792": {
       "file": "nox-sn-1.5.3/shipping-notes.zip",
-      "count": 2
+      "count": 3
     },
     "813116147": {
       "file": "nox-bp-1.3.6/book-preview.zip",
@@ -2718,7 +2718,7 @@
     },
     "813116507": {
       "file": "nox-cr-1.3.9/featured-creators.zip",
-      "count": 2
+      "count": 3
     },
     "813116703": {
       "file": "nox-pk-1.2.8/store-pickup.zip",
@@ -2730,7 +2730,7 @@
     },
     "813117174": {
       "file": "nox-vp-1.1.8/variation-picker.zip",
-      "count": 2
+      "count": 3
     },
     "813117390": {
       "file": "nox-gl-1.3.6/greeklish-permalinks.zip",
@@ -2742,7 +2742,7 @@
     },
     "813118121": {
       "file": "nox-pb-1.2.2/product-bundles.zip",
-      "count": 2
+      "count": 3
     },
     "813118418": {
       "file": "nox-sb-1.13.7/site-bridge.zip",
@@ -2774,7 +2774,7 @@
     },
     "813120103": {
       "file": "nox-bf-1.13.10/book-feed.zip",
-      "count": 2
+      "count": 3
     },
     "813120352": {
       "file": "nox-lo-1.6.4/live-operator.zip",
@@ -2794,19 +2794,19 @@
     },
     "813121467": {
       "file": "nox-ml-1.1.3/magic-login.zip",
-      "count": 2
+      "count": 3
     },
     "813121774": {
       "file": "nox-ti-1.0.10/trade-feed-import.zip",
-      "count": 2
+      "count": 3
     },
     "813122016": {
       "file": "nox-li-1.0.8/lean-images.zip",
-      "count": 2
+      "count": 3
     },
     "813122297": {
       "file": "nox-rd-1.0.12/redirects.zip",
-      "count": 2
+      "count": 3
     },
     "813122572": {
       "file": "nox-ss-1.1.5/search-signals.zip",
@@ -2822,7 +2822,7 @@
     },
     "813123309": {
       "file": "nox-fd-1.0.6/product-feed.zip",
-      "count": 2
+      "count": 3
     },
     "813123561": {
       "file": "nox-iv-1.1.5/invoice-details.zip",
@@ -2838,7 +2838,7 @@
     },
     "813124394": {
       "file": "nox-lg-1.2.2/login-guard.zip",
-      "count": 2
+      "count": 3
     },
     "813124681": {
       "file": "nox-fm-1.0.6/forms.zip",
@@ -2850,23 +2850,23 @@
     },
     "813125321": {
       "file": "nox-bs-1.0.5/back-in-stock.zip",
-      "count": 2
+      "count": 3
     },
     "813125591": {
       "file": "nox-ev-1.1.6/events.zip",
-      "count": 2
+      "count": 3
     },
     "813125854": {
       "file": "nox-gc-1.2.3/gift-cards.zip",
-      "count": 2
+      "count": 3
     },
     "813126175": {
       "file": "nox-ed-1.1.2/ebook-delivery.zip",
-      "count": 2
+      "count": 3
     },
     "813126448": {
       "file": "nox-mm-1.0.6/maintenance-mode.zip",
-      "count": 2
+      "count": 3
     },
     "813126633": {
       "file": "nox-dr-1.2.3/discount-rules.zip",
@@ -2874,7 +2874,7 @@
     },
     "813126795": {
       "file": "nox-vl-1.0.7/visitor-language.zip",
-      "count": 2
+      "count": 3
     },
     "813896501": {
       "file": "nox-sb-1.13.8/site-bridge.zip",
@@ -2894,13 +2894,13 @@
     },
     "814698159": {
       "file": "nox-sb-1.13.10/site-bridge.zip",
-      "count": 0
+      "count": 1
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 297,
+      "github": 298,
       "manager": 10
     },
     "net.glarolykoi.android": {
@@ -2961,7 +2961,7 @@
     "online.useoros.drive": {
       "estimate": 25,
       "github": 4,
-      "manager": 8
+      "manager": 9
     },
     "online.useoros.files": {
       "estimate": 6,
@@ -3102,7 +3102,7 @@
     },
     "online.useoros.twa": {
       "estimate": 120,
-      "github": 4,
+      "github": 5,
       "manager": 18
     },
     "online.useoros.twa_8091000": {
@@ -3114,7 +3114,8 @@
     },
     "online.useoros.weather": {
       "estimate": 6,
-      "github": 4
+      "github": 4,
+      "manager": 1
     },
     "online.useoros.wiki": {
       "estimate": 6,
@@ -3142,7 +3143,7 @@
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 130,
+      "github": 131,
       "manager": 3
     },
     "tech.nulljsfx.remote.mixers": {
