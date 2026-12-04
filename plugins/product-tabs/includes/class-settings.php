@@ -189,6 +189,29 @@ final class PTB_Settings {
 		return count( $out );
 	}
 
+	/**
+	 * 1.0.7: sanitize_option_ptb_shared. Shared tabs are printed as
+	 * stored, so a write by anyone without unfiltered_html gets wp_kses_post
+	 * here, whatever path it took (save_shared() already did it).
+	 *
+	 * @param mixed $value Option value.
+	 * @return mixed
+	 */
+	public static function filter_shared( $value ) {
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'unfiltered_html' ) ) {
+			return $value;
+		}
+		$rows = is_array( $value ) && isset( $value['tabs'] ) && is_array( $value['tabs'] ) ? $value['tabs'] : array();
+		$out  = array();
+		foreach ( $rows as $row ) {
+			$t = is_array( $row ) ? self::shared_tab( $row, true ) : null;
+			if ( null !== $t ) {
+				$out[] = $t;
+			}
+		}
+		return array( 'tabs' => array_slice( $out, 0, self::MAX_SHARED ) );
+	}
+
 	public static function shared_defaults(): array {
 		return array(
 			'id'         => '',

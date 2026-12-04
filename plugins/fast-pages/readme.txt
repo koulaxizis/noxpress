@@ -5,7 +5,7 @@ Tags: cache, page cache, performance, minify, lazy load
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.14
+Stable tag: 1.0.15
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -79,6 +79,9 @@ The drop-in (only if it is ours), the `WP_CACHE` line (only if Fast Pages added 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.0.15 =
+* Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.
 
 = 1.0.14 =
 * The bundled minifier (matthiasmullie/minify) updated from 1.3.75 to 1.3.76: JavaScript regular expressions with the d, s and v flags or after an arrow function, and a regex followed by ], are kept intact; in CSS, url(#id) references (SVG fragments) are no longer treated as files.

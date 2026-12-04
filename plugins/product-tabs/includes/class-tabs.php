@@ -227,6 +227,26 @@ final class PTB_Tabs {
 		self::$cache = array();
 	}
 
+	/**
+	 * 1.0.7: sanitize_post_meta__ptb_tabs. The meta is printed as stored, so
+	 * a write by anyone without unfiltered_html (the REST API, a bridge, an
+	 * import) gets wp_kses_post here, whatever path it took.
+	 *
+	 * @param mixed $value Meta value (unslashed).
+	 * @return mixed
+	 */
+	public static function filter_meta( $value ) {
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'unfiltered_html' ) ) {
+			return $value;
+		}
+		$raw = is_string( $value ) && '' !== $value ? json_decode( $value, true ) : ( is_array( $value ) ? $value : null );
+		if ( ! is_array( $raw ) ) {
+			return '';
+		}
+		$json = wp_json_encode( self::sanitize( $raw, true ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		return is_string( $json ) ? $json : '';
+	}
+
 	/* =====================================================================
 	 * What a product shows
 	 * =================================================================== */

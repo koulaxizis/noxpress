@@ -5,7 +5,7 @@ Tags: woocommerce, books, isbn, bookpoint, product import
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.13.11
+Stable tag: 1.13.12
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -101,6 +101,9 @@ The settings, the history, the password, the scheduled actions and the plugin's 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.12 =
+* Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.
 
 = 1.13.11 =
 * Security hardening (NXS-32): publisher pages are read with bounded, linear-time parsing (tags one by one, scripts and styles removed in one pass, at most 200 JSON-LD products, Store API answers up to 1 MB) and stream to a temporary file within the 2 MB limit.

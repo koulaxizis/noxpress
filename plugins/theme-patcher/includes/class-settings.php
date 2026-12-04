@@ -372,6 +372,30 @@ final class TP_Settings {
 		return false !== update_option( self::OPT, wp_json_encode( $clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), true );
 	}
 
+	/**
+	 * 1.9.3: sanitize_option_tp_settings. Raw text rows are written into
+	 * every page as they are, so a write by anyone without unfiltered_html
+	 * (an option tool, an import) keeps only the raw rows already stored,
+	 * as save() does, whatever path it took.
+	 *
+	 * @param mixed $value Option value (JSON, or an array from an option tool).
+	 * @return mixed
+	 */
+	public static function filter_option( $value ) {
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'unfiltered_html' ) ) {
+			return $value;
+		}
+		$decoded = is_array( $value ) ? $value : ( is_string( $value ) && '' !== $value ? json_decode( $value, true ) : null );
+		if ( ! is_array( $decoded ) ) {
+			return $value;
+		}
+		self::$cache = null;
+		$shown       = self::$demoted; // save() already counted its own.
+		$clean       = self::trust_texts( self::sanitize_all( $decoded ) );
+		self::$demoted += $shown;
+		return wp_json_encode( $clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+	}
+
 	/** Text rows turned text-only by the last save() (shown to the user). */
 	public static $demoted = 0;
 

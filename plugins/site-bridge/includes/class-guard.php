@@ -24,10 +24,10 @@ final class SBR_Guard {
 	const MASK = '***';
 
 	/** Names whose values are never shown. */
-	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|_)pass(_|$)|pwd|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|^_(site_)?transient_(timeout_)?sbr_)/i';
+	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|[._-])pass([._-]|$)|pwd|pswd|passphrase|bearer|cloudflare_?key|(^|[._-])pw$|[.-]key$|(^|[._-])(ftp|smtp|cdn|aws|s3|azure|rscf|gcs|r2)[._-]?(key|pass)|g_url_details_response|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|^_(site_)?transient_(timeout_)?sbr_)/i';
 
 	/** Names whose values are personal data (masked when the setting is on). */
-	const PII_RE = '/(e-?mail|phone|mobile|address_?[12]|_address$|^address$|ip_?address|remote_?addr|^ip$|_ip$|postcode|post_code|zip_?code)/i';
+	const PII_RE = '/(e-?mail|phone|mobile|address_?[12]|_address$|^address$|ip_?address|remote_?addr|^ip$|_ip$|postcode|post_code|zip_?code|address_index)/i';
 
 	/** Tables no query may read. */
 	const BLOCKED_TABLES = array( 'woocommerce_api_keys', 'woocommerce_payment_tokens', 'woocommerce_payment_tokenmeta', 'sbr_grants', 'sbr_log' );
@@ -72,6 +72,14 @@ final class SBR_Guard {
 		}
 		$kind = strtolower( $m[1] );
 		$kind = 'desc' === $kind ? 'describe' : ( 'with' === $kind ? 'select' : $kind );
+		// 1.13.11: only the SHOW forms that describe tables (no grants, other
+		// connections' statements or server logs).
+		if ( 'show' === $kind && ! preg_match( '/^\s*SHOW\s+(?:FULL\s+)?(?:TABLES|COLUMNS|FIELDS|INDEX|INDEXES|KEYS|TABLE\s+STATUS)\b/i', $bare ) ) {
+			return array( 'error' => 'SHOW is limited to TABLES, COLUMNS, INDEX and TABLE STATUS.' );
+		}
+		if ( preg_match( '/\b(?:PROCESSLIST|INNODB_TRX|INNODB_LOCKS|INNODB_LOCK_WAITS|USER_PRIVILEGES)\b/i', $bare ) || preg_match( '/\bFOR\s+CONNECTION\b/i', $bare ) ) {
+			return array( 'error' => 'Other connections and privileges are never readable.' );
+		}
 
 		$words = 'INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE|RENAME|GRANT|REVOKE|SET|HANDLER|LOAD|CALL|DO|EXECUTE|PREPARE|DEALLOCATE|LOCK|UNLOCK|INTO|OUTFILE|DUMPFILE|LOAD_FILE|SLEEP|BENCHMARK|GET_LOCK|RELEASE_LOCK|RELEASE_ALL_LOCKS|IS_FREE_LOCK|IS_USED_LOCK|MASTER_POS_WAIT|SOURCE_POS_WAIT|WAIT_FOR_EXECUTED_GTID_SET|SYS_EXEC|SYS_EVAL|SHUTDOWN|KILL|FLUSH|RESET|PURGE|OPTIMIZE|REPAIR|ANALYZE|CHECKSUM|INSTALL|UNINSTALL|SHARE';
 		if ( preg_match( '/\b(' . $words . ')\b/i', $bare, $w ) ) {
@@ -131,6 +139,12 @@ final class SBR_Guard {
 		$names = self::output_names( $bare );
 		if ( '' !== $names ) {
 			return array( 'error' => $names );
+		}
+		if ( 'show' !== $kind && 'describe' !== $kind ) {
+			$pii_uses = self::pii_uses( $bare );
+			if ( '' !== $pii_uses ) {
+				return array( 'error' => $pii_uses );
+			}
 		}
 
 		if ( 'select' === $kind ) {
@@ -230,19 +244,95 @@ final class SBR_Guard {
 			if ( $at >= $from && $at < $to ) {
 				continue; // The select list: value_pairs() checked it.
 			}
-			$after  = substr( $bare, $at + strlen( $hit[0] ) );
-			$before = substr( $bare, 0, $at );
-			$ok     = preg_match( "/^\s*(?:=|<>|!=|<=>)\s*''(?!\s*(?:[-+*\/%|&^]|COLLATE\b|\|\||'))/i", $after )
-				|| preg_match( "/^\s+(?:NOT\s+)?IN\s*\(\s*''(?:\s*,\s*'')*\s*\)/i", $after )
-				|| preg_match( '/^\s+IS\s+(?:NOT\s+)?NULL\b/i', $after );
-			$ok     = $ok || ( preg_match( "/''\s*(?:=|<>|!=|<=>)\s*$/", $before ) && preg_match( '/^\s*(?:$|\)|AND\b|OR\b|XOR\b|LIMIT\b|ORDER\b|GROUP\b|HAVING\b)/i', $after ) );
-			// Nothing may work on the value before the comparison.
-			$ok = $ok && ! preg_match( '/(?:[-+*\/%|&^~!]|\b(?:CAST|CONVERT|INTERVAL)|\|\|)\s*$/i', $before );
-			if ( ! $ok ) {
+			if ( ! self::exact_use( $bare, $at, strlen( $hit[0] ) ) ) {
 				return $why;
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Whether the column at $at (length $len) in $bare is only compared
+	 * exactly with quoted text: "= '…'", "<> '…'", "IN ('…', …)", "IS NULL".
+	 */
+	private static function exact_use( string $bare, int $at, int $len ): bool {
+		$after  = substr( $bare, $at + $len );
+		$before = substr( $bare, 0, $at );
+		$ok     = preg_match( "/^\s*(?:=|<>|!=|<=>)\s*''(?!\s*(?:[-+*\/%|&^]|COLLATE\b|\|\||'))/i", $after )
+			|| preg_match( "/^\s+(?:NOT\s+)?IN\s*\(\s*''(?:\s*,\s*'')*\s*\)/i", $after )
+			|| preg_match( '/^\s+IS\s+(?:NOT\s+)?NULL\b/i', $after );
+		$ok     = $ok || ( preg_match( "/''\s*(?:=|<>|!=|<=>)\s*$/", $before ) && preg_match( '/^\s*(?:$|\)|AND\b|OR\b|XOR\b|LIMIT\b|ORDER\b|GROUP\b|HAVING\b)/i', $after ) );
+		// Nothing may work on the value before the comparison.
+		return $ok && ! preg_match( '/(?:[-+*\/%|&^~!]|\b(?:CAST|CONVERT|INTERVAL)|\|\|)\s*$/i', $before );
+	}
+
+	/**
+	 * 1.13.11: with personal data masked, a personal column may steer the
+	 * query only as an exact comparison with quoted text (as option_value
+	 * and meta_value): no functions, LIKE, ranges, joins, sorting or
+	 * grouping on it, since the rows that come back would tell its value.
+	 * Table names and qualifiers are not columns. Returns the refusal, or ''.
+	 */
+	private static function pii_uses( string $bare ): string {
+		global $wpdb;
+		if ( ! SBR_Settings::v( 'pii_mask' ) || ! preg_match_all( '/[A-Za-z_$][A-Za-z0-9_$]*/', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
+			return '';
+		}
+		$lists = array();
+		if ( preg_match_all( '/\bSELECT\b(\s+(?:DISTINCT|ALL|DISTINCTROW|HIGH_PRIORITY|STRAIGHT_JOIN|SQL_\w+)\b)*/i', $bare, $ss, PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $ss[0] as $hit ) {
+				$from    = $hit[1] + strlen( $hit[0] );
+				$lists[] = array( $from, self::list_end( $bare, $from ) );
+			}
+		}
+		$tables = null;
+		foreach ( $mm[0] as $hit ) {
+			list( $id, $at ) = $hit;
+			if ( ! self::is_pii( $id ) ) {
+				continue;
+			}
+			if ( $at > 0 && preg_match( '/[A-Za-z0-9_$]/', $bare[ $at - 1 ] ) ) {
+				continue; // Part of a longer word (not a token start).
+			}
+			$in_list = false;
+			foreach ( $lists as $r ) {
+				$in_list = $in_list || ( $at >= $r[0] && $at < $r[1] );
+			}
+			if ( $in_list ) {
+				continue; // output_names() checked the select lists.
+			}
+			if ( preg_match( '/^\s*\./', substr( $bare, $at + strlen( $id ), 8 ) ) ) {
+				continue; // A qualifier (table or alias), not a column.
+			}
+			if ( null === $tables ) {
+				$tables = array_map( 'strtolower', (array) $wpdb->get_col( 'SHOW TABLES' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			}
+			if ( in_array( strtolower( $id ), $tables, true ) ) {
+				continue;
+			}
+			if ( ! self::exact_use( $bare, $at, strlen( $id ) ) ) {
+				return 'Personal data (' . $id . ') can be read in the select list, and compared only exactly with quoted text (= \'…\', IN (\'…\'), IS NULL), so that it stays masked. Filter by ids instead.';
+			}
+		}
+		return '';
+	}
+
+	/** Where the select list that starts at $i ends (its FROM, closing parenthesis, or the end). */
+	private static function list_end( string $bare, int $i ): int {
+		$len   = strlen( $bare );
+		$depth = 0;
+		for ( ; $i < $len; $i++ ) {
+			$ch = $bare[ $i ];
+			if ( 0 === $depth && ( ')' === $ch || ( preg_match( '/\G(FROM|UNION|WHERE|LIMIT|INTO)\b/i', $bare, $k, 0, $i ) && ! preg_match( '/[A-Za-z0-9_$]/', $bare[ $i - 1 ] ) ) ) ) {
+				return $i;
+			}
+			if ( '(' === $ch ) {
+				++$depth;
+			} elseif ( ')' === $ch ) {
+				--$depth;
+			}
+		}
+		return $len;
 	}
 
 	/**
@@ -547,8 +637,8 @@ final class SBR_Guard {
 				}
 				if ( $pii && self::is_pii( (string) $col ) ) {
 					$row[ $col ] = self::mask_value( (string) $col, $v );
-				} elseif ( $pii && is_string( $v ) && false !== strpos( $v, '@' ) ) {
-					$row[ $col ] = self::mask_text( $v ); // E-mails under any column name.
+				} elseif ( is_string( $v ) ) {
+					$row[ $col ] = self::mask_text( self::mask_tokens( $v ) ); // E-mails, phones and keys under any column name.
 				}
 			}
 			$out[] = $row;
@@ -605,11 +695,44 @@ final class SBR_Guard {
 				$data[ $k ] = self::mask_value( $k, $v );
 			} elseif ( is_array( $v ) || is_object( $v ) ) {
 				$data[ $k ] = self::clean_tree( $v, $depth + 1 );
-			} elseif ( $pii && is_string( $v ) && false !== strpos( $v, '@' ) ) {
-				$data[ $k ] = self::mask_text( $v ); // 1.13.9: e-mails under any key.
+			} elseif ( is_string( $v ) ) {
+				$data[ $k ] = self::clean_string( $v, $depth );
 			}
 		}
 		return $data;
+	}
+
+	/**
+	 * 1.13.11: a string leaf. Serialized data inside it (a session that
+	 * holds a serialized customer) is decoded and cleaned too; free text
+	 * gets the value-based masks (known key formats, and with personal data
+	 * masked: e-mails, phone numbers, IPv4 addresses).
+	 */
+	public static function clean_string( string $v, int $depth = 0 ) {
+		if ( is_serialized( $v ) ) {
+			$data = @unserialize( trim( $v ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- no objects.
+			if ( is_array( $data ) ) {
+				return self::clean_tree( $data, $depth + 1 );
+			}
+		}
+		return self::mask_text( self::mask_tokens( $v ) );
+	}
+
+	/**
+	 * 1.13.11: values that are keys by their form, whatever their name:
+	 * Stripe, AWS, GitHub, Slack, Google, SendGrid, Anthropic / OpenAI style
+	 * keys, JSON web tokens and PEM private keys.
+	 */
+	public static function mask_tokens( string $text ): string {
+		if ( ! preg_match( '/sk_|rk_|AKIA|ASIA|gh[pousr]_|github_pat_|xox|AIza|SG\.|sk-|eyJ|PRIVATE KEY/', $text ) ) {
+			return $text;
+		}
+		$text = (string) preg_replace( '/-----BEGIN ([A-Z ]*)PRIVATE KEY-----.*?(?:-----END \1PRIVATE KEY-----|$)/s', '-----BEGIN $1PRIVATE KEY----- ' . self::MASK . ' -----END $1PRIVATE KEY-----', $text );
+		return (string) preg_replace(
+			'/\b(?:(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_\-]{35}|SG\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,}|sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,})/',
+			self::MASK,
+			$text
+		);
 	}
 
 	/** Masks a personal value according to its name. */
@@ -625,7 +748,9 @@ final class SBR_Guard {
 			return $out;
 		}
 		$s = (string) $v;
-		if ( preg_match( '/e-?mail/i', $name ) || false !== strpos( $s, '@' ) ) {
+		// 1.13.11: one address only; longer text with an address in it (an
+		// address index) gets the general mask below.
+		if ( ( preg_match( '/e-?mail/i', $name ) || false !== strpos( $s, '@' ) ) && ! preg_match( '/\s/', trim( $s ) ) ) {
 			return self::mask_email( $s );
 		}
 		if ( preg_match( '/ip|addr$/i', $name ) && false !== filter_var( $s, FILTER_VALIDATE_IP ) ) {
@@ -660,18 +785,75 @@ final class SBR_Guard {
 		return $p[0] . ':' . ( $p[1] ?? '' ) . ':*';
 	}
 
-	/** Masks e-mail addresses inside free text (log files). */
+	/**
+	 * Masks personal data inside free text (logs, pages, values under any
+	 * name): e-mail addresses, and from 1.13.11 phone numbers (international
+	 * form, Greek mobiles and landlines) and IPv4 addresses.
+	 */
 	public static function mask_text( string $text ): string {
 		if ( ! SBR_Settings::v( 'pii_mask' ) ) {
 			return $text;
 		}
-		return (string) preg_replace_callback(
-			'/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/',
+		if ( false !== strpos( $text, '@' ) ) {
+			$text = (string) preg_replace_callback(
+				'/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/',
+				static function ( $m ) {
+					return self::mask_email( $m[0] );
+				},
+				$text
+			);
+		}
+		$text = (string) preg_replace_callback(
+			'/(?<![\w.+])(?:\+|00)[1-9][0-9][0-9 \-().]{6,16}[0-9](?![\w])|(?<![\w.\-+])(?:69[0-9]{8}|2[1-8][0-9]{8})(?![\w.\-])/',
 			static function ( $m ) {
-				return self::mask_email( $m[0] );
+				$digits = (string) preg_replace( '/\D/', '', $m[0] );
+				return strlen( $digits ) < 10 ? $m[0] : str_repeat( '*', strlen( $digits ) - 2 ) . substr( $digits, -2 );
 			},
 			$text
 		);
+		return (string) preg_replace_callback(
+			'/(?<![\w.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![\w.])/',
+			static function ( $m ) {
+				return false !== filter_var( $m[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ? self::mask_ip( $m[0] ) : $m[0];
+			},
+			$text
+		);
+	}
+
+	/** 1.13.11: a log or text file as a caller may see it (secrets, keys and personal data masked). */
+	public static function mask_file_text( string $text ): string {
+		return self::mask_text( self::mask_tokens( self::mask_secrets_text( $text ) ) );
+	}
+
+	/**
+	 * 1.13.11: a database error as a caller may see it. Quoted parts that
+	 * are not in the query, or are not common words of server messages, and
+	 * any text after an unpaired quote become ***, so a value the server
+	 * quotes back never shows, even when it holds quotes itself.
+	 */
+	public static function db_error( string $err, string $asked ): string {
+		$known = array( 'field list', 'where clause', 'on clause', 'order clause', 'group statement', 'having clause', 'from clause', 'IN/ALL/ANY subquery', 'PRIMARY' );
+		$err   = str_replace( array( "doesn't", "can't", "isn't" ), array( 'does not', 'cannot', 'is not' ), $err );
+		$first = strcspn( $err, '\'"`' );
+		$out   = substr( $err, 0, $first );
+		$rest  = substr( $err, $first );
+		if ( '' === $rest ) {
+			return self::mask_text( $out );
+		}
+		preg_match_all( '/\'[^\']*\'|"[^"]*"|`[^`]*`|[^\'"`]+|[\'"`]/', $rest, $parts );
+		foreach ( $parts[0] as $part ) {
+			$q = $part[0];
+			if ( ( "'" === $q || '"' === $q || '`' === $q ) && strlen( $part ) >= 2 && substr( $part, -1 ) === $q ) {
+				$in  = substr( $part, 1, -1 );
+				$out .= ( '' === $in || in_array( $in, $known, true ) || false !== strpos( $asked, $in ) ) ? $part : $q . self::MASK . $q;
+			} elseif ( preg_match( '/^[\s,.;:()]*(?:(?:in|at|line|near|for|key|of|to|and|table|column|row|is|not|does|exist|the|a|unknown|ambiguous|function|[0-9]+)[\s,.;:()]*)*$/i', $part ) ) {
+				$out .= $part;
+			} else {
+				$out .= ' ' . self::MASK;
+				break;
+			}
+		}
+		return self::mask_text( $out );
 	}
 
 	/** Arguments for the audit log: secrets out, long strings cut. */
@@ -694,12 +876,12 @@ final class SBR_Guard {
 
 	/** File names never served by the file tools. */
 	private static function blocked_name( string $base ): bool {
-		return (bool) preg_match( '/^(wp-config.*|\.env.*|\.htaccess|\.htpasswd|\.user\.ini|php\.ini|auth\.json|id_rsa.*|id_ed25519.*)$|\.(sql|sql\.gz|sqlite\d?|db|key|pem|p12|pfx|crt|kdbx|wpress|daf|zip|tar|tgz|gz|bz2|xz|7z|rar|jpa|bak|old|orig|save|swp)$|~$/i', $base );
+		return (bool) preg_match( '/^(wp-config.*|\.env.*|\.htaccess|\.htpasswd|\.user\.ini|php\.ini|auth\.json|id_rsa.*|id_ed25519.*)$|\.(sql|sql\.gz|sqlite\d?|db|key|pem|p12|pfx|crt|kdbx|wpress|daf|zip|tar|tgz|gz|bz2|xz|7z|rar|jpa|bak|old|orig|save|swp|env|npmrc|netrc|pgpass)$|~$/i', $base );
 	}
 
 	/** Folder names never entered (any level). */
 	private static function blocked_dir( string $seg ): bool {
-		return (bool) preg_match( '/^(\.git|\.svn|database|updraft|ai1wm-backups|backups?-dup.*|wpvividbackups|backwpup.*|backup.*|wp-staging.*|.*-backups?)$/i', $seg );
+		return (bool) preg_match( '/^(\.git|\.svn|blogs\.dir|database|updraft|ai1wm-backups|backups?-dup.*|wpvividbackups|backwpup.*|backup.*|wp-staging.*|.*-backups?)$/i', $seg );
 	}
 
 	/**
@@ -768,8 +950,13 @@ final class SBR_Guard {
 		if ( false !== strpos( $route, 'application-passwords' ) ) {
 			return 'Application passwords are never reachable through Site Bridge.';
 		}
+		// 1.13.11: routes that make the site fetch an address of the caller's
+		// choosing (link previews, oEmbed proxy) or render blocks server side.
+		if ( preg_match( '#(url-details|oembed/[^/]+/proxy|block-renderer)#', $route ) ) {
+			return 'Routes that make the site fetch other addresses are not reachable through Site Bridge.';
+		}
 		if ( 'GET' !== $method && 'HEAD' !== $method ) {
-			if ( preg_match( '#^/wp/v2/(users|plugins|themes|settings)(/|$)#', $route ) ) {
+			if ( preg_match( '#^/wp/v2/(users|plugins|themes|settings|global-styles|font-families|font-collections)(/|$)#', $route ) ) {
 				return 'Users, plugins, themes and site settings do not change through rest_write: use the plugin tools or option_set.';
 			}
 			// 1.13.8: writes reach only content and shop routes (allowlist).
@@ -796,7 +983,7 @@ final class SBR_Guard {
 		foreach ( get_taxonomies( array( 'show_in_rest' => true ), 'objects' ) as $tx ) {
 			$bases[] = is_string( $tx->rest_base ) && '' !== $tx->rest_base ? $tx->rest_base : $tx->name;
 		}
-		$bases = array_diff( array_unique( array_map( 'strtolower', $bases ) ), array( 'users', 'plugins', 'themes', 'settings' ) );
+		$bases = array_diff( array_unique( array_map( 'strtolower', $bases ) ), array( 'users', 'plugins', 'themes', 'settings', 'global-styles', 'font-families' ) );
 		$quote = static function ( $b ) {
 			return preg_quote( (string) $b, '#' );
 		};
@@ -863,42 +1050,147 @@ final class SBR_Guard {
 		if ( in_array( $name, array_map( 'strtolower', array_map( 'strval', $cred ) ), true ) ) {
 			return 'This option decides where a stored password is sent, so it changes only on the site.';
 		}
+		// 1.13.11: the settings of the suite's plugins change in their own
+		// screens, where their checks run (login keys, HTML printed on every
+		// page, security settings). A site can open one with the
+		// sbr_option_set_allowed filter.
+		$open = array_map( 'strtolower', array_map( 'strval', (array) apply_filters( 'sbr_option_set_allowed', array() ) ) );
+		if ( ! in_array( $name, $open, true ) && preg_match( '/^(' . implode( '|', self::SUITE_PREFIXES ) . ')_/', $name ) ) {
+			return 'Settings of Noxpress plugins change in their own screens on the site, not through option_set.';
+		}
+		return '';
+	}
+
+	/** 1.13.11: option prefixes of the suite's plugins. */
+	const SUITE_PREFIXES = array( 'acl', 'bis', 'bkf', 'bpv', 'brc', 'cke', 'crt', 'dsr', 'ebd', 'evt', 'ewd', 'fpg', 'frm', 'gfc', 'glp', 'hic', 'hms', 'ivd', 'lgd', 'lim', 'lop', 'lvs', 'mgl', 'mmd', 'mrl', 'nm', 'nox', 'orc', 'pbn', 'pbq', 'pfd', 'pfm', 'pkp', 'pl', 'por', 'ptb', 'rdr', 'rs', 'sf', 'shf', 'shn', 'sp', 'ssg', 'tfi', 'tp', 'tra', 'vlg', 'vpk', 'wsh' );
+
+	/**
+	 * 1.13.11: the first string in a value (any depth) that holds HTML an
+	 * author without unfiltered_html could not save, or null.
+	 */
+	public static function unfiltered_string( $data, int $depth = 0 ): ?string {
+		if ( $depth > 40 ) {
+			return '';
+		}
+		if ( is_object( $data ) ) {
+			$data = get_object_vars( $data );
+		}
+		if ( is_string( $data ) ) {
+			return ( false !== strpos( $data, '<' ) && wp_kses_post( $data ) !== wp_kses_normalize_entities( $data ) ) ? $data : null;
+		}
+		if ( is_array( $data ) ) {
+			foreach ( $data as $k => $v ) {
+				if ( ( is_string( $k ) && null !== self::unfiltered_string( $k, $depth + 1 ) ) ) {
+					return $k;
+				}
+				$hit = self::unfiltered_string( $v, $depth + 1 );
+				if ( null !== $hit ) {
+					return $hit;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * 1.13.11: why the meta entries of a rest_write body are refused, or ''.
+	 * Protected keys (leading underscore) and keys of the suite's plugins
+	 * belong to their plugins, which check them on their own screens; other
+	 * values get the same HTML filter as an author's content.
+	 */
+	public static function blocked_meta( array $body ): string {
+		foreach ( array( 'meta_data', 'meta' ) as $field ) {
+			if ( ! isset( $body[ $field ] ) ) {
+				continue;
+			}
+			$entries = array();
+			foreach ( (array) $body[ $field ] as $k => $e ) {
+				if ( 'meta_data' === $field ) {
+					$entries[] = array( is_array( $e ) && isset( $e['key'] ) ? (string) $e['key'] : '', is_array( $e ) && array_key_exists( 'value', $e ) ? $e['value'] : null );
+				} else {
+					$entries[] = array( (string) $k, $e );
+				}
+			}
+			foreach ( $entries as $entry ) {
+				$key = strtolower( trim( $entry[0] ) );
+				if ( '' === $key || '_' === $key[0] || preg_match( '/^(' . implode( '|', self::SUITE_PREFIXES ) . ')_/', $key ) || self::is_secret( $key ) ) {
+					return 'Protected meta keys (leading underscore), keys of Noxpress plugins and keys with secret names do not change through rest_write.';
+				}
+				if ( null !== self::unfiltered_string( $entry[1] ) ) {
+					return 'A meta value holds HTML that an author could not save, so it does not change through rest_write.';
+				}
+			}
+		}
 		return '';
 	}
 
 	/**
 	 * 1.13.10: hides values with secret names in a text file, line by line:
-	 * "key": "…", 'key' => '…', define( 'KEY', '…' ), $key = '…' and
-	 * KEY=… lines (.env style).
+	 * "key": "…", 'key' => '…', $config['key'] = '…', define( 'KEY', '…' ),
+	 * $key = '…' and KEY=… lines (.env style). 1.13.11: lines of any length,
+	 * const KEY = '…', ->key = '…', serialized s:3:"key";s:5:"…";, YAML
+	 * "key: value", and a value on the line after its key.
 	 */
 	public static function mask_secrets_text( string $text ): string {
-		$lines = preg_split( '/(\r\n|\r|\n)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE );
+		$lines   = preg_split( '/(\r\n|\r|\n)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE );
+		$v       = '(?:"(?:[^"\\\\]++|\\\\.)*+"|\'(?:[^\'\\\\]++|\\\\.)*+\')';
+		$pending = false;
+		$quote   = static function ( string $q ): string {
+			return $q[0] . self::MASK . $q[0];
+		};
 		foreach ( (array) $lines as $i => $line ) {
-			if ( 0 !== $i % 2 || strlen( $line ) > 20000 ) {
+			if ( 0 !== $i % 2 || '' === $line ) {
 				continue;
 			}
-			$v    = '(?:"(?:[^"\\\\]++|\\\\.)*+"|\'(?:[^\'\\\\]++|\\\\.)*+\')';
+			if ( $pending ) {
+				// The value of a key that ended the previous line.
+				$pending = false;
+				if ( preg_match( '/^\s*(' . $v . ')/', $line, $m ) && strlen( $m[1] ) > 2 ) {
+					$line = (string) preg_replace( '/' . preg_quote( $m[1], '/' ) . '/', $quote( $m[1] ), $line, 1 );
+				} elseif ( preg_match( '/^(\s*)(\S.*)$/', $line, $m ) && ! preg_match( '/^[\[{(]/', $m[2] ) ) {
+					$line = $m[1] . self::MASK;
+				}
+			}
 			$line = (string) preg_replace_callback(
 				'/(["\'])([^"\'\r\n]{1,200})\1(\s*(?:=>|:|,|\]\s*=)\s*)(' . $v . ')/',
-				static function ( $m ) {
-					return self::is_secret( $m[2] ) && strlen( $m[4] ) > 2 ? $m[1] . $m[2] . $m[1] . $m[3] . $m[4][0] . self::MASK . $m[4][0] : $m[0];
+				static function ( $m ) use ( $quote ) {
+					return self::is_secret( $m[2] ) && strlen( $m[4] ) > 2 ? $m[1] . $m[2] . $m[1] . $m[3] . $quote( $m[4] ) : $m[0];
 				},
 				$line
 			);
 			$line = (string) preg_replace_callback(
-				'/(\$[A-Za-z_][A-Za-z0-9_]*)(\s*=\s*)(' . $v . ')/',
-				static function ( $m ) {
-					return self::is_secret( substr( $m[1], 1 ) ) && strlen( $m[3] ) > 2 ? $m[1] . $m[2] . $m[3][0] . self::MASK . $m[3][0] : $m[0];
+				'/((?:\$|->|::\$?|\bconst\s+)([A-Za-z_][A-Za-z0-9_]*))(\s*=\s*)(' . $v . ')/',
+				static function ( $m ) use ( $quote ) {
+					return self::is_secret( $m[2] ) && strlen( $m[4] ) > 2 ? $m[1] . $m[3] . $quote( $m[4] ) : $m[0];
 				},
 				$line
 			);
 			$line = (string) preg_replace_callback(
-				'/^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_.]*)(\s*=\s*)(\S.*)$/',
+				'/(s:[0-9]+:"([^"]{1,200})";s:[0-9]+:")((?:[^"]|"(?!;))*+)(";)/',
+				static function ( $m ) {
+					return self::is_secret( $m[2] ) && '' !== $m[3] ? $m[1] . self::MASK . $m[4] : $m[0];
+				},
+				$line
+			);
+			$line = (string) preg_replace_callback(
+				'/^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_.\-]*)(\s*=\s*)(\S.*)$/',
 				static function ( $m ) {
 					return self::is_secret( $m[2] ) ? $m[1] . $m[2] . $m[3] . self::MASK : $m[0];
 				},
 				$line
 			);
+			$line = (string) preg_replace_callback(
+				'/^(\s*-?\s*["\']?)([A-Za-z_][A-Za-z0-9_.\-]*)(["\']?\s*:[ \t]+)([^\s#].*)$/',
+				static function ( $m ) {
+					return self::is_secret( $m[2] ) && ! preg_match( '/^(?:[\[{(]|(["\'])\*\*\*\1)/', $m[4] ) ? $m[1] . $m[2] . $m[3] . self::MASK : $m[0];
+				},
+				$line
+			);
+			// A secret key whose value starts on the next line.
+			if ( ! preg_match( '/^\s*case\b/i', $line ) && preg_match( '/(?:["\']([^"\'\r\n]{1,200})["\']\s*(?:=>|:|,)|(?:\$|->|\bconst\s+)([A-Za-z_][A-Za-z0-9_]*)\s*=|^\s*([A-Za-z_][A-Za-z0-9_.\-]*)\s*[:=])\s*$/', $line, $m ) ) {
+				$key     = '' !== $m[1] ? $m[1] : ( isset( $m[2] ) && '' !== $m[2] ? $m[2] : ( $m[3] ?? '' ) );
+				$pending = self::is_secret( $key );
+			}
 			$lines[ $i ] = $line;
 		}
 		return implode( '', (array) $lines );
