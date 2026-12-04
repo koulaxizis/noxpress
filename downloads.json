@@ -1,6 +1,6 @@
 {
-  "display": 2328,
-  "total": 2328,
+  "display": 2334,
+  "total": 2334,
   "offset": 5,
   "updated": "2026-12-04",
   "assets": {
@@ -2898,17 +2898,213 @@
     },
     "833726634": {
       "file": "nox-bp-1.3.7/book-preview.zip",
-      "count": 0
+      "count": 3
     },
     "833727071": {
       "file": "nox-fp-1.0.14/fast-pages.zip",
+      "count": 3
+    },
+    "834329132": {
+      "file": "nox-rs-1.22.3/revenue-splitter.zip",
+      "count": 0
+    },
+    "834329287": {
+      "file": "nox-sp-1.9.6/store-pulse.zip",
+      "count": 0
+    },
+    "834329481": {
+      "file": "nox-sf-1.5.9/smart-formatter.zip",
+      "count": 0
+    },
+    "834329679": {
+      "file": "nox-tp-1.9.3/theme-patcher.zip",
+      "count": 0
+    },
+    "834329827": {
+      "file": "nox-sh-1.3.10/shop-filters.zip",
+      "count": 0
+    },
+    "834330015": {
+      "file": "nox-pf-1.3.7/product-formats.zip",
+      "count": 0
+    },
+    "834330224": {
+      "file": "nox-ew-1.3.4/easy-withdrawal.zip",
+      "count": 0
+    },
+    "834330394": {
+      "file": "nox-sn-1.5.4/shipping-notes.zip",
+      "count": 0
+    },
+    "834330535": {
+      "file": "nox-bp-1.3.8/book-preview.zip",
+      "count": 0
+    },
+    "834330717": {
+      "file": "nox-cr-1.3.10/featured-creators.zip",
+      "count": 0
+    },
+    "834330913": {
+      "file": "nox-pk-1.2.9/store-pickup.zip",
+      "count": 0
+    },
+    "834331065": {
+      "file": "nox-hc-1.1.10/hide-catalog.zip",
+      "count": 0
+    },
+    "834331219": {
+      "file": "nox-vp-1.1.9/variation-picker.zip",
+      "count": 0
+    },
+    "834331407": {
+      "file": "nox-gl-1.3.7/greeklish-permalinks.zip",
+      "count": 0
+    },
+    "834331569": {
+      "file": "nox-oc-1.5.4/oros-connect.zip",
+      "count": 0
+    },
+    "834331773": {
+      "file": "nox-pb-1.2.3/product-bundles.zip",
+      "count": 0
+    },
+    "834331975": {
+      "file": "nox-sb-1.13.11/site-bridge.zip",
+      "count": 0
+    },
+    "834332218": {
+      "file": "nox-pq-1.1.12/publishing-quote.zip",
+      "count": 0
+    },
+    "834332410": {
+      "file": "nox-po-1.1.11/pre-orders.zip",
+      "count": 0
+    },
+    "834332600": {
+      "file": "nox-ws-1.2.12/wish-shelf.zip",
+      "count": 0
+    },
+    "834332842": {
+      "file": "nox-ce-1.4.4/checkout-extras.zip",
+      "count": 0
+    },
+    "834333099": {
+      "file": "nox-nm-1.4.3/data-migrator.zip",
+      "count": 0
+    },
+    "834333321": {
+      "file": "nox-hs-1.4.12/home-sections.zip",
+      "count": 0
+    },
+    "834333516": {
+      "file": "nox-bf-1.13.12/book-feed.zip",
+      "count": 0
+    },
+    "834333667": {
+      "file": "nox-lo-1.6.5/live-operator.zip",
+      "count": 0
+    },
+    "834333818": {
+      "file": "nox-ta-1.11.3/trade-accounts.zip",
+      "count": 0
+    },
+    "834334007": {
+      "file": "nox-fp-1.0.15/fast-pages.zip",
+      "count": 0
+    },
+    "834334170": {
+      "file": "nox-br-1.4.9/broadcast.zip",
+      "count": 0
+    },
+    "834334361": {
+      "file": "nox-ml-1.1.4/magic-login.zip",
+      "count": 0
+    },
+    "834334557": {
+      "file": "nox-ti-1.0.12/trade-feed-import.zip",
+      "count": 0
+    },
+    "834334766": {
+      "file": "nox-li-1.0.9/lean-images.zip",
+      "count": 0
+    },
+    "834334968": {
+      "file": "nox-rd-1.0.13/redirects.zip",
+      "count": 0
+    },
+    "834335209": {
+      "file": "nox-ss-1.1.6/search-signals.zip",
+      "count": 0
+    },
+    "834335424": {
+      "file": "nox-pl-1.3.5/production-ledger.zip",
+      "count": 0
+    },
+    "834335670": {
+      "file": "nox-pt-1.0.7/product-tabs.zip",
+      "count": 0
+    },
+    "834335855": {
+      "file": "nox-fd-1.0.7/product-feed.zip",
+      "count": 0
+    },
+    "834336032": {
+      "file": "nox-iv-1.1.6/invoice-details.zip",
+      "count": 0
+    },
+    "834336228": {
+      "file": "nox-al-1.0.6/activity-log.zip",
+      "count": 0
+    },
+    "834336410": {
+      "file": "nox-mr-1.0.8/mail-relay.zip",
+      "count": 0
+    },
+    "834336589": {
+      "file": "nox-lg-1.2.3/login-guard.zip",
+      "count": 0
+    },
+    "834336842": {
+      "file": "nox-fm-1.0.7/forms.zip",
+      "count": 0
+    },
+    "834337030": {
+      "file": "nox-lv-1.0.7/live-search.zip",
+      "count": 0
+    },
+    "834337198": {
+      "file": "nox-bs-1.0.6/back-in-stock.zip",
+      "count": 0
+    },
+    "834337371": {
+      "file": "nox-ev-1.1.7/events.zip",
+      "count": 0
+    },
+    "834337542": {
+      "file": "nox-gc-1.2.4/gift-cards.zip",
+      "count": 0
+    },
+    "834337701": {
+      "file": "nox-ed-1.1.3/ebook-delivery.zip",
+      "count": 0
+    },
+    "834337863": {
+      "file": "nox-mm-1.0.7/maintenance-mode.zip",
+      "count": 0
+    },
+    "834338030": {
+      "file": "nox-dr-1.2.4/discount-rules.zip",
+      "count": 0
+    },
+    "834338177": {
+      "file": "nox-vl-1.0.8/visitor-language.zip",
       "count": 0
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 311,
+      "github": 317,
       "manager": 11
     },
     "net.glarolykoi.android": {
@@ -3148,22 +3344,22 @@
     },
     "tech.noxpress.liveoperator": {
       "estimate": 10,
-      "github": 54,
+      "github": 55,
       "manager": 2
     },
     "tech.noxpress.sitebridge": {
       "estimate": 14,
-      "github": 72,
+      "github": 73,
       "manager": 3
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 137,
+      "github": 139,
       "manager": 3
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 78,
+      "github": 80,
       "manager": 2
     }
   }
