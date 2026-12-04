@@ -668,6 +668,18 @@ final class SBR_Tools {
 		return true;
 	}
 
+	/**
+	 * 1.13.11: on a multisite network wp-content, its logs and Site Health
+	 * are shared by every site, so the file, log and health tools need a
+	 * run-as user who is a network administrator too.
+	 */
+	private static function net_scope() {
+		if ( is_multisite() && ! current_user_can( 'manage_network_options' ) ) {
+			return new WP_Error( 'sbr_scope', 'On a multisite network, the file, log and Site Health tools need a run-as user who is a network administrator.' );
+		}
+		return true;
+	}
+
 	private static function tool_db_tables( array $a ) {
 		global $wpdb;
 		$scope = self::db_scope();
@@ -777,14 +789,8 @@ final class SBR_Tools {
 			$err = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $db->last_error ) ) );
 			// 1.13.9: quoted parts of the message that are not part of the
 			// query itself (values the server quotes back) are hidden.
-			$asked = (string) preg_replace( '/\s+/', ' ', $sql );
-			$err   = (string) preg_replace_callback(
-				'/([\'"`])(.*?)\1/s',
-				static function ( $q ) use ( $asked ) {
-					return ( '' === $q[2] || false !== strpos( $asked, $q[2] ) ) ? $q[0] : $q[1] . SBR_Guard::MASK . $q[1];
-				},
-				$err
-			);
+			// 1.13.11: also after an unpaired quote (SBR_Guard::db_error()).
+			$err = SBR_Guard::db_error( $err, (string) preg_replace( '/\s+/', ' ', $sql ) );
 			return new WP_Error( 'sbr_sql', 'Database error: ' . substr( $err, 0, 500 ) );
 		}
 		$rows      = is_array( $rows ) ? $rows : array();
@@ -903,6 +909,10 @@ final class SBR_Tools {
 	}
 
 	private static function tool_files_list( array $a ) {
+		$scope = self::net_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$rel   = trim( self::a_str( $a, 'path' ), '/' );
 		$dir   = SBR_Guard::path_in( WP_CONTENT_DIR, $rel, array( 'uploads' ) );
 		$depth = self::a_int( $a, 'depth', 1, 1, 3 );
@@ -948,6 +958,10 @@ final class SBR_Tools {
 	}
 
 	private static function tool_file_read( array $a ) {
+		$scope = self::net_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$rel  = self::a_str( $a, 'path' );
 		$file = SBR_Guard::path_in( WP_CONTENT_DIR, $rel, array( 'uploads' ) );
 		if ( is_wp_error( $file ) ) {
@@ -975,11 +989,15 @@ final class SBR_Tools {
 			'total_lines' => count( $lines ),
 			'from_line'   => $from,
 			'to_line'     => $from + count( $part ) - 1,
-			'content'     => SBR_Guard::mask_text( SBR_Guard::mask_secrets_text( implode( "\n", $part ) ) ), // 1.13.10: secrets and e-mails masked.
+			'content'     => SBR_Guard::mask_file_text( implode( "\n", $part ) ), // 1.13.11: secrets, keys and personal data masked.
 		);
 	}
 
 	private static function tool_files_search( array $a ) {
+		$scope = self::net_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$rel  = trim( self::a_str( $a, 'path' ), '/' );
 		$dir  = SBR_Guard::path_in( WP_CONTENT_DIR, $rel, array( 'uploads' ) );
 		$text = self::a_str( $a, 'text' );
@@ -1032,12 +1050,18 @@ final class SBR_Tools {
 			$n = 0;
 			while ( false !== ( $line = fgets( $h ) ) ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 				++$n;
-				if ( ( $cs ? strpos( $line, $text ) : stripos( $line, $text ) ) !== false ) {
+				// 1.13.11: the text is matched against the line as the caller
+				// may see it (masked), so a match never tells a hidden value.
+				if ( false === strpos( $text, '*' ) && ( $cs ? strpos( $line, $text ) : stripos( $line, $text ) ) === false ) {
+					continue;
+				}
+				$seen = SBR_Guard::mask_file_text( rtrim( $line ) );
+				if ( ( $cs ? strpos( $seen, $text ) : stripos( $seen, $text ) ) !== false ) {
 					$path   = str_replace( '\\', '/', substr( $f->getPathname(), strlen( (string) $root ) + 1 ) );
 					$hits[] = array(
 						'path' => $path,
 						'line' => $n,
-						'text' => SBR_Guard::mask_text( substr( SBR_Guard::mask_secrets_text( rtrim( $line ) ), 0, 300 ) ),
+						'text' => substr( $seen, 0, 300 ),
 					);
 					if ( count( $hits ) >= $max ) {
 						break;
@@ -1068,7 +1092,10 @@ final class SBR_Tools {
 		if ( ! $ok ) {
 			return new WP_Error( 'sbr_path', 'The uploads folder is outside the WordPress install, so upload_read is off.' );
 		}
-		$file = SBR_Guard::path_in( (string) $up['basedir'], self::a_str( $a, 'path' ) );
+		// 1.13.11: on a network's main site the uploads of the other sites
+		// (sites/N/) stay out.
+		$first = is_multisite() && is_main_site() ? array( 'sites' ) : array();
+		$file  = SBR_Guard::path_in( (string) $up['basedir'], self::a_str( $a, 'path' ), $first );
 		if ( is_wp_error( $file ) ) {
 			return $file;
 		}
@@ -1126,6 +1153,10 @@ final class SBR_Tools {
 	}
 
 	private static function tool_logs_tail( array $a ) {
+		$scope = self::net_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
 		$logs = self::logs();
 		$name = self::a_str( $a, 'log' );
 		if ( '' === $name ) {
@@ -1158,13 +1189,15 @@ final class SBR_Tools {
 		if ( $read < $size ) {
 			array_shift( $lines );
 		}
+		// 1.13.11: secrets, keys and personal data masked in logs too, and
+		// the filter sees only what the caller may see (1.13.9).
+		$lines = explode( "\n", SBR_Guard::mask_file_text( implode( "\n", $lines ) ) );
 		if ( '' !== $grep ) {
 			$lines = array_values(
 				array_filter(
 					$lines,
 					static function ( $l ) use ( $grep ) {
-						// 1.13.9: the filter sees only what the caller may see.
-						return false !== stripos( SBR_Guard::mask_text( $l ), $grep );
+						return false !== stripos( $l, $grep );
 					}
 				)
 			);
@@ -1174,7 +1207,7 @@ final class SBR_Tools {
 			'log'   => $name,
 			'size'  => $size,
 			'lines' => count( $lines ),
-			'text'  => SBR_Guard::mask_text( implode( "\n", $lines ) ),
+			'text'  => implode( "\n", $lines ),
 		);
 	}
 
@@ -1215,6 +1248,13 @@ final class SBR_Tools {
 	}
 
 	private static function tool_site_health( array $a ) {
+		$scope = self::net_scope();
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
+		if ( ! current_user_can( 'view_site_health_checks' ) ) {
+			return new WP_Error( 'sbr_scope', 'The run-as user cannot view Site Health.' );
+		}
 		self::admin_includes();
 		if ( ! class_exists( 'WP_Debug_Data' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/class-wp-debug-data.php';
@@ -1350,7 +1390,8 @@ final class SBR_Tools {
 		$rows  = array();
 		foreach ( SBR_Store::log_rows( $f, $limit, $off ) as $r ) {
 			$args       = json_decode( (string) $r['args'], true );
-			$r['args']  = null !== $args ? $args : (string) $r['args'];
+			// 1.13.11: stored arguments are masked like any answer.
+			$r['args']  = null !== $args ? SBR_Guard::clean_tree( $args ) : SBR_Guard::clean_string( (string) $r['args'] );
 			$r['ip']    = $pii ? SBR_Guard::mask_ip( (string) $r['ip'] ) : (string) $r['ip'];
 			$r['id']    = (int) $r['id'];
 			$r['bytes'] = (int) $r['bytes'];

@@ -60,8 +60,10 @@ final class Noxpress_Safe {
 		if ( 'http' !== $scheme && 'https' !== $scheme ) {
 			return null;
 		}
-		$host = rtrim( strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) ), '.' );
-		if ( '' === $host || 1 !== preg_match( '/^[a-z0-9.:_-]+$/', $host ) ) {
+		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+		// Core 1.6.3: a name with a trailing dot is refused, since cURL would
+		// resolve "name." again instead of using the pin set for "name".
+		if ( '' === $host || '.' === substr( $host, -1 ) || 1 !== preg_match( '/^[a-z0-9.:_-]+$/', $host ) ) {
 			return null; // Only ASCII names (punycode for IDN), so the pin key is the name cURL resolves.
 		}
 		$port = (int) wp_parse_url( $url, PHP_URL_PORT );

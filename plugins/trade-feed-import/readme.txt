@@ -5,7 +5,7 @@ Tags: bookstores, wholesale, import, sync, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.11
+Stable tag: 1.0.12
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -78,6 +78,9 @@ No. A field you change by hand is locked and stays as you wrote it.
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.0.12 =
+* Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.
 
 = 1.0.11 =
 * Security hardening (NXS-32): covers are downloaded through Core's public_get(), so only public addresses are reached, redirects included, and the download stops at the 10 MB limit.

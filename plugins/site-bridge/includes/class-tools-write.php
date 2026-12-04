@@ -24,7 +24,14 @@ final class SBR_Tools_Write {
 		if ( ! in_array( $method, array( 'POST', 'PUT', 'PATCH', 'DELETE' ), true ) ) {
 			return new WP_Error( 'sbr_args', 'method must be POST, PUT, PATCH or DELETE.' );
 		}
-		return SBR_Tools::rest( $method, SBR_Tools::a_str( $a, 'route' ), SBR_Tools::a_obj( $a, 'query' ), SBR_Tools::a_obj( $a, 'body' ) );
+		$body = SBR_Tools::a_obj( $a, 'body' );
+		// 1.13.11: meta goes around the content filters, so protected and
+		// plugin keys are refused and values get the author's HTML filter.
+		$why = SBR_Guard::blocked_meta( $body );
+		if ( '' !== $why ) {
+			return new WP_Error( 'sbr_meta', $why );
+		}
+		return SBR_Tools::rest( $method, SBR_Tools::a_str( $a, 'route' ), SBR_Tools::a_obj( $a, 'query' ), $body );
 	}
 
 	public static function tool_option_set( array $a ) {
@@ -46,6 +53,11 @@ final class SBR_Tools_Write {
 		// array) is neither replaced nor written.
 		if ( ( $existed && SBR_Guard::has_secret_key( $old ) ) || SBR_Guard::has_secret_key( $a['value'] ) ) {
 			return new WP_Error( 'sbr_option', 'This option holds secrets inside its value, so it changes only on the site.' );
+		}
+		// 1.13.11: options are often printed as they are, so their HTML gets
+		// the same filter as an author's content.
+		if ( null !== SBR_Guard::unfiltered_string( $a['value'] ) ) {
+			return new WP_Error( 'sbr_option', 'The value holds HTML that an author could not save, so it changes only on the site.' );
 		}
 		$autoload = array_key_exists( 'autoload', $a ) ? SBR_Tools::a_bool( $a, 'autoload' ) : null;
 		$changed  = update_option( $name, $a['value'], $autoload );

@@ -240,6 +240,11 @@ final class SBR_OAuth {
 		if ( $off ) {
 			return $off;
 		}
+		// 1.13.11: each request stores a pending authorization, so it is
+		// limited per address like the other public endpoints.
+		if ( ! SBR_Store::hit( 'authorize|' . Site_Bridge::ip(), 20, 500 ) ) {
+			return self::html_error( 'Too many authorization requests from this address. Try again in a minute.' );
+		}
 		$p = array();
 		foreach ( array( 'response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource' ) as $k ) {
 			$v       = $req->get_param( $k );

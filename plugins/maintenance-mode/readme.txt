@@ -5,7 +5,7 @@ Tags: maintenance, coming soon, under construction, 503, launch page
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -87,6 +87,9 @@ Create a preview link in «Access» and send it. Customers with an account see t
 No: «Maintenance» answers 503 with Retry-After, which tells search engines the break is temporary. Keep it short (hours or a few days); for a site that is not public yet, use «Coming soon».
 
 == Changelog ==
+
+= 1.0.7 =
+* Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.
 
 = 1.0.6 =
 * Noxpress Core 1.6.2 (security hardening): requests to addresses that come from settings or other sites connect only to the addresses that were checked as public, redirects included, so a DNS answer that changes in between (DNS rebinding) cannot reach the local network.

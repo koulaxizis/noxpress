@@ -90,7 +90,33 @@ final class SBR_Site {
 	 */
 	/** map_meta_cap while a tool runs: no unfiltered_html / unfiltered_upload (1.13.9). */
 	public static function no_unfiltered( $caps, $cap ) {
-		return in_array( $cap, array( 'unfiltered_html', 'unfiltered_upload' ), true ) ? array( 'do_not_allow' ) : $caps;
+		// 1.13.11: also caps that map to them (edit_css → unfiltered_html).
+		$deny = array( 'unfiltered_html', 'unfiltered_upload' );
+		return in_array( $cap, $deny, true ) || array_intersect( (array) $caps, $deny ) ? array( 'do_not_allow' ) : $caps;
+	}
+
+	/**
+	 * 1.13.11: pre_http_request while a tool runs. The site fetches only
+	 * public addresses (and itself), whatever core route or plugin asks.
+	 *
+	 * @param false|array|WP_Error $pre  Short-circuit value.
+	 * @param array                $args Request arguments.
+	 * @param string               $url  Address.
+	 * @return false|array|WP_Error
+	 */
+	public static function only_public( $pre, $args, $url ) {
+		if ( false !== $pre ) {
+			return $pre;
+		}
+		$host = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_HOST ) );
+		$own  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		if ( '' !== $host && $host === $own ) {
+			return false;
+		}
+		if ( ! Noxpress_Safe::public_url( (string) $url ) ) {
+			return new WP_Error( 'sbr_http', 'During a Site Bridge call the site only connects to public addresses.' );
+		}
+		return false;
 	}
 
 	public static function execute( string $tool, array $args, array $ctx ): array {
@@ -117,6 +143,7 @@ final class SBR_Site {
 		// through the same filters as an author's (kses is set up again on
 		// set_current_user).
 		add_filter( 'map_meta_cap', array( __CLASS__, 'no_unfiltered' ), 99, 2 );
+		add_filter( 'pre_http_request', array( __CLASS__, 'only_public' ), 1, 3 );
 		wp_set_current_user( SBR_Settings::run_as_user()->ID );
 		kses_init(); // Also when the run-as user was already the current one.
 		self::announce( 'sbr_call_start', $tool, (string) ( $ctx['client'] ?? '' ), 0 );
@@ -126,6 +153,7 @@ final class SBR_Site {
 			$res = new WP_Error( 'sbr_exception', 'The tool failed: ' . $e->getMessage() );
 		}
 		remove_filter( 'map_meta_cap', array( __CLASS__, 'no_unfiltered' ), 99 );
+		remove_filter( 'pre_http_request', array( __CLASS__, 'only_public' ), 1 );
 		wp_set_current_user( $prev );
 		kses_init();
 

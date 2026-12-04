@@ -3,7 +3,7 @@
  * Plugin Name:          Product Tabs
  * Plugin URI:           https://noxpress.tech
  * Description:          Επιπλέον καρτέλες στη σελίδα προϊόντος: ανά προϊόν και κοινές ανά κατηγορία, ετικέτα ή είδος, βίντεο που φορτώνουν μόνο με κλικ, μία σειρά για όλες τις καρτέλες και εισαγωγή από το Custom Product Tabs for WooCommerce χωρίς να αλλάξουν τα δεδομένα του.
- * Version:              1.0.6
+ * Version:              1.0.7
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -75,7 +75,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PTB_VERSION', '1.0.6' );
+define( 'PTB_VERSION', '1.0.7' );
 define( 'PTB_FILE', __FILE__ );
 define( 'PTB_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PTB_URL', plugin_dir_url( __FILE__ ) );
@@ -123,6 +123,10 @@ final class Product_Tabs {
 		require_once PTB_PATH . 'includes/class-import.php';
 		require_once PTB_PATH . 'includes/class-abilities.php';
 		PTB_Abilities::init();
+
+		// 1.0.7: HTML written around the plugin's own screens is filtered too.
+		add_filter( 'sanitize_post_meta_' . PTB_Tabs::META, array( 'PTB_Tabs', 'filter_meta' ) );
+		add_filter( 'sanitize_option_' . PTB_Settings::OPT_SHARED, array( 'PTB_Settings', 'filter_shared' ) );
 
 		// Emergency switch (Bible §14): no front-end hook at all.
 		if ( ! self::killed() ) {
