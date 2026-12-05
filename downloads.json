@@ -1,6 +1,6 @@
 {
-  "display": 2503,
-  "total": 2503,
+  "display": 2510,
+  "total": 2510,
   "offset": 5,
   "updated": "2026-12-05",
   "assets": {
@@ -3106,15 +3106,15 @@
     },
     "836280457": {
       "file": "nox-tp-1.9.4/theme-patcher.zip",
-      "count": 0
+      "count": 2
     },
     "836280760": {
       "file": "nox-sb-1.14.1/site-bridge.zip",
-      "count": 0
+      "count": 2
     },
     "836281140": {
       "file": "nox-pt-1.0.8/product-tabs.zip",
-      "count": 0
+      "count": 3
     }
   },
   "android": {
