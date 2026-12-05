@@ -123,6 +123,8 @@ final class SBR_Lang {
 		'Και plugins / θέματα: εγκατάσταση, ενεργοποίηση, ενημέρωση, κανάλι Noxpress. Μόνο με ανοιχτό παράθυρο.' => 'Plus plugins / themes: install, activate, update, Noxpress channel. Only with an open window.',
 		'Το Hub μπορεί να ανοίξει το παράθυρο εγγραφής αυτού του site (κλειστό για sites πελατών)' => 'The Hub may open this site\'s write window (keep off for client sites)',
 		'Χωρίς παράθυρο για abilities που μόνο προσθέτουν κάτι σε αναμονή' => 'No window for abilities that only add something that waits',
+		'Widgets: το rest_write αλλάζει widgets και sidebars'         => 'Widgets: rest_write changes widgets and sidebars',
+		'Με επίπεδο «Εγγραφή» ή πάνω και ανοιχτό παράθυρο: ένα widget ή ένα sidebar ανά κλήση, χωρίς κρυμμένες τιμές (***) και με το φίλτρο HTML ενός συντάκτη. Η προηγούμενη κατάσταση μένει στο ιστορικό. Η διάταξη του θέματος (Customizer) δεν αλλάζει. Κλειστό για sites πελατών.' => 'With level «Write» or above and an open window: one widget or one sidebar per call, no masked values (***), and an author\'s HTML filter. The previous state stays in the log. The theme layout (Customizer) does not change. Keep off for client sites.',
 		'Με επίπεδο «Εγγραφή» ή πάνω, αυτές τρέχουν και με κλειστό παράθυρο, για μια καθημερινή ρουτίνα: %s. Ό,τι προσθέτουν περιμένει εσένα στο site (π.χ. το «Δημοσιεύτηκε» του Broadcast). Κλειστό για sites πελατών.' => 'With level «Write» or above, these run with the window closed too, for a daily routine: %s. What they add waits for you on the site (e.g. Broadcast\'s «Published»). Keep off for client sites.',
 		'Εκτέλεση και προστασία'                                      => 'Execution and protection',
 		'Χρήστης εκτέλεσης'                                           => 'Run-as user',

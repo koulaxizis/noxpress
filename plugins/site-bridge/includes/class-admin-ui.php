@@ -469,6 +469,9 @@ final class SBR_Admin_UI {
 				echo esc_html( sprintf( __( 'Με επίπεδο «Εγγραφή» ή πάνω, αυτές τρέχουν και με κλειστό παράθυρο, για μια καθημερινή ρουτίνα: %s. Ό,τι προσθέτουν περιμένει εσένα στο site (π.χ. το «Δημοσιεύτηκε» του Broadcast). Κλειστό για sites πελατών.', 'site-bridge' ), implode( ', ', SBR_Site::NO_WINDOW ) ) );
 				?>
 			</span>
+			<label class="sbr-check sbr-mt-8"><input type="checkbox" name="sbr_widgets" value="1" <?php checked( $s['widgets'] ); ?>>
+				<?php esc_html_e( 'Widgets: το rest_write αλλάζει widgets και sidebars', 'site-bridge' ); ?></label>
+			<span class="sbr-hint"><?php esc_html_e( 'Με επίπεδο «Εγγραφή» ή πάνω και ανοιχτό παράθυρο: ένα widget ή ένα sidebar ανά κλήση, χωρίς κρυμμένες τιμές (***) και με το φίλτρο HTML ενός συντάκτη. Η προηγούμενη κατάσταση μένει στο ιστορικό. Η διάταξη του θέματος (Customizer) δεν αλλάζει. Κλειστό για sites πελατών.', 'site-bridge' ); ?></span>
 		</div>
 
 		<h2 class="sbr-h2"><?php esc_html_e( 'Εκτέλεση και προστασία', 'site-bridge' ); ?></h2>
@@ -915,6 +918,7 @@ final class SBR_Admin_UI {
 				$s['level']       = self::post( 'sbr_level' );
 				$s['remote_window'] = '1' === self::post( 'sbr_remote_window' );
 				$s['nowin']         = '1' === self::post( 'sbr_nowin' );
+				$s['widgets']       = '1' === self::post( 'sbr_widgets' );
 				$s['run_as']      = (int) self::post( 'sbr_run_as' );
 				$s['pii_mask']    = '1' === self::post( 'sbr_pii_mask' );
 				$s['email_admin'] = '1' === self::post( 'sbr_email_admin' );
@@ -939,7 +943,7 @@ final class SBR_Admin_UI {
 				}
 				SBR_Settings::save( $s );
 				$s = SBR_Settings::get();
-				self::audit( 'access', array( 'level' => $old . ' → ' . $s['level'], 'pii_mask' => $s['pii_mask'], 'remote_window' => $s['remote_window'], 'nowin' => $s['nowin'] ) );
+				self::audit( 'access', array( 'level' => $old . ' → ' . $s['level'], 'pii_mask' => $s['pii_mask'], 'remote_window' => $s['remote_window'], 'nowin' => $s['nowin'], 'widgets' => $s['widgets'] ) );
 				$msgs = array_merge( $saved, $net_lock ? array() : self::dropped( array( 'sbr_site_ips' => 'site_ips', 'sbr_zip_hosts' => 'zip_hosts' ) ), $net_msgs );
 				if ( (int) self::post( 'sbr_run_as' ) && ! SBR_Settings::run_as_user() ) {
 					$msgs[] = self::msg( 'error', __( 'Ο χρήστης εκτέλεσης πρέπει να είναι διαχειριστής.', 'site-bridge' ) );

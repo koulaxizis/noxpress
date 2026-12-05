@@ -45,6 +45,9 @@ final class SBR_Settings {
 			'app_email'     => true,
 			// 1.12.0: an e-mail for every change of the write window.
 			'window_email'  => true,
+			// 1.14.0: rest_write may change widgets and sidebars (owner's
+			// choice in Access, off by default).
+			'widgets'       => false,
 		);
 	}
 
@@ -74,7 +77,7 @@ final class SBR_Settings {
 	public static function sanitize( array $in ): array {
 		$d   = self::defaults();
 		$out = array();
-		foreach ( array( 'hub', 'site', 'remote_window', 'nowin', 'pii_mask', 'email_admin', 'dcr', 'app', 'app_email', 'window_email' ) as $k ) {
+		foreach ( array( 'hub', 'site', 'remote_window', 'nowin', 'pii_mask', 'email_admin', 'dcr', 'app', 'app_email', 'window_email', 'widgets' ) as $k ) {
 			$out[ $k ] = isset( $in[ $k ] ) ? (bool) $in[ $k ] : $d[ $k ];
 		}
 		$out['level']  = isset( $in['level'] ) && in_array( $in['level'], self::LEVELS, true ) ? $in['level'] : $d['level'];
