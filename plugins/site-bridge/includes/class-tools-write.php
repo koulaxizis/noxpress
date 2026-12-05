@@ -24,14 +24,24 @@ final class SBR_Tools_Write {
 		if ( ! in_array( $method, array( 'POST', 'PUT', 'PATCH', 'DELETE' ), true ) ) {
 			return new WP_Error( 'sbr_args', 'method must be POST, PUT, PATCH or DELETE.' );
 		}
-		$body = SBR_Tools::a_obj( $a, 'body' );
+		$body  = SBR_Tools::a_obj( $a, 'body' );
+		$query = SBR_Tools::a_obj( $a, 'query' );
+		$route = SBR_Tools::a_str( $a, 'route' );
 		// 1.13.11: meta goes around the content filters, so protected and
 		// plugin keys are refused and values get the author's HTML filter.
-		$why = SBR_Guard::blocked_meta( $body );
-		if ( '' !== $why ) {
-			return new WP_Error( 'sbr_meta', $why );
+		// 1.13.12: wherever WordPress may read it from (body, query, the
+		// route's query string) and at any depth (batch items, line items).
+		$more = array();
+		if ( false !== strpos( $route, '?' ) ) {
+			parse_str( (string) substr( $route, strpos( $route, '?' ) + 1 ), $more );
 		}
-		return SBR_Tools::rest( $method, SBR_Tools::a_str( $a, 'route' ), SBR_Tools::a_obj( $a, 'query' ), $body );
+		foreach ( array( $body, $query, (array) $more ) as $part ) {
+			$why = SBR_Guard::blocked_meta_deep( $part );
+			if ( '' !== $why ) {
+				return new WP_Error( 'sbr_meta', $why );
+			}
+		}
+		return SBR_Tools::rest( $method, $route, $query, $body );
 	}
 
 	public static function tool_option_set( array $a ) {
@@ -61,7 +71,7 @@ final class SBR_Tools_Write {
 		}
 		$autoload = array_key_exists( 'autoload', $a ) ? SBR_Tools::a_bool( $a, 'autoload' ) : null;
 		$changed  = update_option( $name, $a['value'], $autoload );
-		$shown    = $existed ? SBR_Guard::clean_tree( is_object( $old ) ? get_object_vars( $old ) : $old ) : null;
+		$shown    = $existed ? ( is_string( $old ) ? SBR_Guard::clean_string( $old ) : SBR_Guard::clean_tree( is_object( $old ) ? get_object_vars( $old ) : $old ) ) : null;
 		// 1.13.8: the old value is masked like option_get masks it.
 		if ( $existed && SBR_Settings::v( 'pii_mask' ) && is_scalar( $shown ) && SBR_Guard::is_pii( $name ) ) {
 			$shown = SBR_Guard::mask_value( $name, $shown );

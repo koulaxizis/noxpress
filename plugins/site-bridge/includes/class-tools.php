@@ -635,7 +635,8 @@ final class SBR_Tools {
 				continue;
 			}
 			$v    = get_option( $n );
-			$v    = SBR_Guard::clean_tree( is_object( $v ) ? get_object_vars( $v ) : $v );
+			// 1.13.12: a plain string gets the value-based masks too.
+			$v    = is_string( $v ) ? SBR_Guard::clean_string( $v ) : SBR_Guard::clean_tree( is_object( $v ) ? get_object_vars( $v ) : $v );
 			if ( SBR_Settings::v( 'pii_mask' ) && is_scalar( $v ) && SBR_Guard::is_pii( $n ) ) {
 				$v = SBR_Guard::mask_value( $n, $v );
 			}

@@ -108,15 +108,49 @@ final class SBR_Site {
 		if ( false !== $pre ) {
 			return $pre;
 		}
-		$host = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_HOST ) );
-		$own  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-		if ( '' !== $host && $host === $own ) {
+		// 1.13.12: the site itself only at its own scheme and port.
+		if ( self::own_url( (string) $url ) ) {
 			return false;
 		}
 		if ( ! Noxpress_Safe::public_url( (string) $url ) ) {
 			return new WP_Error( 'sbr_http', 'During a Site Bridge call the site only connects to public addresses.' );
 		}
+		// 1.13.12: connect only to the addresses just checked (cURL), and
+		// check every redirect the same way (pin_curl / check_redirect
+		// are hooked for the whole call in execute()).
+		try {
+			Noxpress_Safe::check_redirect( (string) $url );
+		} catch ( \Throwable $e ) {
+			return new WP_Error( 'sbr_http', 'During a Site Bridge call the site only connects to public addresses.' );
+		}
 		return false;
+	}
+
+	/** 1.13.12: true when a URL is the site's own host, scheme and port. */
+	private static function own_url( string $url ): bool {
+		$u = wp_parse_url( $url );
+		$h = wp_parse_url( home_url() );
+		if ( ! is_array( $u ) || ! is_array( $h ) || isset( $u['user'] ) || isset( $u['pass'] ) ) {
+			return false;
+		}
+		$us = strtolower( (string) ( $u['scheme'] ?? '' ) );
+		$hs = strtolower( (string) ( $h['scheme'] ?? '' ) );
+		$up = (int) ( $u['port'] ?? ( 'https' === $us ? 443 : 80 ) );
+		$hp = (int) ( $h['port'] ?? ( 'https' === $hs ? 443 : 80 ) );
+		return '' !== $us && $us === $hs && $up === $hp && strtolower( (string) ( $u['host'] ?? '' ) ) === strtolower( (string) ( $h['host'] ?? '' ) );
+	}
+
+	/**
+	 * 1.13.12: requests-requests.before_redirect while a tool runs. A
+	 * redirect back to the site itself stays allowed; any other target must
+	 * be public (Noxpress_Safe::check_redirect() throws otherwise).
+	 *
+	 * @param string $location Redirect target.
+	 */
+	public static function check_redirect( $location ): void {
+		if ( ! self::own_url( (string) $location ) ) {
+			Noxpress_Safe::check_redirect( $location );
+		}
 	}
 
 	public static function execute( string $tool, array $args, array $ctx ): array {
@@ -144,6 +178,8 @@ final class SBR_Site {
 		// set_current_user).
 		add_filter( 'map_meta_cap', array( __CLASS__, 'no_unfiltered' ), 99, 2 );
 		add_filter( 'pre_http_request', array( __CLASS__, 'only_public' ), 1, 3 );
+		add_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10, 1 );
+		add_action( 'http_api_curl', array( 'Noxpress_Safe', 'pin_curl' ), 11, 1 ); // 11: public_get() hooks and unhooks its own at 10.
 		wp_set_current_user( SBR_Settings::run_as_user()->ID );
 		kses_init(); // Also when the run-as user was already the current one.
 		self::announce( 'sbr_call_start', $tool, (string) ( $ctx['client'] ?? '' ), 0 );
@@ -154,6 +190,8 @@ final class SBR_Site {
 		}
 		remove_filter( 'map_meta_cap', array( __CLASS__, 'no_unfiltered' ), 99 );
 		remove_filter( 'pre_http_request', array( __CLASS__, 'only_public' ), 1 );
+		remove_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10 );
+		remove_action( 'http_api_curl', array( 'Noxpress_Safe', 'pin_curl' ), 11 );
 		wp_set_current_user( $prev );
 		kses_init();
 

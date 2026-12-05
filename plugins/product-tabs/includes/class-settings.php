@@ -279,9 +279,18 @@ final class PTB_Settings {
 
 	/** HTML content: wp_kses_post when $kses, always cut at MAX_HTML bytes. */
 	public static function html( string $s, bool $kses ): string {
-		$s = $kses ? wp_kses_post( $s ) : $s;
+		// 1.0.8: cut first, then filter, so a cut never leaves an open
+		// attribute in filtered HTML (a second pass if kses made it longer).
+		for ( $i = 0; $i < 2; $i++ ) {
+			if ( strlen( $s ) > self::MAX_HTML ) {
+				$s = function_exists( 'mb_strcut' ) ? mb_strcut( $s, 0, self::MAX_HTML ) : substr( $s, 0, self::MAX_HTML );
+			} elseif ( $i > 0 ) {
+				break;
+			}
+			$s = $kses ? wp_kses_post( $s ) : $s;
+		}
 		if ( strlen( $s ) > self::MAX_HTML ) {
-			$s = function_exists( 'mb_strcut' ) ? mb_strcut( $s, 0, self::MAX_HTML ) : substr( $s, 0, self::MAX_HTML );
+			$s = $kses ? '' : ( function_exists( 'mb_strcut' ) ? mb_strcut( $s, 0, self::MAX_HTML ) : substr( $s, 0, self::MAX_HTML ) );
 		}
 		return $s;
 	}

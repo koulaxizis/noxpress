@@ -407,10 +407,12 @@ final class TP_Settings {
 	 */
 	private static function trust_texts( array $all ): array {
 		self::$demoted = 0;
-		if ( current_user_can( 'unfiltered_html' ) ) {
-			return $all;
-		}
-		$raw    = get_option( self::OPT, '' );
+		// 1.9.4: also for users with unfiltered_html. A row already stored
+		// keeps its stored kind (a text-only row stays text-only when an
+		// administrator saves the tab); only new rows by such a user may be
+		// raw.
+		$trusted = current_user_can( 'unfiltered_html' );
+		$raw     = get_option( self::OPT, '' );
 		$stored = is_array( $raw ) ? $raw : ( is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : null );
 		$stored = is_array( $stored ) ? self::sanitize_all( $stored ) : self::defaults();
 		$kept   = array();
@@ -422,6 +424,9 @@ final class TP_Settings {
 		foreach ( $all['themes'] as $key => $theme ) {
 			foreach ( $theme['texts'] as $i => $fix ) {
 				$sig = self::text_sig( $fix );
+				if ( $trusted && ! isset( $kept[ $sig ] ) ) {
+					continue; // A new row by a user who may write raw HTML.
+				}
 				if ( $fix['raw'] && empty( $kept[ $sig ] ) ) {
 					$all['themes'][ $key ]['texts'][ $i ]['raw'] = false;
 					if ( ! isset( $kept[ $sig ] ) ) {

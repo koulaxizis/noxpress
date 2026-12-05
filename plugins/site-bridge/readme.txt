@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.13.11
+Stable tag: 1.13.12
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -101,6 +101,9 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.12 =
+* Security hardening (NXS-36): the checks added in 1.13.11 hold in more request shapes (meta wherever a request carries it, subqueries and DESCRIBE in `db_select`, column names in any case, redirects and the site's own address during a call), and plain-text option values get the value-based masks.
 
 = 1.13.11 =
 * Security hardening (NXS-35): masking holds for search, filters, logs, database errors and more file and value formats; the settings of Noxpress plugins and HTML an author could not save stay out of `option_set` and `rest_write` meta; the site fetches only public addresses during a call; on multisite the file, log and Site Health tools need network rights; `audit_log` arguments are masked; authorization requests are rate limited.
