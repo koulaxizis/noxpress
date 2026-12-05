@@ -154,7 +154,7 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 == Changelog ==
 
 = 1.9.4 =
-* Security hardening: a text-only text row stays text-only when an administrator saves the Texts tab; only new rows by users with the unfiltered_html capability may be raw.
+* Security hardening: a text-only text row stays text-only when an administrator saves the Texts tab, whatever line endings the browser sends; only new rows by users with the unfiltered_html capability may be raw.
 
 = 1.9.3 =
 * Security hardening: raw text rows written by anyone without the unfiltered_html capability, through any path, are kept as text only, as on the settings screen.

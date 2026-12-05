@@ -312,6 +312,11 @@ final class SBR_Guard {
 			if ( in_array( strtolower( $id ), $tables, true ) ) {
 				continue;
 			}
+			// 1.13.12: at most 10 values in one IN list, so a list cannot try
+			// many guesses at once.
+			if ( preg_match( "/^\s+(?:NOT\s+)?IN\s*\(((?:\s*''\s*,?)*)\)/i", substr( $bare, $at + strlen( $id ) ), $in ) && substr_count( $in[1], "''" ) > 10 ) {
+				return 'Personal data (' . $id . ') may be compared with at most 10 values at once.';
+			}
 			if ( ! self::exact_use( $bare, $at, strlen( $id ) ) ) {
 				return 'Personal data (' . $id . ') can be read in the select list, and compared only exactly with quoted text (= \'…\', IN (\'…\'), IS NULL), so that it stays masked. Filter by ids instead.';
 			}

@@ -439,7 +439,10 @@ final class TP_Settings {
 	}
 
 	private static function text_sig( array $fix ): string {
-		return md5( $fix['find'] . "\0" . $fix['replace'] . "\0" . $fix['custom'] );
+		$n = static function ( string $s ): string {
+			return trim( str_replace( array( "\r\n", "\r", "\0" ), array( "\n", "\n", '' ), $s ) );
+		};
+		return md5( $n( (string) $fix['find'] ) . "\0" . $fix['replace'] . "\0" . $n( (string) $fix['custom'] ) );
 	}
 
 	/** Replace the settings block of one theme (others untouched). */
@@ -961,12 +964,17 @@ final class TP_Settings {
 	 * before 1.6.2 carry no flag and stay raw.
 	 */
 	public static function sanitize_text( array $raw ): ?array {
-		$find = isset( $raw['find'] ) ? trim( (string) $raw['find'] ) : '';
+		// 1.9.4: line breaks as LF and no NUL bytes, so a row reads the same
+		// after a round trip through the browser (CRLF) and its signature holds.
+		$norm = static function ( string $s ): string {
+			return str_replace( array( "\r\n", "\r", "\0" ), array( "\n", "\n", '' ), $s );
+		};
+		$find = isset( $raw['find'] ) ? trim( $norm( (string) $raw['find'] ) ) : '';
 		if ( '' === $find || mb_strlen( $find ) > self::MAX_FIND_LEN ) {
 			return null;
 		}
 		$replace = isset( $raw['replace'] ) && 'wc_title' === $raw['replace'] ? 'wc_title' : 'custom';
-		$custom  = isset( $raw['custom'] ) ? trim( wp_kses_post( (string) $raw['custom'] ) ) : '';
+		$custom  = isset( $raw['custom'] ) ? trim( wp_kses_post( $norm( (string) $raw['custom'] ) ) ) : '';
 		if ( mb_strlen( $custom ) > self::MAX_CUSTOM_LEN ) {
 			$custom = '';
 		}
