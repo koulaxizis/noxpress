@@ -31,7 +31,80 @@ final class SBR_Tools_Write {
 		if ( '' !== $why ) {
 			return new WP_Error( 'sbr_meta', $why );
 		}
-		return SBR_Tools::rest( $method, SBR_Tools::a_str( $a, 'route' ), SBR_Tools::a_obj( $a, 'query' ), $body );
+		$route = SBR_Tools::a_str( $a, 'route' );
+		$path  = '/' . ltrim( strtolower( (string) strtok( $route, '?' ) ), '/' );
+		if ( 1 !== preg_match( '#^/wp/v2/(widgets|sidebars)(/|$)#', $path ) ) {
+			return SBR_Tools::rest( $method, $route, SBR_Tools::a_obj( $a, 'query' ), $body );
+		}
+		// 1.14.0: widgets and sidebars (Access → «Widgets»). The route is
+		// checked by SBR_Tools::rest; the body and the backup are here.
+		$why = SBR_Guard::blocked_widget_route( $path );
+		if ( '' !== $why ) {
+			return new WP_Error( 'sbr_route', $why );
+		}
+		$before = self::widget_backup( $path );
+		// A caller saw this widget masked: its real e-mails, phones and
+		// IPs come back where the body still holds their masked form.
+		if ( isset( $before['instance'], $body['instance']['raw'] ) && is_array( $body['instance']['raw'] ) && SBR_Settings::v( 'pii_mask' ) ) {
+			$old_text                = implode( "\n", self::strings( $before['instance'] ) );
+			$body['instance']['raw'] = self::map_strings(
+				$body['instance']['raw'],
+				static function ( string $v ) use ( $old_text ): string {
+					return SBR_Guard::unmask_from( $v, $old_text );
+				}
+			);
+		}
+		$why = SBR_Guard::blocked_widget_body( $body );
+		if ( '' !== $why ) {
+			return new WP_Error( 'sbr_widget', $why );
+		}
+		$out = SBR_Tools::rest( $method, $route, SBR_Tools::a_obj( $a, 'query' ), $body );
+		if ( is_array( $out ) ) {
+			$out['_log_extra'] = $before;
+		}
+		return $out;
+	}
+
+	/** 1.14.0: every string leaf of a value. */
+	private static function strings( $v, int $depth = 0 ): array {
+		if ( is_string( $v ) ) {
+			return array( $v );
+		}
+		if ( $depth > 40 || ( ! is_array( $v ) && ! is_object( $v ) ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( (array) $v as $x ) {
+			$out = array_merge( $out, self::strings( $x, $depth + 1 ) );
+		}
+		return $out;
+	}
+
+	/** 1.14.0: $fn applied to every string leaf of an array. */
+	private static function map_strings( array $a, callable $fn, int $depth = 0 ): array {
+		foreach ( $a as $k => $v ) {
+			if ( is_string( $v ) ) {
+				$a[ $k ] = $fn( $v );
+			} elseif ( is_array( $v ) && $depth < 40 ) {
+				$a[ $k ] = self::map_strings( $v, $fn, $depth + 1 );
+			}
+		}
+		return $a;
+	}
+
+	/**
+	 * 1.14.0: the state a widget write replaces, for the audit log (the
+	 * real values, not the masked answer): the sidebars and, for one
+	 * widget, its stored instance.
+	 */
+	private static function widget_backup( string $path ): array {
+		$back = array( 'sidebars_widgets' => get_option( 'sidebars_widgets', array() ) );
+		if ( 1 === preg_match( '#^/wp/v2/widgets/([a-z0-9_\-]+)-([0-9]+)/?$#', $path, $m ) ) {
+			$all              = get_option( 'widget_' . $m[1], array() );
+			$back['widget']   = $m[1] . '-' . $m[2];
+			$back['instance'] = is_array( $all ) && array_key_exists( (int) $m[2], $all ) ? $all[ (int) $m[2] ] : null;
+		}
+		return $back;
 	}
 
 	public static function tool_option_set( array $a ) {

@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.13.11
+Stable tag: 1.14.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -26,6 +26,7 @@ Claude manages your WordPress / WooCommerce sites over MCP, from your own server
 * Optional **window schedule** per site (off by default): the write window opens and closes by itself on chosen days and hours (up to 3 ranges a day, past midnight too, 30 closed dates), in the site's time zone. No open stretch is longer than 12 hours. "Close now" inside a stretch pauses it until it ends. Set only in the site's own WP admin; no tool can change it.
 * Tools run as an administrator chosen on the site, so WordPress's own permissions and hooks apply.
 * Personal data (email, phone, address, postcode, IP) is masked by default; secrets (passwords, keys, tokens, salts) are always returned as `***`.
+* Widgets and sidebars are writable only when the site's owner ticks «Widgets» in Access (off by default): one widget or sidebar per call, never with masked values.
 * Optional IP lists for the site endpoint and the MCP endpoint.
 * An email to the admin address after every admin-class call, and one for every change of the write window (opened, closed, paused, schedule start and end, schedule edited), on by default.
 
@@ -101,6 +102,10 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.14.0 =
+* New: «Widgets» in Access (off by default). When the owner ticks it, `rest_write` reaches one widget (`/wp/v2/widgets`, `/wp/v2/widgets/<id>`) or one sidebar (`/wp/v2/sidebars/<id>`) per call, with level write and an open write window. A widget is written from `instance.raw` only. Where the body of a widget change still holds the masked form of one of that widget's e-mails, phones or IPv4 addresses, the real value is put back; any other masked value (`***`) is refused, so a masked e-mail or phone never replaces the real one; HTML gets an author's filter; the previous sidebars and widget instance go to the audit log. The theme layout (Customizer) stays out. `bridge_status` shows the setting.
+* Privacy: while personal data is masked, widget answers leave out `instance.encoded` and `hash` (the serialized settings in base64, which the masking could not see into).
 
 = 1.13.11 =
 * Security hardening (NXS-35): masking holds for search, filters, logs, database errors and more file and value formats; the settings of Noxpress plugins and HTML an author could not save stay out of `option_set` and `rest_write` meta; the site fetches only public addresses during a call; on multisite the file, log and Site Health tools need network rights; `audit_log` arguments are masked; authorization requests are rate limited.
