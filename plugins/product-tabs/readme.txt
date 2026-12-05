@@ -5,7 +5,7 @@ Tags: woocommerce, product tabs, custom tabs, size guide, product video
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -81,6 +81,9 @@ The settings and the notices are removed. Tabs are shop content, so the product 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.0.8 =
+* Security hardening: tab HTML is cut to its size limit before it is filtered, never after.
 
 = 1.0.7 =
 * Security hardening: tab HTML written by anyone without the unfiltered_html capability, through any path (REST API, imports, tools), gets the same filter as on the product screen.

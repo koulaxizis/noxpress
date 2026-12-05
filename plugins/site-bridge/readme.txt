@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.14.0
+Stable tag: 1.14.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -102,6 +102,10 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.14.1 =
+* Security hardening (NXS-36): the checks added in 1.13.11 and 1.14.0 hold in more request shapes (meta wherever a request carries it, subqueries and DESCRIBE in `db_select`, column names in any case, long value lists, redirects and the site's own address during a call), and plain-text option values get the value-based masks.
+
 
 = 1.14.0 =
 * New: «Widgets» in Access (off by default). When the owner ticks it, `rest_write` reaches one widget (`/wp/v2/widgets`, `/wp/v2/widgets/<id>`) or one sidebar (`/wp/v2/sidebars/<id>`) per call, with level write and an open write window. A widget is written from `instance.raw` only. Where the body of a widget change still holds the masked form of one of that widget's e-mails, phones or IPv4 addresses, the real value is put back; any other masked value (`***`) is refused, so a masked e-mail or phone never replaces the real one; HTML gets an author's filter; the previous sidebars and widget instance go to the audit log. The theme layout (Customizer) stays out. `bridge_status` shows the setting.

@@ -140,7 +140,8 @@ final class SBR_Guard {
 		if ( '' !== $names ) {
 			return array( 'error' => $names );
 		}
-		if ( 'show' !== $kind && 'describe' !== $kind ) {
+		// 1.13.12: DESC / DESCRIBE with a statement is EXPLAIN, so it gets the check too.
+		if ( 'show' !== $kind && ( 'describe' !== $kind || preg_match( '/\b(SELECT|TABLE|WITH)\b/i', $bare ) ) ) {
 			$pii_uses = self::pii_uses( $bare );
 			if ( '' !== $pii_uses ) {
 				return array( 'error' => $pii_uses );
@@ -278,12 +279,13 @@ final class SBR_Guard {
 		if ( ! SBR_Settings::v( 'pii_mask' ) || ! preg_match_all( '/[A-Za-z_$][A-Za-z0-9_$]*/', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
 			return '';
 		}
+		// 1.13.12: only the first select list (what comes back) is left to
+		// output_names(); a select list inside a subquery can steer the
+		// query, so its personal columns get the exact-comparison rule too.
 		$lists = array();
-		if ( preg_match_all( '/\bSELECT\b(\s+(?:DISTINCT|ALL|DISTINCTROW|HIGH_PRIORITY|STRAIGHT_JOIN|SQL_\w+)\b)*/i', $bare, $ss, PREG_OFFSET_CAPTURE ) ) {
-			foreach ( $ss[0] as $hit ) {
-				$from    = $hit[1] + strlen( $hit[0] );
-				$lists[] = array( $from, self::list_end( $bare, $from ) );
-			}
+		if ( preg_match( '/\bSELECT\b(\s+(?:DISTINCT|ALL|DISTINCTROW|HIGH_PRIORITY|STRAIGHT_JOIN|SQL_\w+)\b)*/i', $bare, $ss, PREG_OFFSET_CAPTURE ) ) {
+			$from    = $ss[0][1] + strlen( $ss[0][0] );
+			$lists[] = array( $from, self::list_end( $bare, $from ) );
 		}
 		$tables = null;
 		foreach ( $mm[0] as $hit ) {
@@ -309,6 +311,11 @@ final class SBR_Guard {
 			}
 			if ( in_array( strtolower( $id ), $tables, true ) ) {
 				continue;
+			}
+			// 1.13.12: at most 10 values in one IN list, so a list cannot try
+			// many guesses at once.
+			if ( preg_match( "/^\s+(?:NOT\s+)?IN\s*\(((?:\s*''\s*,?)*)\)/i", substr( $bare, $at + strlen( $id ) ), $in ) && substr_count( $in[1], "''" ) > 10 ) {
+				return 'Personal data (' . $id . ') may be compared with at most 10 values at once.';
 			}
 			if ( ! self::exact_use( $bare, $at, strlen( $id ) ) ) {
 				return 'Personal data (' . $id . ') can be read in the select list, and compared only exactly with quoted text (= \'…\', IN (\'…\'), IS NULL), so that it stays masked. Filter by ids instead.';
@@ -572,7 +579,9 @@ final class SBR_Guard {
 			return $rows;
 		}
 		$pii       = (bool) SBR_Settings::v( 'pii_mask' );
-		$cols      = array_keys( (array) $rows[0] );
+		// 1.13.12: column names are compared without case (the server
+		// returns them as the query wrote them).
+		$cols      = array_map( 'strtolower', array_map( 'strval', array_keys( (array) $rows[0] ) ) );
 		// Any meta table (postmeta, usermeta, wc_orders_meta, order_itemmeta…)
 		// or options: a value is judged by its key, so it needs the key.
 		$sensitive = (bool) preg_match( '/(meta|options)\b/i', $sql );
@@ -593,11 +602,12 @@ final class SBR_Guard {
 		$out = array();
 		foreach ( $rows as $row ) {
 			$row  = (array) $row;
+			$low  = array_change_key_case( $row, CASE_LOWER );
 			$name = '';
-			if ( isset( $row['option_name'] ) ) {
-				$name = (string) $row['option_name'];
-			} elseif ( isset( $row['meta_key'] ) ) {
-				$name = (string) $row['meta_key'];
+			if ( isset( $low['option_name'] ) ) {
+				$name = (string) $low['option_name'];
+			} elseif ( isset( $low['meta_key'] ) ) {
+				$name = (string) $low['meta_key'];
 			}
 			foreach ( $row as $col => $v ) {
 				$lc = strtolower( (string) $col );
@@ -605,20 +615,20 @@ final class SBR_Guard {
 					$row[ $col ] = null === $v ? null : self::MASK;
 					continue;
 				}
-				if ( $hidden && ! preg_match( '/^(id|[a-z_]*_id|meta_key|option_name|autoload)$/i', (string) $col ) ) {
+				if ( $hidden && ! preg_match( '/^(id|[a-z_]*_id|meta_key|option_name|autoload)$/', $lc ) ) {
 					$row[ $col ] = null === $v ? null : self::MASK . ' (select meta_value / option_value by its own name, with meta_key / option_name)';
 					continue;
 				}
-				if ( isset( $blind[ $col ] ) ) {
-					$row[ $col ] = self::MASK . ' (select ' . $blind[ $col ] . ' too to see this value)';
+				if ( isset( $blind[ $lc ] ) ) {
+					$row[ $col ] = self::MASK . ' (select ' . $blind[ $lc ] . ' too to see this value)';
 					continue;
 				}
 				// 1.13.9: a value is judged by its own name column only.
-				if ( 'option_value' === $col || 'meta_value' === $col ) {
-					$own  = 'option_value' === $col ? 'option_name' : 'meta_key';
-					$name = isset( $row[ $own ] ) ? (string) $row[ $own ] : '';
+				if ( 'option_value' === $lc || 'meta_value' === $lc ) {
+					$own  = 'option_value' === $lc ? 'option_name' : 'meta_key';
+					$name = isset( $low[ $own ] ) ? (string) $low[ $own ] : '';
 				}
-				if ( ( 'option_value' === $col || 'meta_value' === $col ) && '' !== $name ) {
+				if ( ( 'option_value' === $lc || 'meta_value' === $lc ) && '' !== $name ) {
 					if ( self::is_secret( $name ) ) {
 						$row[ $col ] = null === $v ? null : self::MASK;
 						continue;
@@ -1177,7 +1187,15 @@ final class SBR_Guard {
 			$data = get_object_vars( $data );
 		}
 		if ( is_string( $data ) ) {
-			return ( false !== strpos( $data, '<' ) && wp_kses_post( $data ) !== wp_kses_normalize_entities( $data ) ) ? $data : null;
+			if ( false === strpos( $data, '<' ) ) {
+				return null;
+			}
+			// 1.13.12: a numeric reference without its ';' is read by
+			// browsers but escaped by kses, so it is refused outright.
+			if ( preg_match( '/&#(?:[xX][0-9a-fA-F]+|[0-9]+)(?![0-9a-fA-F;])/', $data ) ) {
+				return $data;
+			}
+			return wp_kses_post( $data ) !== wp_kses_normalize_entities( $data ) ? $data : null;
 		}
 		if ( is_array( $data ) ) {
 			foreach ( $data as $k => $v ) {
@@ -1199,6 +1217,28 @@ final class SBR_Guard {
 	 * belong to their plugins, which check them on their own screens; other
 	 * values get the same HTML filter as an author's content.
 	 */
+	public static function blocked_meta_deep( $data, int $depth = 0 ): string {
+		if ( $depth > 20 ) {
+			return 'The request is nested too deeply.';
+		}
+		if ( ! is_array( $data ) ) {
+			return '';
+		}
+		$why = self::blocked_meta( $data );
+		if ( '' !== $why ) {
+			return $why;
+		}
+		foreach ( $data as $v ) {
+			if ( is_array( $v ) ) {
+				$why = self::blocked_meta_deep( $v, $depth + 1 );
+				if ( '' !== $why ) {
+					return $why;
+				}
+			}
+		}
+		return '';
+	}
+
 	public static function blocked_meta( array $body ): string {
 		foreach ( array( 'meta_data', 'meta' ) as $field ) {
 			if ( ! isset( $body[ $field ] ) ) {
