@@ -969,6 +969,11 @@ final class SBR_Guard {
 			if ( preg_match( '#^/wp/v2/(users|plugins|themes|settings|global-styles|font-families|font-collections)(/|$)#', $route ) ) {
 				return 'Users, plugins, themes and site settings do not change through rest_write: use the plugin tools or option_set.';
 			}
+			// 1.14.0: widgets and sidebars only when the owner ticks
+			// «Widgets» in Access; the layout of the theme stays out.
+			if ( preg_match( '#^/wp/v2/(widgets|sidebars|widget-types)(/|$)#', $route ) ) {
+				return self::blocked_widget_route( $route );
+			}
 			// 1.13.8: writes reach only content and shop routes (allowlist).
 			// Routes of other plugins can change users, plugins or settings
 			// as the run-as administrator, so they stay out unless the site
@@ -981,6 +986,102 @@ final class SBR_Guard {
 	}
 
 	/** 1.13.8: whether rest_write may change this (lowercased) route. */
+	/**
+	 * 1.14.0: why a write to a widget route is refused, or '' when allowed.
+	 * One widget (/wp/v2/widgets, /wp/v2/widgets/<id>) or one sidebar
+	 * (/wp/v2/sidebars/<id>) per call; widget types are never written.
+	 */
+	public static function blocked_widget_route( string $route ): string {
+		if ( ! SBR_Settings::v( 'widgets' ) ) {
+			return 'Widgets and sidebars change through rest_write only when the site\'s owner ticks «Widgets» in Site Bridge → Access.';
+		}
+		$route = untrailingslashit( $route );
+		if ( 1 === preg_match( '#^/wp/v2/widgets(/[a-z0-9_\-]+)?$#', $route ) || 1 === preg_match( '#^/wp/v2/sidebars/[a-z0-9_\-]+$#', $route ) ) {
+			return '';
+		}
+		return 'rest_write reaches one widget (/wp/v2/widgets, /wp/v2/widgets/<id>) or one sidebar (/wp/v2/sidebars/<id>) at a time.';
+	}
+
+	/**
+	 * 1.14.0: why the body of a widget write is refused, or ''.
+	 * - A widget is written from its raw instance only: an "encoded"
+	 *   instance is a serialized PHP array no filter can see into.
+	 * - A value that still holds a mask (***) came from a masked answer;
+	 *   writing it back would replace the real e-mail, phone or secret.
+	 * - HTML gets the same filter as an author's content.
+	 */
+	public static function blocked_widget_body( array $body ): string {
+		if ( isset( $body['instance'] ) && is_array( $body['instance'] ) && ( array_key_exists( 'encoded', $body['instance'] ) || array_key_exists( 'hash', $body['instance'] ) ) ) {
+			return 'Write a widget with instance.raw only; an encoded instance is refused.';
+		}
+		if ( self::holds_mask( $body ) ) {
+			return 'The body holds a masked value (***). Masked answers hide real e-mails, phones and secrets, so writing one back would replace them: write the widget without the masked part, or change it on the site.';
+		}
+		if ( null !== self::unfiltered_string( $body ) ) {
+			return 'The widget holds HTML that an author could not save, so it changes only on the site.';
+		}
+		return '';
+	}
+
+	/**
+	 * 1.14.0: puts back the real e-mails, phones and IPv4 addresses of $old
+	 * where $new still holds their masked form, so a caller that saw a
+	 * masked answer can change the rest of a text without losing them.
+	 * A mask shared by two different values stays masked (and is refused).
+	 */
+	public static function unmask_from( string $new, string $old ): string {
+		if ( '' === $old || '' === $new ) {
+			return $new;
+		}
+		$patterns = array(
+			'/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/',
+			'/(?<![\w.+])(?:\+|00)[1-9][0-9][0-9 \-().]{6,16}[0-9](?![\w])|(?<![\w.\-+])(?:69[0-9]{8}|2[1-8][0-9]{8})(?![\w.\-])/',
+			'/(?<![\w.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![\w.])/',
+		);
+		$map = array();
+		foreach ( $patterns as $re ) {
+			if ( ! preg_match_all( $re, $old, $m ) ) {
+				continue;
+			}
+			foreach ( array_unique( $m[0] ) as $real ) {
+				$masked = self::mask_text( $real );
+				if ( $masked === $real ) {
+					continue;
+				}
+				$map[ $masked ] = ( isset( $map[ $masked ] ) && $map[ $masked ] !== $real ) ? false : $real;
+			}
+		}
+		$map = array_filter( $map, 'is_string' );
+		uksort(
+			$map,
+			static function ( $a, $b ) {
+				return strlen( (string) $b ) - strlen( (string) $a );
+			}
+		);
+		return $map ? strtr( $new, $map ) : $new;
+	}
+
+	/** 1.14.0: true when a string anywhere in $data holds a mask (*** or a masked IPv4). */
+	public static function holds_mask( $data, int $depth = 0 ): bool {
+		if ( $depth > 40 ) {
+			return true;
+		}
+		if ( is_object( $data ) ) {
+			$data = get_object_vars( $data );
+		}
+		if ( is_string( $data ) ) {
+			return false !== strpos( $data, self::MASK ) || 1 === preg_match( '/(?<![\w.])[0-9]{1,3}\.[0-9]{1,3}\.\*\.\*/', $data );
+		}
+		if ( is_array( $data ) ) {
+			foreach ( $data as $k => $v ) {
+				if ( ( is_string( $k ) && false !== strpos( $k, self::MASK ) ) || self::holds_mask( $v, $depth + 1 ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	public static function write_route_allowed( string $route ): bool {
 		$route = untrailingslashit( $route );
 		if ( false !== strpos( $route, '//' ) || false !== strpos( $route, '..' ) || 1 !== preg_match( '#^[a-z0-9/_\-.]+$#', $route ) ) {

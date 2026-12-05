@@ -196,7 +196,7 @@ final class SBR_Tools {
 				'class'       => 'read',
 				'fleet'       => true,
 				'title'       => 'Site Bridge status',
-				'description' => 'This site\'s Site Bridge settings as Claude is bound by them: version, level, write window (until, minutes left), whether the Hub may open it, the run-as administrator, personal data masking, admin e-mails, IP lists (on / off and size), rate limits, log retention, the Hub it is paired with and when it last called. Changes nothing; only the owner changes these in WP admin.',
+				'description' => 'This site\'s Site Bridge settings as Claude is bound by them: version, level, write window (until, minutes left), whether the Hub may open it, the run-as administrator, personal data masking, admin e-mails, IP lists (on / off and size), rate limits, log retention, whether rest_write may change widgets, the Hub it is paired with and when it last called. Changes nothing; only the owner changes these in WP admin.',
 				'props'       => array(),
 			),
 			'audit_log'              => array(
@@ -229,7 +229,7 @@ final class SBR_Tools {
 			'rest_write'             => array(
 				'class'       => 'write',
 				'title'       => 'REST write',
-				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords and batch routes are refused. Needs level write and an open write window.',
+				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords and batch routes are refused. Widgets (/wp/v2/widgets, /wp/v2/widgets/<id>) and sidebars (/wp/v2/sidebars/<id>) are reachable only when the site\'s owner ticks «Widgets» (see bridge_status): write a widget with instance.raw, never with a masked value (***). Needs level write and an open write window.',
 				'props'       => array(
 					'method' => array(
 						'type' => 'string',
@@ -851,6 +851,12 @@ final class SBR_Tools {
 		$res    = rest_do_request( $req );
 		$server = rest_get_server();
 		$data   = $server->response_to_data( $res, false );
+		// 1.14.0: a widget's "encoded" instance is its serialized settings
+		// in base64, which the masking cannot see into: left out while
+		// personal data is masked (instance.raw and rendered stay).
+		if ( SBR_Settings::v( 'pii_mask' ) && 1 === preg_match( '#^/wp/v2/widgets(/|$)#i', $route ) ) {
+			$data = self::hide_encoded( $data );
+		}
 		$h      = $res->get_headers();
 		$out    = array(
 			'status' => $res->get_status(),
@@ -862,6 +868,23 @@ final class SBR_Tools {
 			}
 		}
 		return $out;
+	}
+
+	/** 1.14.0: one widget or a list of widgets without instance.encoded / hash. */
+	private static function hide_encoded( $data ) {
+		if ( ! is_array( $data ) ) {
+			return $data;
+		}
+		if ( isset( $data['instance'] ) && is_array( $data['instance'] ) ) {
+			unset( $data['instance']['encoded'], $data['instance']['hash'] );
+			return $data;
+		}
+		foreach ( $data as $k => $w ) {
+			if ( is_array( $w ) && isset( $w['instance'] ) && is_array( $w['instance'] ) ) {
+				unset( $data[ $k ]['instance']['encoded'], $data[ $k ]['instance']['hash'] );
+			}
+		}
+		return $data;
 	}
 
 	private static function tool_page_html( array $a ) {
@@ -1356,6 +1379,7 @@ final class SBR_Tools {
 				'name' => $user->display_name,
 			) : null,
 			'pii_mask'      => (bool) $s['pii_mask'],
+			'widgets'       => (bool) $s['widgets'], // 1.14.0: rest_write may change widgets and sidebars.
 			'email_admin'   => (bool) $s['email_admin'],
 			'ip_lists'      => array(
 				'site' => $ips( 'site_ips' ),
