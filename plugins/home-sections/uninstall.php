@@ -4,6 +4,7 @@
  *
  * Deleted:
  *  - Option hms_settings (alias prefix, presets, video and stats texts).
+ *  - Option hms_front_assets (the page code, 1.5.0).
  *  - Option hms_stats_data (the [hs_stats] counts) and the background
  *    actions hms_stats_rebuild / hms_stats_refresh (Action Scheduler,
  *    group home-sections, or WP-Cron).
@@ -29,6 +30,7 @@ function hms_uninstall_site(): void {
 	delete_option( 'hms_settings' );
 	delete_option( 'hms_stats_data' );
 	delete_option( 'hms_stats_public' );
+	delete_option( 'hms_front_assets' );
 	delete_transient( 'hms_video_cache' );
 
 	foreach ( array( 'hms_stats_rebuild', 'hms_stats_refresh' ) as $hms_hook ) {

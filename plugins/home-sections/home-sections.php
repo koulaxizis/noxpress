@@ -2,8 +2,8 @@
 /**
  * Plugin Name:          Home Sections
  * Plugin URI:           https://noxpress.tech
- * Description:          Έξυπνα shortcodes [products] για την αρχική και κάθε σελίδα: marker classes που εξαιρούν προϊόντα, κατηγορίες ή προπαραγγελίες και κρατούν μόνο προϊόντα με μια λέξη στον τίτλο, έτοιμα ή ως δικά σου presets, το [hs_video] με το νεότερο book trailer ή παρουσίαση από τις καρτέλες βίντεο των προϊόντων, και το [hs_stats] με ζωντανούς μετρητές για διαθέσιμα προϊόντα, ολοκληρωμένες παραγγελίες, αγοραστές και προϊόντα ανά ομάδα κατηγοριών. Τα προϊόντα δεν αλλάζουν.
- * Version:              1.4.12
+ * Description:          Έξυπνα shortcodes [products] για την αρχική και κάθε σελίδα: marker classes που εξαιρούν προϊόντα, κατηγορίες ή προπαραγγελίες και κρατούν μόνο προϊόντα με μια λέξη στον τίτλο, έτοιμα ή ως δικά σου presets, το [hs_video] με το νεότερο book trailer ή παρουσίαση από τις καρτέλες βίντεο των προϊόντων, και το [hs_stats] με ζωντανούς μετρητές για διαθέσιμα προϊόντα, ολοκληρωμένες παραγγελίες, αγοραστές και προϊόντα ανά ομάδα κατηγοριών, και τον κώδικα (CSS/JS) της αρχικής έξω από το περιεχόμενό της, ώστε η σελίδα να αλλάζει χωρίς unfiltered HTML. Τα προϊόντα δεν αλλάζουν.
+ * Version:              1.5.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -40,9 +40,17 @@
  *                    background (Action Scheduler) into the option
  *                    hms_stats_data, a read-only REST route and the
  *                    live / count-up script (assets/stats.js)
+ *  - HMS_Front_Assets → (1.5.0) the CSS / JS of one page (default: the
+ *                    front page) kept in the option hms_front_assets
+ *                    instead of inline <style> / <script>, printed on that
+ *                    page only, mode off / test / live, import from the
+ *                    page, the imported inline blocks left out of the
+ *                    output while the page still holds them
+ *  - HMS_Abilities → (1.5.0) home-sections/front-assets (status) and
+ *                    home-sections/front-assets-mode (mode only)
  *  - HMS_Admin_UI  → menu, settings page (markers, alias, presets,
  *                    shortcodes, video texts, stats texts and counts,
- *                    shortcode test), footer
+ *                    page code, shortcode test), footer
  *
  * Front-end rules (Bible §14): nothing changes after activation — a
  * marker class acts only where a [products] shortcode carries it, and a
@@ -83,11 +91,14 @@
  *  - §14.5 (no write on a visitor request): an order or stock change at
  *    checkout queues one background recount of [hs_stats] (one Action
  *    Scheduler row); the count itself runs in the background.
+ *  - §14.2 (test mode) is kept by the page code (1.5.0): mode test prints
+ *    it to shop managers only. It is off after activation and changes
+ *    nothing until a user with unfiltered_html imports or types code.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HMS_VERSION', '1.4.12' );
+define( 'HMS_VERSION', '1.5.0' );
 define( 'HMS_FILE', __FILE__ );
 define( 'HMS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HMS_URL', plugin_dir_url( __FILE__ ) );
@@ -134,11 +145,15 @@ final class Home_Sections {
 		require_once HMS_PATH . 'includes/class-markers.php';
 		require_once HMS_PATH . 'includes/class-video.php';
 		require_once HMS_PATH . 'includes/class-stats.php';
+		require_once HMS_PATH . 'includes/class-front-assets.php';
+		require_once HMS_PATH . 'includes/class-abilities.php';
 
 		// [hs_video] and [hs_stats] are registered even with HMS_DISABLE, so they
 		// never show as text; they then print nothing (Bible §14).
 		HMS_Video::init();
 		HMS_Stats::init();
+		HMS_Abilities::init();
+		HMS_Front_Assets::init(); // Nothing with HMS_DISABLE.
 
 		// Emergency switch (Bible §14): no front-end hook at all.
 		if ( ! self::killed() ) {

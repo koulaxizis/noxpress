@@ -30,8 +30,9 @@
  * Output: the poster markup a click-to-load player needs (heading, button
  * with data-src, meta line). No iframe is ever printed server-side; the
  * small script assets/video.js swaps the button for the iframe on click.
- * It is enqueued only when the shortcode rendered, guarded by
- * window.HMS_YT, and it skips a button that a page script of its own has
+ * It is enqueued only when the shortcode rendered (1.5.0: also on the
+ * page of HMS_Front_Assets and where a button has data-hs-embed), guarded
+ * by window.HMS_YT; the URL must be https on a host of hms_embed_hosts, and it skips a button that a page script of its own has
  * already replaced, so both can run on the same page. Class names come
  * from the filter hms_video_classes; texts are store settings (Bible
  * §14.17). Nothing found → ''.
@@ -440,7 +441,7 @@ final class HMS_Video {
 			}
 			$html = self::html( $a, $pid, $vid );
 			if ( '' !== $html ) {
-				self::enqueue();
+				self::enqueue_script();
 			}
 			return $html;
 		} catch ( \Throwable $e ) {
@@ -513,14 +514,46 @@ final class HMS_Video {
 		return is_string( $text ) ? $text : '';
 	}
 
-	/** The click-to-load script, once, in the footer. */
-	private static function enqueue(): void {
+	/**
+	 * The click-to-load script, once, in the footer: for [hs_video], the
+	 * page code of HMS_Front_Assets and any data-hs-embed button (1.5.0).
+	 */
+	public static function enqueue_script(): void {
 		if ( ! apply_filters( 'hms_video_script', true ) || wp_script_is( 'hms-video', 'enqueued' ) ) {
 			return;
 		}
 		$c     = self::classes();
 		$first = strtok( $c['button'], ' ' );
 		wp_enqueue_script( 'hms-video', HMS_URL . 'assets/video.js', array(), HMS_VERSION, true );
-		wp_add_inline_script( 'hms-video', 'window.HMS_YT_CFG=' . wp_json_encode( array( 'button' => (string) $first ) ) . ';', 'before' );
+		wp_add_inline_script(
+			'hms-video',
+			'window.HMS_YT_CFG=' . wp_json_encode(
+				array(
+					'button' => (string) $first,
+					'hosts'  => self::embed_hosts(),
+				)
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
+	 * Hosts the player may load (https only), filter hms_embed_hosts (1.5.0).
+	 * Page markup is written by editors and tools, so a URL outside this
+	 * list never reaches an iframe.
+	 *
+	 * @return string[]
+	 */
+	public static function embed_hosts(): array {
+		$def = array( 'www.youtube-nocookie.com', 'www.youtube.com', 'player.vimeo.com', 'open.spotify.com' );
+		$raw = apply_filters( 'hms_embed_hosts', $def );
+		$out = array();
+		foreach ( is_array( $raw ) ? $raw : $def as $h ) {
+			$h = is_string( $h ) ? strtolower( trim( $h ) ) : '';
+			if ( '' !== $h && preg_match( '/^[a-z0-9.-]+$/', $h ) ) {
+				$out[] = $h;
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 }
