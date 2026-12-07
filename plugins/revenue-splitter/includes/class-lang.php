@@ -929,6 +929,5 @@ class RS_Lang {
 		'παραγγελία #%d' => 'order #%d',
 		'Πωλήσεις που δεν πιστώνονται σε κανέναν δικαιούχο (π.χ. αγορά αντιτύπων από τον συγγραφέα). Δεν μπαίνουν στα σύνολα και στα μερίδια παραπάνω· μαζί με αυτά συμφωνούν με τις πωλήσεις του WooCommerce.' => 'Sales credited to no beneficiary (e.g. an author buying copies). They are not in the totals and shares above; together with them they match WooCommerce\'s sales.',
 		'Παραγγελία' => 'Order',
-		'Προϊόν' => 'Product',
 	);
 }
