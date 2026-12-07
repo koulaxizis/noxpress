@@ -3120,7 +3120,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 393,
+      "github": 404,
       "manager": 13
     },
     "net.glarolykoi.android": {
@@ -3370,12 +3370,12 @@
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 157,
+      "github": 158,
       "manager": 4
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 96,
+      "github": 97,
       "manager": 3
     }
   }
