@@ -19,7 +19,8 @@
  *  - 1.16.0: the folder uploads/noxpress-rs-photos (photos sent with bio
  *    requests; only files this plugin wrote: index.php, .htaccess and
  *    32-hex-character image names).
- *  - Order meta: _rs_free_reason, _rs_channel (classic + HPOS).
+ *  - Order meta: _rs_free_reason, _rs_channel, 1.23.0 _rs_exclude,
+ *    _rs_exclude_reason, _rs_exclude_note, _rs_exclude_ben (classic + HPOS).
  *  - Order item meta: _rs_reg_unit.
  *  - Post meta προϊόντων: _rs_split, _rs_beneficiaries, _rs_vat_rate.
  *
@@ -83,6 +84,7 @@ $rs_uninstall_options = array(
 	'rs_production_texts',
 	'rs_production_flows',   // 1.21.0: v2 steps per board (from orOS).
 	'rs_copies',             // 1.19.0: copies register («RS Αντίτυπα»).
+	'rs_exclude_log',        // 1.23.0: «Εκτός ποσοστών» log.
 );
 
 // 1.15.0: one option per month of statements (rs_stmt_m_YYYY-MM), listed in rs_stmt_months.
@@ -242,9 +244,13 @@ delete_post_meta_by_key( '_rs_vat_rate' );
 // Κλασικό postmeta (legacy datastore ή reverted HPOS).
 $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->prepare(
-		"DELETE FROM {$wpdb->postmeta} WHERE meta_key IN (%s, %s)",
+		"DELETE FROM {$wpdb->postmeta} WHERE meta_key IN (%s, %s, %s, %s, %s, %s)",
 		'_rs_free_reason',
-		'_rs_channel'
+		'_rs_channel',
+		'_rs_exclude',
+		'_rs_exclude_reason',
+		'_rs_exclude_note',
+		'_rs_exclude_ben'
 	)
 );
 
@@ -259,9 +265,13 @@ $rs_table_exists = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQu
 if ( $rs_table_exists === $rs_hpos_meta_table ) {
 	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			"DELETE FROM {$rs_hpos_meta_table} WHERE meta_key IN (%s, %s)",
+			"DELETE FROM {$rs_hpos_meta_table} WHERE meta_key IN (%s, %s, %s, %s, %s, %s)",
 			'_rs_free_reason',
-			'_rs_channel'
+			'_rs_channel',
+			'_rs_exclude',
+			'_rs_exclude_reason',
+			'_rs_exclude_note',
+			'_rs_exclude_ben'
 		)
 	);
 }
@@ -279,8 +289,10 @@ $rs_itemmeta_table = $wpdb->prefix . 'woocommerce_order_itemmeta';
 if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $rs_itemmeta_table ) ) === $rs_itemmeta_table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			"DELETE FROM {$rs_itemmeta_table} WHERE meta_key = %s",
-			'_rs_reg_unit'
+			"DELETE FROM {$rs_itemmeta_table} WHERE meta_key IN (%s, %s, %s)",
+			'_rs_reg_unit',
+			'_rs_exclude',
+			'_rs_copy_mv'
 		)
 	);
 }

@@ -22,6 +22,10 @@ final class TRA_Lang {
 	private static $lang = null;
 
 	private static $dict = array(
+		// 1.12.0 order-create / order-set-meta.
+		'Trade Accounts: παραγγελία καταχωρήθηκε εκ των υστέρων (%1$s, κανάλι %2$s%3$s).' => 'Trade Accounts: order entered after the fact (%1$s, channel %2$s%3$s).',
+		'παραστατικό' => 'invoice',
+		'Trade Accounts: διόρθωση στοιχείων παραγγελίας. ' => 'Trade Accounts: order details corrected. ',
 		// Privacy exporter / eraser.
 		'Trade Accounts: λογαριασμός χονδρικής' => 'Trade Accounts: trade account',
 		'Λογαριασμός χονδρικής' => 'Trade account',

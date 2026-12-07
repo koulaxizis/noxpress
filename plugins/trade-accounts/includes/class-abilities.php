@@ -25,6 +25,11 @@
  *                                a message to a third party)
  *  trade-accounts/guide-set      the guide page for trade accounts (My
  *                                Account menu and dashboard, feed e-mail)
+ *  trade-accounts/order-create, order-set-meta (1.12.0)
+ *                                wholesale orders entered after the fact,
+ *                                with the right date and channel, and
+ *                                corrections of date / channel / invoice
+ *                                (definitions in TRA_Orders::ability_defs())
  *  trade-accounts/consignments-list, consignment-summary (1.8.0),
  *                consignment-overview (1.9.0, read only),
  *                consignment-create, consignment-settle, consignment-paid,
@@ -213,6 +218,9 @@ final class TRA_Abilities {
 		);
 		if ( class_exists( 'TRA_Consign' ) ) {
 			$defs = array_merge( $defs, TRA_Consign::ability_defs() );
+		}
+		if ( class_exists( 'TRA_Orders' ) ) {
+			$defs = array_merge( $defs, TRA_Orders::ability_defs() );
 		}
 		foreach ( $defs as $name => $d ) {
 			wp_register_ability(
