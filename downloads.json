@@ -3120,7 +3120,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 404,
+      "github": 415,
       "manager": 13
     },
     "net.glarolykoi.android": {
@@ -3342,7 +3342,7 @@
     "online.useoros.weather": {
       "estimate": 6,
       "github": 6,
-      "manager": 2
+      "manager": 3
     },
     "online.useoros.wiki": {
       "estimate": 6,
@@ -3370,12 +3370,12 @@
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 158,
+      "github": 159,
       "manager": 4
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 97,
+      "github": 98,
       "manager": 3
     }
   }

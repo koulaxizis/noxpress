@@ -1,0 +1,66 @@
+# Εβδομαδιαίος έλεγχος του live noxpress.tech (Bible §13, «Site live»):
+# HTTPS 200 για /, /el/ και /support/, λήξη του πιστοποιητικού TLS σε
+# περισσότερες από 21 μέρες, links των σελίδων και κατάσταση του τελευταίου
+# build του GitHub Pages (.github/scripts/check-site-live.py).
+#
+# Πότε τρέχει: κάθε Δευτέρα 05:41 UTC (07:41/08:41 Αθήνα), χειροκίνητα, και
+# σε PR που αλλάζει το ίδιο το workflow ή το script του.
+#
+# Σε αποτυχία ανοίγει ένα issue με label «site-check» ή σχολιάζει το ανοιχτό.
+# Σε επιτυχία δεν γράφει τίποτα. Σε PR δεν αγγίζει issues.
+name: Site live
+
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/site-live.yml'
+      - '.github/scripts/check-site-live.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-live-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pages: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Check the live site
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          python3 .github/scripts/check-site-live.py --report site-live.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat site-live.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or comment on the site-check issue
+        if: steps.check.outputs.status != '0' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '\n[Run](%s)\n' "$RUN_URL" >> site-live.md
+          gh api "repos/$GITHUB_REPOSITORY/labels" -f name=site-check -f color=d93f0b \
+            -f description='Weekly live check of noxpress.tech failed' >/dev/null 2>&1 || true
+          num=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=site-check&state=open&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$num/comments" -F body=@site-live.md >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title='Site live check failed' \
+              -F body=@site-live.md -f 'labels[]=site-check' >/dev/null
+          fi
+      - name: Fail the run
+        if: steps.check.outputs.status != '0'
+        run: exit 1
