@@ -308,9 +308,14 @@ final class RS_Copies {
 	 * Records a movement. $dry = true only checks it and shows what would
 	 * happen (stock change, Ledger deduction, warnings).
 	 *
+	 * 1.23.0: $link {order, item} records a movement made by RS_Exclude for
+	 * an author buyout order line: the order already moved the stock, so
+	 * the movement changes none («stock handled by the order», key sbo),
+	 * and the double-count warning is not needed (it is the same order).
+	 *
 	 * @return array|WP_Error {dry_run, movement, stock: {managed, before, after}, ledger: {amount, note}|null, warnings: string[], orders: int[]}
 	 */
-	public static function add( array $in, bool $dry = false ) {
+	public static function add( array $in, bool $dry = false, array $link = array() ) {
 		$m = self::validate( $in );
 		if ( is_wp_error( $m ) ) {
 			return $m;
@@ -325,14 +330,15 @@ final class RS_Copies {
 		}
 		++$id;
 
+		$linked  = ! empty( $link['order'] ) && ! empty( $link['item'] );
 		$product = wc_get_product( (int) $m['pid'] );
 		$managed = $product instanceof WC_Product && $product->managing_stock();
 		$before  = $managed ? (int) $product->get_stock_quantity() : null;
-		$delta   = $managed ? self::sign( $m['type'] ) * (int) $m['qty'] : 0;
+		$delta   = ( $managed && ! $linked ) ? self::sign( $m['type'] ) * (int) $m['qty'] : 0;
 
 		$warn   = array();
 		$orders = array();
-		if ( self::needs_ben( $m['type'] ) ) {
+		if ( self::needs_ben( $m['type'] ) && ! $linked ) {
 			$orders = self::recent_orders( $m['ben'], (int) $m['pid'], $m['date'] );
 			if ( $orders ) {
 				/* translators: 1: order numbers, 2: days */
@@ -357,6 +363,7 @@ final class RS_Copies {
 				'managed' => $managed,
 				'before'  => $before,
 				'after'   => $managed ? $before + $delta : null,
+				'by_order' => $linked,
 			),
 			'ledger'   => $ledger,
 			'warnings' => $warn,
@@ -394,6 +401,9 @@ final class RS_Copies {
 		$row  = array( 'id' => $id ) + $m + array(
 			'stock'  => $delta,
 			'ledger' => $ledger_id,
+			'order'  => $linked ? (int) $link['order'] : 0,
+			'item'   => $linked ? (int) $link['item'] : 0,
+			'sbo'    => $linked,
 			'by'     => get_current_user_id(),
 			'at'     => gmdate( 'c' ),
 			'undone' => false,
@@ -409,9 +419,13 @@ final class RS_Copies {
 	 * «Αναίρεση»: the stock goes back by the change the movement made, its
 	 * Ledger deduction is deleted, and the movement stays, marked undone.
 	 *
+	 * 1.23.0: a movement linked to an order (author buyout) follows the
+	 * order: only RS_Exclude undoes it ($by_order = true), when the order
+	 * is cancelled or refunded or its flag is removed.
+	 *
 	 * @return array|WP_Error The movement.
 	 */
-	public static function undo( int $id ) {
+	public static function undo( int $id, bool $by_order = false ) {
 		$all = self::all();
 		foreach ( $all as $i => $m ) {
 			if ( (int) $m['id'] !== $id ) {
@@ -419,6 +433,10 @@ final class RS_Copies {
 			}
 			if ( ! empty( $m['undone'] ) ) {
 				return new WP_Error( 'rs_cp_undone', __( 'Η κίνηση έχει ήδη αναιρεθεί.', 'revenue-splitter' ) );
+			}
+			if ( ! $by_order && (int) ( $m['order'] ?? 0 ) > 0 ) {
+				/* translators: %d: order id */
+				return new WP_Error( 'rs_cp_linked', sprintf( __( 'Η κίνηση ανήκει στην παραγγελία #%d: άλλαξε το «Εκτός ποσοστών» ή την κατάσταση της παραγγελίας.', 'revenue-splitter' ), (int) $m['order'] ) );
 			}
 			$delta = (int) ( $m['stock'] ?? 0 );
 			if ( 0 !== $delta ) {
@@ -634,7 +652,7 @@ final class RS_Copies {
 						<tr>
 							<td><?php echo esc_html( RS_Contracts::dmy( (string) $m['date'] ) ); ?></td>
 							<td><?php echo esc_html( wp_strip_all_tags( (string) get_the_title( (int) $m['pid'] ) ) ); ?></td>
-							<td><?php echo esc_html( $types[ (string) $m['type'] ] ); ?></td>
+							<td><?php echo esc_html( $types[ (string) $m['type'] ] . ( (int) ( $m['order'] ?? 0 ) > 0 ? ' · ' . (string) $m['note'] : '' ) ); ?></td>
 							<td class="num"><?php echo esc_html( ( self::sign( (string) $m['type'] ) > 0 ? '+' : '−' ) . number_format_i18n( (int) $m['qty'] ) ); ?></td>
 							<td><?php echo '' !== $shown ? esc_html( $shown ) : '<span class="rs-pt-muted">—</span>'; ?></td>
 						</tr>
@@ -888,10 +906,13 @@ final class RS_Copies {
 							}
 							?>
 						</td>
-						<td><?php echo esc_html( 0 !== (int) $m['stock'] ? sprintf( '%+d', (int) $m['stock'] ) : __( 'χωρίς αλλαγή', 'revenue-splitter' ) ); ?></td>
+						<td><?php echo esc_html( ! empty( $m['sbo'] ) ? __( 'από την παραγγελία', 'revenue-splitter' ) : ( 0 !== (int) $m['stock'] ? sprintf( '%+d', (int) $m['stock'] ) : __( 'χωρίς αλλαγή', 'revenue-splitter' ) ) ); ?></td>
 						<td><?php echo esc_html( (string) $m['note'] ); ?></td>
 						<td>
-							<?php if ( empty( $m['undone'] ) ) : ?>
+							<?php if ( empty( $m['undone'] ) && (int) ( $m['order'] ?? 0 ) > 0 ) : ?>
+								<?php $o_url = function_exists( 'wc_get_order' ) && wc_get_order( (int) $m['order'] ) ? wc_get_order( (int) $m['order'] )->get_edit_order_url() : ''; ?>
+								<a href="<?php echo esc_url( $o_url ); ?>"><?php echo esc_html( sprintf( /* translators: %d: order id */ __( 'παραγγελία #%d', 'revenue-splitter' ), (int) $m['order'] ) ); ?></a>
+							<?php elseif ( empty( $m['undone'] ) ) : ?>
 								<form method="post" onsubmit="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Αναίρεση της κίνησης; Το απόθεμα και η κράτηση επανέρχονται.', 'revenue-splitter' ) ) ); ?>);">
 									<?php wp_nonce_field( self::NONCE, 'rs_cp_nonce' ); ?>
 									<input type="hidden" name="rs_cp_act" value="undo" />
@@ -934,6 +955,9 @@ final class RS_Copies {
 			'stock_change'   => (int) ( $m['stock'] ?? 0 ),
 			'ledger_entry'   => (int) ( $m['ledger'] ?? 0 ),
 			'request'        => (string) ( $m['req'] ?? '' ),
+			'order_id'       => (int) ( $m['order'] ?? 0 ),
+			'order_line'     => (int) ( $m['item'] ?? 0 ),
+			'stock_by_order' => ! empty( $m['sbo'] ),
 			'undone'         => ! empty( $m['undone'] ),
 		);
 	}

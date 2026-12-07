@@ -30,6 +30,9 @@
  *  revenue-splitter/copies-add       a copies movement, with a dry run
  *                                    (1.19.0)
  *  revenue-splitter/copies-undo      undo a movement (destructive, 1.19.0)
+ *  revenue-splitter/order-exclude    an order, or some of its lines,
+ *                                    «Εκτός ποσοστών» (or back), with a
+ *                                    dry run (1.23.0, RS_Exclude)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.
@@ -363,6 +366,46 @@ final class RS_Abilities {
 				),
 				'ann'         => array( false, true, true ),
 				'run'         => array( 'RS_Copies', 'ability_undo' ),
+			),
+			'order-exclude'     => array(
+				'label'       => 'Revenue Splitter: order out of the split',
+				'description' => 'Marks a WooCommerce order, or some of its product lines, «Εκτός ποσοστών»: those lines are credited to no beneficiary (reports, balances, statements, portal) and are listed in the report\'s «excluded» block instead; WooCommerce moves the stock as for any order. all = true for the whole order, else line_ids (order item ids). reason: author_buyout, internal, gift_shipped or other; note optional. For author_buyout with ben (the author, as in the splits) every flagged line becomes, while the order is processing or completed, one «Αγορά από τον συγγραφέα» movement of the copies register linked to the order, payment separate and no second stock change; cancelling, refunding or un-flagging undoes it once. exclude = false removes the flag (of line_ids, or of the whole order). Idempotent. Writes an order note and the RS log. dry_run = true only shows the lines before/after and the movements it would add or undo.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'order_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'exclude'  => array(
+							'type'    => 'boolean',
+							'default' => true,
+						),
+						'all'      => array( 'type' => 'boolean' ),
+						'line_ids' => array(
+							'type'     => 'array',
+							'items'    => array(
+								'type'    => 'integer',
+								'minimum' => 1,
+							),
+							'maxItems' => 200,
+						),
+						'reason'   => array(
+							'type' => 'string',
+							'enum' => array( 'author_buyout', 'internal', 'gift_shipped', 'other' ),
+						),
+						'note'     => array(
+							'type'      => 'string',
+							'maxLength' => RS_Exclude::NOTE_MAX,
+						),
+						'ben'      => $name,
+						'dry_run'  => array( 'type' => 'boolean' ),
+					),
+					'required'             => array( 'order_id' ),
+					'additionalProperties' => false,
+				),
+				'ann'         => array( false, false, true ),
+				'run'         => array( 'RS_Exclude', 'ability' ),
 			),
 			'statement-preview' => array(
 				'label'       => 'Revenue Splitter: one statement',

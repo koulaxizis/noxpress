@@ -5,7 +5,7 @@ Tags: wholesale, trade, bookstores, api, woocommerce
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.11.3
+Stable tag: 1.12.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -50,6 +50,11 @@ Every module is off after activation. A module that is off loads no code.
 * REST (read, WooCommerce REST keys): `GET /wc/v3/tra/consignments` (filters state, account, product) and `/wc/v3/tra/consignments/<id>`, for orOS.
 * Abilities: `consignments-list`, `consignment-summary`, `consignment-overview`, `consignment-create`, `consignment-settle`, `consignment-paid`, `consignment-payment`, `consignment-extend`, `consignment-meta-fix`.
 * Settlement and payment orders carry Revenue Splitter's channel «Παρακαταθήκες» and the bookstore's name, so the author portal shows the money as a receipt from that bookstore (labels only, no amount changes).
+
+**Orders entered after the fact (1.12.0)**
+
+* Ability `trade-accounts/order-create`: a sale invoiced outside the shop (a wholesale invoice, a consignment, a retail sale) becomes a WooCommerce order with the invoice's date and the right channel, for a trade account or any billing data, with a unit price or a discount per line, payment method and invoice number. Revenue Splitter sees the channel («Χονδρική», «Παρακαταθήκες» or its default) and the date; WooCommerce reduces the stock; no e-mail is sent unless asked. Optional Revenue Splitter «Εκτός ποσοστών». Dry run first.
+* Ability `trade-accounts/order-set-meta`: corrects an existing order's date, channel, invoice number and trade discount, never its stock or amounts; the old values go into an order note.
 
 **Safe by design**
 
@@ -97,6 +102,10 @@ The settings, the call log, the plugin's user and product meta, its Application 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.12.0 =
+* New: ability `trade-accounts/order-create` enters a sale invoiced outside the shop (e.g. a wholesale invoice) as a WooCommerce order with the right date and channel: a trade account or billing data, lines with a unit price or a discount, payment method, invoice number, date (sets the created, paid and completed dates), status, and the channel wholesale (Revenue Splitter channel «Χονδρική», trade mark `_tra_trade`), consignment or retail. Optional Revenue Splitter «Εκτός ποσοστών» (Revenue Splitter 1.23.0+). WooCommerce reduces the stock; no e-mail is sent unless asked. Dry run.
+* New: ability `trade-accounts/order-set-meta` corrects an existing order's date, channel, invoice number and trade discount, never its stock, lines or amounts; the old values go into an order note. Dry run.
 
 = 1.11.3 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

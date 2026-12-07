@@ -73,6 +73,12 @@
  *
  * Αποτελέσματα cached σε transient (5 λεπτά) με hash στα args.
  *
+ * 1.23.0: lines flagged «Εκτός ποσοστών» (RS_Exclude: whole order or
+ * some lines) are left out of the products, the channels and every
+ * beneficiary's share, and listed in 'excluded' (order, line, product,
+ * qty, gross after refunds, reason) with 'excluded_totals', so that
+ * totals + excluded_totals still reconcile with WooCommerce's sales.
+ *
  * v1.3.7 FIX: Native «Τιμή προσφοράς» (Woo Sale Price, χωρίς κουπόνι)
  * μετρούσε ως «Πλήρης» — το Woo αποθηκεύει το sale price ΩΣ subtotal.
  * Νέο native_sale_discount(): paid-unit vs regular-unit incl tax →
@@ -282,6 +288,11 @@ class RS_Reports {
 			'channels'      => array(), // v1.3.8 (#7 στάδιο 3).
 			'warnings'      => array(),
 			'order_count'   => 0,
+			'excluded'      => array(), // 1.23.0.
+			'excluded_totals' => array(
+				'qty'   => 0,
+				'gross' => 0.0,
+			),
 		);
 	}
 
@@ -343,6 +354,10 @@ class RS_Reports {
 		$warnings       = array();
 		$matched_orders = array(); // Παραγγελίες που συνεισέφεραν τουλάχιστον μία πληρωμένη γραμμή.
 		$per_channel    = array(); // v1.3.8 (#7 στάδιο 3): κανάλι => {qty, free, gross, vat, net}.
+		$excluded       = array(); // 1.23.0: lines «Εκτός ποσοστών».
+		$ex_qty         = 0;
+		$ex_gross       = 0.0;
+		$has_exclude    = class_exists( 'RS_Exclude' );
 
 		foreach ( $orders as $order ) {
 			/** @var WC_Order $order */
@@ -409,6 +424,28 @@ class RS_Reports {
 				$item_id   = $item->get_id();
 				$refunded  = isset( $refunded_by_item[ $item_id ] ) ? $refunded_by_item[ $item_id ] : 0.0;
 				$net_gross = $gross - $refunded;
+
+				// 1.23.0: «Εκτός ποσοστών» — never split, listed apart.
+				if ( $has_exclude && RS_Exclude::is_excluded( $order, $item ) ) {
+					$kept = max( 0, $qty - abs( (int) $order->get_qty_refunded_for_item( $item_id ) ) );
+					if ( $kept > 0 || $net_gross > 0.005 ) {
+						$reason     = RS_Exclude::reason( $order );
+						$excluded[] = array(
+							'order_id'   => $order->get_id(),
+							'order'      => (string) $order->get_order_number(),
+							'line_id'    => (int) $item_id,
+							'product_id' => (int) $pid,
+							'title'      => wp_strip_all_tags( (string) get_the_title( $pid ) ),
+							'qty'        => $kept,
+							'gross'      => round( max( 0.0, $net_gross ), 2 ),
+							'reason'     => $reason,
+							'reason_label' => RS_Exclude::reason_label( $reason ),
+						);
+						$ex_qty   += $kept;
+						$ex_gross += max( 0.0, $net_gross );
+					}
+					continue;
+				}
 
 				$rate = RS_VAT::get_rate( $pid );
 
@@ -669,6 +706,11 @@ class RS_Reports {
 			'channels'      => $channels_out, // v1.3.8 (#7 στάδιο 3).
 			'warnings'      => $warnings,
 			'order_count'   => count( $matched_orders ),
+			'excluded'      => $excluded, // 1.23.0.
+			'excluded_totals' => array(
+				'qty'   => $ex_qty,
+				'gross' => round( $ex_gross, 2 ),
+			),
 		);
 	}
 

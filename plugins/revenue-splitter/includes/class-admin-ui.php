@@ -833,6 +833,43 @@ final class RS_Admin_UI {
 				</tbody>
 			</table>
 
+			<?php // ---------- 1.23.0: «Εκτός ποσοστών» ---------- ?>
+			<?php if ( ! empty( $report['excluded'] ) ) : ?>
+			<h2 class="rs-h2"><?php esc_html_e( 'Εκτός ποσοστών', 'revenue-splitter' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Πωλήσεις που δεν πιστώνονται σε κανέναν δικαιούχο (π.χ. αγορά αντιτύπων από τον συγγραφέα). Δεν μπαίνουν στα σύνολα και στα μερίδια παραπάνω· μαζί με αυτά συμφωνούν με τις πωλήσεις του WooCommerce.', 'revenue-splitter' ); ?></p>
+			<table class="widefat striped rs-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Παραγγελία', 'revenue-splitter' ); ?></th>
+						<th><?php esc_html_e( 'Προϊόν', 'revenue-splitter' ); ?></th>
+						<th class="num"><?php esc_html_e( 'Τεμ.', 'revenue-splitter' ); ?></th>
+						<th class="num"><?php esc_html_e( 'Μικτό', 'revenue-splitter' ); ?></th>
+						<th><?php esc_html_e( 'Αιτία', 'revenue-splitter' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+				<?php foreach ( $report['excluded'] as $ex ) : ?>
+					<?php $ex_order = wc_get_order( (int) $ex['order_id'] ); ?>
+					<tr>
+						<td><?php if ( $ex_order ) : ?><a href="<?php echo esc_url( $ex_order->get_edit_order_url() ); ?>">#<?php echo esc_html( (string) $ex['order'] ); ?></a><?php else : ?>#<?php echo esc_html( (string) $ex['order'] ); ?><?php endif; ?></td>
+						<td><?php echo esc_html( (string) $ex['title'] ); ?></td>
+						<td class="num"><?php echo esc_html( number_format_i18n( (int) $ex['qty'] ) ); ?></td>
+						<td class="num"><?php echo esc_html( $cur( (float) $ex['gross'] ) ); ?></td>
+						<td><?php echo esc_html( (string) $ex['reason_label'] ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+				<tfoot>
+					<tr>
+						<td colspan="2"><?php esc_html_e( 'ΣΥΝΟΛΑ', 'revenue-splitter' ); ?></td>
+						<td class="num"><?php echo esc_html( number_format_i18n( (int) $report['excluded_totals']['qty'] ) ); ?></td>
+						<td class="num"><?php echo esc_html( $cur( (float) $report['excluded_totals']['gross'] ) ); ?></td>
+						<td></td>
+					</tr>
+				</tfoot>
+			</table>
+			<?php endif; ?>
+
 
 			<h2 class="rs-h2"><?php esc_html_e( 'Λογιστική δικαιούχων', 'revenue-splitter' ); ?></h2>
 			<table class="widefat striped rs-table">
