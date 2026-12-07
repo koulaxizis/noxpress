@@ -9,6 +9,9 @@
  *  - the [hs_video] shortcode (attributes) and its visitor texts
  *  - the [hs_stats] shortcode (attributes), the stored counts with a
  *    "count now" button, and its visitor texts and rounding
+ *  - the page code (1.5.0): CSS / JS of the front page out of its
+ *    content (HMS_Front_Assets), mode, import from the page; the code
+ *    is saved only by a user with unfiltered_html
  *  - a shortcode test: which products a [products …] shortcode returns
  *    and how each of its classes is read, or which product and video an
  *    [hs_video …] shortcode picks (without its cache)
@@ -139,6 +142,8 @@ final class HMS_Admin_UI {
 
 			<?php self::render_stats( $s['stats'] ); ?>
 
+			<?php self::render_front(); ?>
+
 			<?php self::render_test(); ?>
 
 			<h2 class="hms-h2"><?php esc_html_e( 'Για προγραμματιστές', 'home-sections' ); ?></h2>
@@ -156,12 +161,112 @@ final class HMS_Admin_UI {
 						<tr><td><code>hms_stats_script</code></td><td><?php esc_html_e( 'Φίλτρο: false για να μη φορτώνεται το script του [hs_stats] (χωρίς ζωντανή ενημέρωση και μέτρημα).', 'home-sections' ); ?></td></tr>
 						<tr><td><code>GET /wp-json/home-sections/v1/stats</code></td><td><?php esc_html_e( 'Οι αριθμοί που δείχνει το [hs_stats], μόνο για ανάγνωση, χωρίς cache. Από εδώ τους παίρνει το script.', 'home-sections' ); ?></td></tr>
 						<tr><td><code>hms_stats_rebuild</code>, <code>hms_stats_refresh</code></td><td><?php esc_html_e( 'Η μέτρηση στο παρασκήνιο: ένα λεπτό μετά από κάθε αλλαγή, και κάθε 12 ώρες.', 'home-sections' ); ?></td></tr>
-						<tr><td><code>HMS_DISABLE</code></td><td><?php esc_html_e( 'Σταθερά στο wp-config.php που σταματά κάθε marker, κάθε [hs_video] και κάθε [hs_stats].', 'home-sections' ); ?></td></tr>
+						<tr><td><code>data-hs-embed</code></td><td><?php esc_html_e( 'Κουμπί που φορτώνει player (YouTube, Vimeo, Spotify) μόνο με κλικ, χωρίς onclick: <button type="button" data-hs-embed="https://…" data-kind="spotify|video|audio" data-title="…">, και data-target="parent" για να γίνει player όλο το πλαίσιο του κουμπιού.', 'home-sections' ); ?></td></tr>
+						<tr><td><code>hms_embed_hosts</code></td><td><?php esc_html_e( 'Φίλτρο στα hosts που φορτώνει ο player (μόνο https). Προεπιλογή: www.youtube-nocookie.com, www.youtube.com, player.vimeo.com, open.spotify.com.', 'home-sections' ); ?></td></tr>
+						<tr><td><code>home-sections/front-assets</code>, <code>home-sections/front-assets-mode</code></td><td><?php esc_html_e( 'Abilities (WordPress 6.9+): η κατάσταση του κώδικα σελίδας και η αλλαγή λειτουργίας. Κανένα δεν γράφει κώδικα.', 'home-sections' ); ?></td></tr>
+						<tr><td><code>HMS_DISABLE</code></td><td><?php esc_html_e( 'Σταθερά στο wp-config.php που σταματά κάθε marker, κάθε [hs_video], κάθε [hs_stats] και τον κώδικα σελίδας.', 'home-sections' ); ?></td></tr>
 					</tbody>
 				</table>
 			</div>
 
 			<?php self::footer(); ?>
+		</div>
+		<?php
+	}
+
+	/* =====================================================================
+	 * Page code (1.5.0)
+	 * =================================================================== */
+
+	private static function render_front(): void {
+		$f      = HMS_Front_Assets::get();
+		$st     = HMS_Front_Assets::status();
+		$raw_ok = current_user_can( 'unfiltered_html' );
+		$modes  = array(
+			'off'  => __( 'Ανενεργός', 'home-sections' ),
+			'test' => __( 'Δοκιμή: μόνο οι διαχειριστές του καταστήματος', 'home-sections' ),
+			'live' => __( 'Ενεργός για όλους', 'home-sections' ),
+		);
+		?>
+		<h2 class="hms-h2"><?php esc_html_e( 'Κώδικας σελίδας', 'home-sections' ); ?></h2>
+		<div class="hms-zone">
+			<p class="description"><?php esc_html_e( 'Το CSS και το JavaScript μιας σελίδας (από προεπιλογή της αρχικής) έξω από το περιεχόμενό της. Τυπώνονται μόνο σε αυτή τη σελίδα. Έτσι η σελίδα αποθηκεύεται από κάθε επεξεργαστή, το REST API ή ένα εργαλείο όπως το Site Bridge χωρίς να χαθούν τα <style> και <script>, που αλλιώς σβήνονται σε κάθε αποθήκευση χωρίς unfiltered HTML.', 'home-sections' ); ?></p>
+			<table class="widefat hms-table">
+				<tbody>
+					<tr><td><?php esc_html_e( 'Σελίδα', 'home-sections' ); ?></td><td>
+						<?php
+						if ( $st['page_id'] ) {
+							echo '<a href="' . esc_url( $st['page_url'] ) . '" target="_blank" rel="noopener">' . esc_html( get_the_title( $st['page_id'] ) ) . '</a> (#' . (int) $st['page_id'] . ')';
+						} else {
+							esc_html_e( 'Καμία: η αρχική δείχνει άρθρα. Διάλεξε σελίδα παρακάτω.', 'home-sections' );
+						}
+						?>
+					</td></tr>
+					<tr><td><?php esc_html_e( 'Λειτουργία', 'home-sections' ); ?></td><td><?php echo esc_html( $modes[ $st['mode'] ] ); ?></td></tr>
+					<tr><td><?php esc_html_e( 'Αποθηκευμένος κώδικας', 'home-sections' ); ?></td><td>
+						<?php
+						/* translators: 1: CSS bytes, 2: JS bytes */
+						echo esc_html( sprintf( __( 'CSS %1$s bytes, JS %2$s bytes', 'home-sections' ), number_format_i18n( $st['css_bytes'] ), number_format_i18n( $st['js_bytes'] ) ) );
+						?>
+					</td></tr>
+					<tr><td><?php esc_html_e( 'Inline κώδικας στη σελίδα', 'home-sections' ); ?></td><td>
+						<?php
+						/* translators: 1: inline blocks, 2: of them imported, 3: inline handlers */
+						echo esc_html( sprintf( __( '%1$s μπλοκ <style>/<script> (τα %2$s μεταφέρθηκαν και δεν τυπώνονται όσο ο κώδικας είναι ενεργός), %3$s inline handlers (onclick κ.λπ.)', 'home-sections' ), number_format_i18n( $st['inline_blocks'] ), number_format_i18n( $st['imported_left'] ), number_format_i18n( $st['inline_handlers'] ) ) );
+						?>
+					</td></tr>
+				</tbody>
+			</table>
+			<?php if ( Home_Sections::killed() ) : ?>
+				<p class="hms-warn"><?php esc_html_e( 'Το HMS_DISABLE είναι ενεργό: ο κώδικας σελίδας δεν τυπώνεται.', 'home-sections' ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( $raw_ok && $st['page_id'] ) : ?>
+				<form method="post" class="hms-mt-8">
+					<?php self::nonce_field(); ?>
+					<input type="hidden" name="hms_action" value="front_import" />
+					<p><button type="submit" class="button"><?php esc_html_e( 'Μεταφορά από τη σελίδα', 'home-sections' ); ?></button></p>
+					<p class="description"><?php esc_html_e( 'Αντιγράφει τα inline <style> και <script> της σελίδας εδώ (αντικαθιστά τον αποθηκευμένο κώδικα) και ανοίγει τη λειτουργία δοκιμής. Η σελίδα δεν αλλάζει. Όσο τα ίδια μπλοκ μένουν στη σελίδα, δεν τυπώνονται, ώστε τίποτα να μην τρέχει δύο φορές. Δεν μεταφέρονται: scripts με src, JSON-LD και modules, CSS με media, και script που φτιάχνει iframe ή script από data- attribute (με επεξεργάσιμη σελίδα θα φόρτωνε ό,τι γράψει ένας επεξεργαστής· χρησιμοποίησε data-hs-embed).', 'home-sections' ); ?></p>
+				</form>
+			<?php endif; ?>
+
+			<form method="post" class="hms-mt-8">
+				<?php self::nonce_field(); ?>
+				<input type="hidden" name="hms_action" value="front_save" />
+				<p class="hms-field"><span><?php esc_html_e( 'Λειτουργία', 'home-sections' ); ?></span>
+					<select name="hms_f_mode">
+						<?php foreach ( $modes as $k => $label ) : ?>
+							<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $f['mode'], $k ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p class="hms-field"><span><?php esc_html_e( 'Σελίδα', 'home-sections' ); ?></span>
+					<?php
+					wp_dropdown_pages(
+						array(
+							'name'              => 'hms_f_page',
+							'selected'          => (int) $f['page'],
+							'show_option_none'  => esc_html__( 'Η αρχική του site', 'home-sections' ),
+							'option_none_value' => '0',
+						)
+					);
+					?>
+				</p>
+				<p><label for="hms-f-css"><strong>CSS</strong></label></p>
+				<textarea id="hms-f-css" name="hms_f_css" rows="10" class="large-text code" <?php echo $raw_ok ? '' : 'readonly'; ?>><?php echo esc_textarea( $f['css'] ); ?></textarea>
+				<p><label for="hms-f-js"><strong>JavaScript</strong></label></p>
+				<textarea id="hms-f-js" name="hms_f_js" rows="10" class="large-text code" <?php echo $raw_ok ? '' : 'readonly'; ?>><?php echo esc_textarea( $f['js'] ); ?></textarea>
+				<p class="description">
+					<?php
+					if ( $raw_ok ) {
+						esc_html_e( 'Χωρίς ετικέτες <style> ή <script>. Ο κώδικας τυπώνεται όπως είναι: γράψε μόνο κώδικα που εμπιστεύεσαι.', 'home-sections' );
+					} else {
+						esc_html_e( 'Μόνο χρήστης με δικαίωμα unfiltered HTML αλλάζει τον κώδικα. Εδώ αλλάζουν η λειτουργία και η σελίδα.', 'home-sections' );
+					}
+					?>
+				</p>
+				<p class="hms-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση', 'home-sections' ); ?></button></p>
+			</form>
 		</div>
 		<?php
 	}
@@ -768,6 +873,12 @@ final class HMS_Admin_UI {
 			case 'stats_count':
 				self::redirect( self::do_count_stats() );
 				break;
+			case 'front_save':
+				self::redirect( self::do_save_front() );
+				break;
+			case 'front_import':
+				self::redirect( self::do_import_front() );
+				break;
 			case 'test':
 				// Read-only: answered in this request, no redirect.
 				self::$test = self::do_test( trim( substr( self::post( 'hms_sc' ), 0, 2000 ) ) );
@@ -907,6 +1018,85 @@ final class HMS_Admin_UI {
 		}
 		if ( count( $s['stats']['groups'] ) < count( $groups ) ) {
 			$msgs[] = self::msg( 'warning', __( 'Δύο ομάδες είχαν το ίδιο κλειδί ή ήταν πάνω από 12: κρατήθηκαν οι πρώτες.', 'home-sections' ) );
+		}
+		return array_merge( $msgs, self::purge_caches() );
+	}
+
+	/** Saves mode and page; the code only for a user with unfiltered_html. */
+	private static function do_save_front(): array {
+		$f    = HMS_Front_Assets::get();
+		$msgs = array();
+		$mode = sanitize_key( self::post( 'hms_f_mode' ) );
+		if ( in_array( $mode, HMS_Front_Assets::MODES, true ) ) {
+			$f['mode'] = $mode;
+		}
+		$page = absint( self::post( 'hms_f_page' ) );
+		if ( 0 === $page || 'page' === get_post_type( $page ) ) {
+			$f['page'] = $page;
+		}
+		if ( current_user_can( 'unfiltered_html' ) ) {
+			$bad = false;
+			foreach ( array( 'css', 'js' ) as $k ) {
+				$code = HMS_Front_Assets::clean_code( self::post( 'hms_f_' . $k ), $k );
+				if ( null === $code ) {
+					$bad = true;
+					continue;
+				}
+				if ( $code !== $f[ $k ] ) {
+					$f[ $k ]      = $code;
+					$f['updated'] = time();
+					$f['user']    = get_current_user_id();
+				}
+			}
+			if ( $bad ) {
+				$msgs[] = self::msg( 'warning', __( 'Ένα πεδίο κώδικα δεν κρατήθηκε: είχε </style> ή </script>, ή ήταν πάνω από 300.000 χαρακτήρες.', 'home-sections' ) );
+			}
+		}
+		if ( 'off' !== $f['mode'] && '' === $f['css'] && '' === $f['js'] ) {
+			$msgs[] = self::msg( 'warning', __( 'Δεν υπάρχει κώδικας ακόμα: η λειτουργία δεν αλλάζει τίποτα στη σελίδα.', 'home-sections' ) );
+		}
+		HMS_Front_Assets::save( $f );
+		array_unshift( $msgs, self::msg( 'success', __( 'Οι ρυθμίσεις αποθηκεύτηκαν.', 'home-sections' ) ) );
+		return array_merge( $msgs, self::purge_caches() );
+	}
+
+	/** Copies the page's inline code into the settings (unfiltered_html only). */
+	private static function do_import_front(): array {
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			return array( self::msg( 'error', __( 'Μόνο χρήστης με δικαίωμα unfiltered HTML μεταφέρει κώδικα.', 'home-sections' ) ) );
+		}
+		$r = HMS_Front_Assets::import();
+		if ( is_wp_error( $r ) ) {
+			return array( self::msg( 'error', __( 'Η σελίδα δεν έχει inline CSS ή JS που μπορεί να μεταφερθεί.', 'home-sections' ) ) );
+		}
+		$msgs = array(
+			self::msg(
+				'success',
+				/* translators: 1: CSS blocks, 2: JS blocks */
+				sprintf( __( 'Μεταφέρθηκαν %1$s μπλοκ CSS και %2$s μπλοκ JS. Η λειτουργία δοκιμής δείχνει τη σελίδα με τον νέο κώδικα μόνο στους διαχειριστές του καταστήματος· η σελίδα δεν άλλαξε.', 'home-sections' ), number_format_i18n( $r['css'] ), number_format_i18n( $r['js'] ) )
+			),
+		);
+		if ( ! empty( $r['skipped']['risky'] ) ) {
+			$msgs[] = self::msg(
+				'warning',
+				/* translators: %s: number of scripts */
+				sprintf( __( 'Δεν μεταφέρθηκαν %s scripts που φτιάχνουν iframe ή script από data- attribute. Άλλαξε τα κουμπιά τους σε data-hs-embed (δες «Για προγραμματιστές»), και μετά βγάλε τα scripts από τη σελίδα.', 'home-sections' ), number_format_i18n( $r['skipped']['risky'] ) )
+			);
+		}
+		$other = array_sum( $r['skipped'] ) - (int) ( $r['skipped']['risky'] ?? 0 );
+		if ( $other > 0 ) {
+			$msgs[] = self::msg(
+				'info',
+				/* translators: %s: number of blocks */
+				sprintf( __( 'Έμειναν στη σελίδα %s μπλοκ που δεν μεταφέρονται (scripts με src, JSON-LD, modules, CSS με media ή κενά).', 'home-sections' ), number_format_i18n( $other ) )
+			);
+		}
+		if ( $r['handlers'] > 0 ) {
+			$msgs[] = self::msg(
+				'warning',
+				/* translators: %s: number of handlers */
+				sprintf( __( 'Η σελίδα έχει %s inline handlers (onclick κ.λπ.). Μια αποθήκευση χωρίς unfiltered HTML τα σβήνει: γράψε τα κουμπιά με data-hs-embed.', 'home-sections' ), number_format_i18n( $r['handlers'] ) )
+			);
 		}
 		return array_merge( $msgs, self::purge_caches() );
 	}

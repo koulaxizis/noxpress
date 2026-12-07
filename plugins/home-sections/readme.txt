@@ -1,15 +1,15 @@
 === Home Sections ===
 Contributors: koulaxizis
 Donate link: https://noxpress.tech/support/
-Tags: woocommerce, products shortcode, homepage, book trailer, store stats
+Tags: woocommerce, products shortcode, homepage, book trailer, page css
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.12
+Stable tag: 1.5.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
-Smarter WooCommerce [products] shortcodes for your homepage and any page, plus [hs_video]: the newest book trailer or presentation from your products' video tabs, and [hs_stats]: live store counters.
+Smarter WooCommerce [products] shortcodes for your homepage and any page, plus [hs_video]: the newest book trailer or presentation from your products' video tabs, [hs_stats]: live store counters, and the page code: your homepage's CSS and JS kept outside its content.
 
 == Description ==
 
@@ -34,6 +34,15 @@ Example:
 **Alias prefix**
 
 * An optional second prefix for the built-in markers. With `glk`, `glk-exclude-123` works like `hs-exclude-123`, so pages that already use such classes need no change.
+
+**Page code: CSS and JS outside the page content**
+
+* A homepage built with Custom HTML blocks often keeps its `<style>` and `<script>` inline. Only a user with the unfiltered HTML capability can then save it: any other editor, the REST API or a remote tool (such as Site Bridge) runs WordPress's filter, which strips the tags and leaves their code as visible text.
+* Home Sections keeps that CSS and JS in its own setting and prints it on that one page only (by default the front page): CSS in the head after the theme's styles, JS in the footer. The page content becomes plain blocks that every save keeps.
+* "Move from the page" copies the page's inline blocks in one click, without changing the page, and turns on test mode: shop managers see the page with the new code, visitors see it as before. While the same blocks are still in the page they are left out of the output, so nothing runs twice. Then remove them from the page and switch to "On for everyone".
+* Only a user with unfiltered HTML changes the code (typed or moved); no REST route or ability writes it. Scripts with `src`, JSON-LD, modules and a script that builds an iframe from a `data-` attribute stay in the page.
+* Click-to-load players without `onclick`: `<button type="button" data-hs-embed="https://open.spotify.com/embed/…" data-kind="spotify" data-title="…" data-target="parent">`. The player loads only after the click, from an allowlisted https host (YouTube, Vimeo, Spotify; filter `hms_embed_hosts`).
+* Abilities (WordPress 6.9+): `home-sections/front-assets` (status) and `home-sections/front-assets-mode` (off / test / live).
 
 **Homepage video: [hs_video]**
 
@@ -112,13 +121,18 @@ It picks the newest product. Add `preorders="no"`, `exclude="ID"`, or `id="ID"` 
 
 = What happens on uninstall? =
 
-The settings, the stored counts, the background actions and the transients are removed. Shortcodes keep their classes and simply list products without the markers. The shared Noxpress options stay while another Noxpress plugin is installed.
+The settings, the page code, the stored counts, the background actions and the transients are removed. Shortcodes keep their classes and simply list products without the markers. The shared Noxpress options stay while another Noxpress plugin is installed.
 
 == Disclaimer ==
 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.5.0 =
+* New: page code. The CSS and JS of one page (by default the front page) are kept in a Home Sections setting and printed on that page only, so the page content is plain blocks that an editor, the REST API or a tool without unfiltered HTML can save without breaking it. One-click move from the page's inline `<style>` / `<script>` blocks, test mode for shop managers, the moved blocks left out of the output while the page still holds them. Only users with unfiltered HTML change the code.
+* New: click-to-load players without inline `onclick`, with `data-hs-embed` on any button (`data-kind`, `data-title`, `data-target="parent"`); the [hs_video] player loads only https URLs of allowlisted hosts (filter `hms_embed_hosts`).
+* New abilities: `home-sections/front-assets` and `home-sections/front-assets-mode`.
 
 = 1.4.12 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.
