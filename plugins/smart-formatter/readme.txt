@@ -3,7 +3,7 @@ Contributors: koulaxizis
 Donate link: https://noxpress.tech/support/
 Tags: woocommerce, formatting, bulk edit, product description, typography
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.5.9
 License: MIT
