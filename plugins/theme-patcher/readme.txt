@@ -5,7 +5,7 @@ Tags: woocommerce, theme compatibility, product cards, price labels, product bad
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.4
+Stable tag: 1.9.5
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -152,6 +152,9 @@ Check that the tab is on (Care tab), Theme Patcher is enabled and test mode is o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.9.5 =
+* PHP 8.6: loop keys use spl_object_id() instead of spl_object_hash(), which PHP 8.6 deprecates. No change in behaviour.
 
 = 1.9.4 =
 * Security hardening: a text-only text row stays text-only when an administrator saves the Texts tab, whatever line endings the browser sends; only new rows by users with the unfiltered_html capability may be raw.
