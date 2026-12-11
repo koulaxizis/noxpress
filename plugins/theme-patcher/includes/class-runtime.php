@@ -187,6 +187,15 @@ final class TP_Runtime {
 	 * Contexts
 	 * =================================================================== */
 
+	/**
+	 * Loop key part of a query object. spl_object_id() (PHP 7.2+) instead of
+	 * spl_object_hash(), which PHP 8.6 deprecates; the "o" prefix and "."
+	 * suffix keep one id from matching inside another ("o12." vs "o112.").
+	 */
+	private static function qid( $query ): string {
+		return 'o' . spl_object_id( $query ) . '.';
+	}
+
 	private static function top(): ?array {
 		$n = count( self::$stack );
 		return $n ? self::$stack[ $n - 1 ] : null;
@@ -281,12 +290,12 @@ final class TP_Runtime {
 			$top = self::top();
 			// A template context (related…) without its own loop yet adopts this one.
 			if ( null !== $top && 0 === strpos( $top['key'], 'tpl:' ) && false === strpos( $top['key'], '#' ) ) {
-				$top['key'] .= '#' . spl_object_hash( $query );
+				$top['key'] .= '#' . self::qid( $query );
 				self::set_top( $top );
 				return;
 			}
 
-			$key = 'q:' . spl_object_hash( $query );
+			$key = 'q:' . self::qid( $query );
 
 			if ( $query->is_main_query() ) {
 				if ( TP_Areas::is_product_archive() ) {
@@ -325,7 +334,7 @@ final class TP_Runtime {
 		}
 		try {
 			$top = self::top();
-			if ( null !== $top && 'q:' . spl_object_hash( $query ) === $top['key'] ) {
+			if ( null !== $top && 'q:' . self::qid( $query ) === $top['key'] ) {
 				self::pop();
 			}
 		} catch ( \Throwable $e ) {
@@ -409,7 +418,7 @@ final class TP_Runtime {
 			}
 			// Loop contexts accept only their own query's posts; template
 			// contexts (foreach + setup_postdata) accept any.
-			$own = ( $query instanceof WP_Query ) && false !== strpos( $top['key'], spl_object_hash( $query ) );
+			$own = ( $query instanceof WP_Query ) && false !== strpos( $top['key'], self::qid( $query ) );
 			if ( ! $own && 0 !== strpos( $top['key'], 'tpl:' ) ) {
 				// Another product loop runs while this context is still open
 				// (e.g. its loop was left with "break"): its last card is over,
