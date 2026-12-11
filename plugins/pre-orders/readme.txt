@@ -3,7 +3,7 @@ Contributors: koulaxizis
 Donate link: https://noxpress.tech/support/
 Tags: woocommerce, pre-order, preorder, release date, coming soon
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.11
 License: MIT

@@ -3,7 +3,7 @@ Contributors: koulaxizis
 Donate link: https://noxpress.tech/support/
 Tags: maintenance, coming soon, under construction, 503, launch page
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.7
 License: MIT
