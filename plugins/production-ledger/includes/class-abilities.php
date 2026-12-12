@@ -118,6 +118,16 @@ final class PL_Abilities {
 				'type'        => 'boolean',
 				'description' => 'A test row: never in the report or the orOS feed; purgeable.',
 			),
+			'cofund'         => array(
+				'type'        => 'number',
+				'minimum'     => 0,
+				'description' => 'Co-production: the part of net that a co-producer (the author, a partner) paid with their own money (≤ net). The «total of the project» view counts the whole cost; the «me personally» view only net − cofund.',
+			),
+			'cofund_by'      => array(
+				'type'        => 'string',
+				'maxLength'   => 120,
+				'description' => 'Who paid the cofund part (needed when cofund > 0).',
+			),
 			'historical'     => array(
 				'type'        => 'boolean',
 				'description' => 'A cost from before the ledger start date, kept only for statistics: must be dated before the start date; never in the report, totals, break-even, the orOS feed or the monthly CSV.',
