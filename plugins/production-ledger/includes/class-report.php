@@ -19,6 +19,8 @@
  *                        shipped order
  *  - payment_fees        a provider's fees for the month, by order value
  *                        over the orders paid through it
+ *  - cofund              the part of the direct costs a co-producer paid
+ *                        (1.4.0); counted in costs, shown apart for orOS
  *  - net                 revenue + shipping charged − everything above
  *  - break_even          units still to sell to reach 0 since the start
  *                        date, at the average net per unit after creator
@@ -155,8 +157,10 @@ final class PL_Report {
 			'consumables'      => 0.0,
 			'payment_fees'     => 0.0,
 			'costs_total'      => 0.0,
+			'cofund'           => 0.0,
 			'net'              => 0.0,
 			'avg_unit'         => null,
+			'avg_total'        => null,
 			'break_even'       => null,
 		);
 	}
@@ -208,6 +212,7 @@ final class PL_Report {
 						} else {
 							$rows[ $pid ]['costs'][ $cat ] += $e['net_amount'];
 							$rows[ $pid ]['vat_in']        += $e['vat_amount'];
+							$rows[ $pid ]['cofund']        += $e['cofund'];
 						}
 						continue;
 					}
@@ -262,7 +267,7 @@ final class PL_Report {
 			$title      = get_the_title( $pid );
 			$r['title'] = '' !== (string) $title ? html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' ) : '#' . $pid;
 			$r['units'] = $r['units_retail'] + $r['units_trade'];
-			foreach ( array( 'retail', 'trade', 'offsite', 'vat_out', 'vat_in', 'shipping_charged', 'shipping_cost', 'consumables', 'payment_fees', 'creators_rs' ) as $k ) {
+			foreach ( array( 'retail', 'trade', 'offsite', 'vat_out', 'vat_in', 'shipping_charged', 'shipping_cost', 'consumables', 'payment_fees', 'creators_rs', 'cofund' ) as $k ) {
 				$r[ $k ] = round( $r[ $k ], 2 );
 			}
 			foreach ( $r['costs'] as $k => $v ) {
@@ -272,6 +277,7 @@ final class PL_Report {
 			$r['costs_total'] = round( array_sum( $r['costs'] ) + $r['creators_rs'] + $r['shipping_cost'] + $r['consumables'] + $r['payment_fees'], 2 );
 			$r['net']         = round( $r['revenue'] + $r['shipping_charged'] - $r['costs_total'], 2 );
 			$r['avg_unit']    = $r['units'] > 0 ? round( ( $r['retail'] + $r['trade'] - $r['creators_rs'] ) / $r['units'], 2 ) : null;
+			$r['avg_total']   = $r['units'] > 0 ? round( ( $r['retail'] + $r['trade'] ) / $r['units'], 2 ) : null;
 			foreach ( $tot as $k => $v ) {
 				$tot[ $k ] += 'units' === $k ? $r['units'] : $r[ $k ];
 			}
@@ -291,6 +297,10 @@ final class PL_Report {
 				}
 				$r['net_since_start'] = $c['net'];
 				$r['avg_since_start'] = $c['avg_unit'];
+				// 1.4.0, for orOS's two views: the same since the start.
+				$r['avg_total_since_start']  = $c['avg_total'];
+				$r['cofund_since_start']     = $c['cofund'];
+				$r['creators_since_start']   = $c['creators_rs'];
 			}
 			unset( $r );
 		}
@@ -356,6 +366,8 @@ final class PL_Report {
 		)['rows'];
 		$by  = array();
 		$gen = array();
+		$cof = array();
+		$gcf = 0.0;
 		foreach ( $rows as $e ) {
 			$cat = (string) $e['category'];
 			if ( 'offsite' === $cat ) {
@@ -368,8 +380,10 @@ final class PL_Report {
 					$by[ $pid ] = array();
 				}
 				$by[ $pid ][ $cat ] = ( isset( $by[ $pid ][ $cat ] ) ? $by[ $pid ][ $cat ] : 0.0 ) + $amt;
+				$cof[ $pid ]        = ( isset( $cof[ $pid ] ) ? $cof[ $pid ] : 0.0 ) + (float) $e['cofund'];
 			} else {
 				$gen[ $cat ] = ( isset( $gen[ $cat ] ) ? $gen[ $cat ] : 0.0 ) + $amt;
+				$gcf        += (float) $e['cofund'];
 			}
 		}
 		$products = array();
@@ -386,6 +400,7 @@ final class PL_Report {
 				'title'      => '' !== (string) $title ? html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' ) : '#' . $pid,
 				'costs'      => $costs,
 				'total'      => $sum,
+				'cofund'     => round( $cof[ $pid ], 2 ),
 			);
 		}
 		foreach ( $gen as $k => $v ) {
@@ -397,6 +412,7 @@ final class PL_Report {
 			'general'  => array(
 				'by_category' => $gen,
 				'total'       => $gen_total,
+				'cofund'      => round( $gcf, 2 ),
 			),
 			'total'    => round( $total + $gen_total, 2 ),
 		);

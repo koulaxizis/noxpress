@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class PL_Entries {
 
-	const DB_VERSION = '2';
+	const DB_VERSION = '3';
 	const MAX_BATCH  = 100;
 
 	/** Category slug => [ Greek label (msgid), kind cost|income, allowed for product|pool|general ]. */
@@ -107,6 +107,8 @@ final class PL_Entries {
   ext_ref varchar(80) NOT NULL DEFAULT '',
   is_test tinyint(1) NOT NULL DEFAULT 0,
   is_hist tinyint(1) NOT NULL DEFAULT 0,
+  cofund decimal(12,2) NOT NULL DEFAULT 0,
+  cofund_by varchar(120) NOT NULL DEFAULT '',
   created_by bigint(20) unsigned NOT NULL DEFAULT 0,
   created_at datetime NOT NULL,
   updated_at datetime NOT NULL,
@@ -230,6 +232,24 @@ final class PL_Entries {
 			}
 		}
 
+		// Co-production (1.4.0): the part of the net amount a co-producer (the
+		// author, another partner) paid with their own money, and who.
+		$cof = $get( 'cofund', 0 );
+		$cof = null === $cof || '' === $cof ? 0.0 : self::money( $cof );
+		if ( null === $cof || $cof > $net ) {
+			return new WP_Error( 'pl_cofund', 'cofund must be an amount ≥ 0 and not more than net.' );
+		}
+		$cof_by = mb_substr( trim( sanitize_text_field( (string) $get( 'cofund_by', '' ) ) ), 0, 120 );
+		if ( $cof > 0 && '' === $cof_by ) {
+			return new WP_Error( 'pl_cofund_by', 'cofund_by (who paid the cofund part) is needed when cofund is more than 0.' );
+		}
+		if ( 'offsite' === $cat && $cof > 0 ) {
+			return new WP_Error( 'pl_cofund', 'cofund is for costs, not for off-site income.' );
+		}
+		if ( 0.0 === (float) $cof ) {
+			$cof_by = '';
+		}
+
 		$item = sanitize_key( (string) $get( 'item', '' ) );
 		if ( '' !== $item && ( strlen( $item ) > 40 || ! class_exists( 'PL_Rates' ) || ! PL_Rates::exists( $item ) ) ) {
 			return new WP_Error( 'pl_item', 'item must be the key of a material in the price list (see production-ledger/rates).' );
@@ -252,6 +272,8 @@ final class PL_Entries {
 			'attachment_url' => $url,
 			'is_test'        => ! empty( $get( 'test', ! empty( $old['is_test'] ) ) ) ? 1 : 0,
 			'is_hist'        => $hist ? 1 : 0,
+			'cofund'         => (float) $cof,
+			'cofund_by'      => $cof_by,
 		);
 	}
 
@@ -341,6 +363,8 @@ final class PL_Entries {
 			'attachment_url' => $old['attachment_url'],
 			'test'           => $old['is_test'],
 			'historical'     => $old['is_hist'],
+			'cofund'         => $old['cofund'],
+			'cofund_by'      => $old['cofund_by'],
 		);
 		// A new net or rate without a new VAT amount recomputes the VAT.
 		if ( ! array_key_exists( 'vat', $in ) && ! array_key_exists( 'net', $in ) && ! array_key_exists( 'vat_rate', $in ) ) {
@@ -449,6 +473,8 @@ final class PL_Entries {
 			'ext_ref'        => (string) $r['ext_ref'],
 			'is_test'        => (int) $r['is_test'],
 			'is_hist'        => isset( $r['is_hist'] ) ? (int) $r['is_hist'] : 0,
+			'cofund'         => isset( $r['cofund'] ) ? round( (float) $r['cofund'], 2 ) : 0.0,
+			'cofund_by'      => isset( $r['cofund_by'] ) ? (string) $r['cofund_by'] : '',
 			'created_by'     => (int) $r['created_by'],
 			'created_at'     => (string) $r['created_at'],
 			'updated_at'     => (string) $r['updated_at'],
@@ -599,6 +625,8 @@ final class PL_Entries {
 			'source'         => $r['source'],
 			'test'           => (bool) $r['is_test'],
 			'historical'     => (bool) $r['is_hist'],
+			'cofund'         => $r['cofund'],
+			'cofund_by'      => $r['cofund_by'],
 			'deleted'        => null !== $r['deleted_at'],
 			'updated'        => $r['updated_at'],
 		);

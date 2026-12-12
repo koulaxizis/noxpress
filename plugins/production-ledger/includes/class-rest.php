@@ -274,7 +274,7 @@ final class PL_Rest {
 		if ( is_wp_error( $rep ) ) {
 			return new WP_Error( $rep->get_error_code(), $rep->get_error_message(), array( 'status' => 400 ) );
 		}
-		$money = array( 'retail', 'trade', 'offsite', 'revenue', 'vat_out', 'vat_in', 'creators_rs', 'shipping_charged', 'shipping_cost', 'consumables', 'payment_fees', 'costs_total', 'net' );
+		$money = array( 'retail', 'trade', 'offsite', 'revenue', 'vat_out', 'vat_in', 'creators_rs', 'shipping_charged', 'shipping_cost', 'consumables', 'payment_fees', 'costs_total', 'cofund', 'net' );
 		$products = array();
 		foreach ( $rep['products'] as $p ) {
 			$row = array(
@@ -288,6 +288,11 @@ final class PL_Rest {
 			// 1.4.0: net per copy since the start (after creators), the base of break_even.
 			if ( array_key_exists( 'avg_since_start', $p ) ) {
 				$row['avg_unit'] = null === $p['avg_since_start'] ? null : self::cents( (float) $p['avg_since_start'] );
+			}
+			if ( array_key_exists( 'avg_total_since_start', $p ) ) {
+				$row['avg_total']            = null === $p['avg_total_since_start'] ? null : self::cents( (float) $p['avg_total_since_start'] );
+				$row['cofund_since_start']   = self::cents( (float) $p['cofund_since_start'] );
+				$row['creators_since_start'] = self::cents( (float) $p['creators_since_start'] );
 			}
 			foreach ( $money as $k ) {
 				$row[ $k ] = self::cents( (float) $p[ $k ] );
@@ -323,8 +328,9 @@ final class PL_Rest {
 			$h_prod[] = array(
 				'pid'   => (int) $h['product_id'],
 				'title' => (string) $h['title'],
-				'costs' => $hc,
-				'total' => self::cents( (float) $h['total'] ),
+				'costs'  => $hc,
+				'total'  => self::cents( (float) $h['total'] ),
+				'cofund' => self::cents( (float) $h['cofund'] ),
 			);
 		}
 		$h_gen = array();
@@ -359,6 +365,7 @@ final class PL_Rest {
 					'general'  => array(
 						'by_category' => $h_gen,
 						'total'       => self::cents( (float) $hist['general']['total'] ),
+						'cofund'      => self::cents( (float) $hist['general']['cofund'] ),
 					),
 					'total'    => self::cents( (float) $hist['total'] ),
 				),

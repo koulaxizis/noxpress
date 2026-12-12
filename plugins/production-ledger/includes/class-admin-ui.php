@@ -443,6 +443,10 @@ final class PL_Admin_UI {
 					<input type="text" name="pl_vat" inputmode="decimal" class="pl-vat" value="<?php echo esc_attr( $row ? number_format( $row['vat_amount'], 2, ',', '' ) : '' ); ?>" /></label>
 				<label><span><?php esc_html_e( 'Πλήθος (π.χ. δέματα)', 'production-ledger' ); ?></span>
 					<input type="number" name="pl_qty" min="0" value="<?php echo esc_attr( $row && null !== $row['qty_basis'] ? (string) $row['qty_basis'] : '' ); ?>" /></label>
+				<label><span><?php esc_html_e( 'Από αυτά πλήρωσε συμπαραγωγός (καθαρό)', 'production-ledger' ); ?></span>
+					<input type="text" name="pl_cofund" inputmode="decimal" value="<?php echo esc_attr( $row && $row['cofund'] > 0 ? number_format( $row['cofund'], 2, ',', '' ) : '' ); ?>" /></label>
+				<label><span><?php esc_html_e( 'Ποιος συμπαραγωγός (π.χ. ο συγγραφέας)', 'production-ledger' ); ?></span>
+					<input type="text" name="pl_cofund_by" maxlength="120" value="<?php echo esc_attr( $row ? $row['cofund_by'] : '' ); ?>" /></label>
 				<label class="pl-wide"><span><?php esc_html_e( 'Σύνδεσμος παραστατικού', 'production-ledger' ); ?></span>
 					<input type="url" name="pl_url" maxlength="500" value="<?php echo esc_attr( $row ? $row['attachment_url'] : '' ); ?>" /></label>
 			</div>
@@ -1354,6 +1358,8 @@ final class PL_Admin_UI {
 			'attachment_url' => self::post( 'pl_url' ),
 			'test'           => '1' === self::post( 'pl_test' ),
 			'historical'     => '1' === self::post( 'pl_hist' ),
+			'cofund'         => self::post( 'pl_cofund' ),
+			'cofund_by'      => self::post( 'pl_cofund_by' ),
 		);
 		$r  = $id > 0 ? PL_Entries::update( $id, $in ) : PL_Entries::add( $in );
 		if ( is_wp_error( $r ) ) {
@@ -1381,6 +1387,8 @@ final class PL_Admin_UI {
 			'pl_vat'     => __( 'Ο ΦΠΑ πρέπει να είναι ποσό ≥ 0.', 'production-ledger' ),
 			'pl_qty'     => __( 'Άκυρο πλήθος.', 'production-ledger' ),
 			'pl_url'     => __( 'Ο σύνδεσμος πρέπει να είναι διεύθυνση http(s).', 'production-ledger' ),
+			'pl_cofund'  => __( 'Το ποσό του συμπαραγωγού πρέπει να είναι ≥ 0 και όχι πάνω από το καθαρό.', 'production-ledger' ),
+			'pl_cofund_by' => __( 'Γράψε ποιος συμπαραγωγός πλήρωσε.', 'production-ledger' ),
 			'pl_missing' => __( 'Η καταχώριση δεν βρέθηκε.', 'production-ledger' ),
 			'pl_db'      => __( 'Η καταχώριση δεν αποθηκεύτηκε (σφάλμα βάσης).', 'production-ledger' ),
 		);

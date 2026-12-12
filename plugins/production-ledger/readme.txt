@@ -89,6 +89,7 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 
 = 1.4.0 =
 * The report the shop gives orOS (GET /wc/v3/pl/report) also lists the historical costs (entries marked «Ιστορική», whatever their date) per product and as general, apart from every total, so orOS Publishing can show a title's result with them when asked. Each product row also carries its net per copy since the start (avg_unit), the base of the break-even. Nothing else changes: historical entries still count nowhere in the ledger's own report.
+* Co-production: a cost can carry the part a co-producer (the author, a partner) paid with their own money, and who (fields «Από αυτά πλήρωσε συμπαραγωγός» and «Ποιος συμπαραγωγός»; abilities add-entry / update-entry: cofund, cofund_by). The ledger's figures stay whole; the report adds cofund per product (and in the historical list), so orOS Publishing can show both the whole project's result and the publisher's own.
 
 = 1.3.5 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.
