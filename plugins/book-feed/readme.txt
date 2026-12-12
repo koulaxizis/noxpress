@@ -5,7 +5,7 @@ Tags: woocommerce, books, isbn, bookpoint, product import
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.13
+Stable tag: 1.13.14
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -101,6 +101,9 @@ The settings, the history, the password, the scheduled actions and the plugin's 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.14 =
+* Fix: in [bkf_publishers names="1"] the logos are also hidden from screen readers (aria-hidden), because SEO plugins such as Rank Math fill an empty alt from the file name.
 
 = 1.13.13 =
 * Fix: in [bkf_publishers names="1"] the logos are decorative (empty alt), because the publisher's name is printed next to them; screen readers no longer read each name twice.
