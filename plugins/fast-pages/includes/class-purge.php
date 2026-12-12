@@ -5,9 +5,19 @@
  * One post / product changes (save, status, delete, stock, comment): its
  * page, the home page, the posts page, the shop, its archive, its terms and
  * its author. Collected during the request and deleted once on shutdown;
- * more than MAX_URLS pages = the whole cache. Site-wide changes (theme,
- * menus, widgets, Customizer, permalinks, plugin and theme updates, WP
- * Rocket-style "purge all" from the suite) clear everything.
+ * more than MAX_URLS pages = the whole cache. Structural changes (theme
+ * switch, permalinks, front page settings) clear everything.
+ *
+ * Site-wide changes that leave every URL in place (1.1.0, setting refresh:
+ * Customizer, menus, widgets, site title, plugin and theme updates, plugin
+ * (de)activation, WooCommerce settings, the suite's "purge all") refresh
+ * instead: the pages stay and the preload replaces them in the background
+ * (FPG_Preload, state refresh_at), so visitors never meet an empty cache.
+ * Without the preload, or from a visitor's request, they clear everything
+ * as before. The admin's "purge all" always clears everything.
+ *
+ * Action fpg_purged( string[] $urls ) after each purge or refresh (empty
+ * = everything), for a host cache purger to follow.
  *
  * Public API for the suite (Bible §6):
  *  do_action( 'noxpress_purge_page_cache', array $urls = array() )
@@ -30,6 +40,15 @@ final class FPG_Purge {
 	/** Everything goes on shutdown. */
 	private static $all = false;
 
+	/** A refresh on shutdown (1.1.0). */
+	private static $refresh = false;
+
+	/** Site-wide changes that change URLs: everything goes. */
+	const STRUCTURAL = array( 'switch_theme', 'update_option_permalink_structure', 'update_option_category_base', 'update_option_tag_base', 'update_option_show_on_front', 'update_option_page_on_front', 'update_option_page_for_posts', 'update_option_woocommerce_permalinks' );
+
+	/** Site-wide changes that keep every URL: a refresh (1.1.0). */
+	const SOFT = array( 'customize_save_after', 'wp_update_nav_menu', 'update_option_sidebars_widgets', 'update_option_blogname', 'update_option_blogdescription', 'upgrader_process_complete', 'activated_plugin', 'deactivated_plugin', 'woocommerce_settings_saved' );
+
 	private static $hooked = false;
 
 	public static function init(): void {
@@ -47,8 +66,11 @@ final class FPG_Purge {
 		add_action( 'edited_term', array( __CLASS__, 'on_term' ), 10, 3 );
 		add_action( 'delete_term', array( __CLASS__, 'on_term' ), 10, 3 );
 
-		foreach ( array( 'switch_theme', 'customize_save_after', 'wp_update_nav_menu', 'update_option_sidebars_widgets', 'update_option_permalink_structure', 'update_option_category_base', 'update_option_tag_base', 'update_option_show_on_front', 'update_option_page_on_front', 'update_option_page_for_posts', 'update_option_blogname', 'update_option_blogdescription', 'upgrader_process_complete', 'activated_plugin', 'deactivated_plugin', 'update_option_woocommerce_permalinks', 'woocommerce_settings_saved' ) as $hook ) {
+		foreach ( self::STRUCTURAL as $hook ) {
 			add_action( $hook, array( __CLASS__, 'on_site' ) );
+		}
+		foreach ( self::SOFT as $hook ) {
+			add_action( $hook, array( __CLASS__, 'on_site_soft' ) );
 		}
 
 		add_action( 'noxpress_purge_page_cache', array( __CLASS__, 'on_suite' ) );
@@ -100,14 +122,33 @@ final class FPG_Purge {
 		self::all_on_shutdown();
 	}
 
-	/** noxpress_purge_page_cache( array $urls = array() ): empty = everything. */
+	/** A change that keeps every URL: refresh when possible (1.1.0). */
+	public static function on_site_soft(): void {
+		if ( self::$all ) {
+			return;
+		}
+		if ( ! self::can_refresh() ) {
+			self::all_on_shutdown();
+			return;
+		}
+		self::$refresh = true;
+		self::hook();
+	}
+
+	/** noxpress_purge_page_cache( array $urls = array() ): empty = everything (a refresh when possible). */
 	public static function on_suite( $urls = array() ): void {
 		$urls = array_filter( array_map( 'strval', (array) $urls ) );
 		if ( $urls ) {
 			self::add_urls( $urls );
 		} else {
-			self::all_on_shutdown();
+			self::on_site_soft();
 		}
+	}
+
+	/** A refresh is possible: setting on, preload on and ready, not a visitor. */
+	private static function can_refresh(): bool {
+		$s = FPG_Settings::get();
+		return $s['refresh'] && $s['preload'] && FPG_Setup::ready() && ! self::visitor();
 	}
 
 	public static function on_products( $ids = array() ): void {
@@ -211,8 +252,9 @@ final class FPG_Purge {
 	}
 
 	private static function all_on_shutdown(): void {
-		self::$all  = true;
-		self::$urls = array();
+		self::$all     = true;
+		self::$refresh = false;
+		self::$urls    = array();
 		self::hook();
 	}
 
@@ -228,14 +270,20 @@ final class FPG_Purge {
 		try {
 			if ( self::$all ) {
 				self::all();
-			} elseif ( self::$urls ) {
-				self::urls( array_keys( self::$urls ) );
+			} else {
+				if ( self::$urls ) {
+					self::urls( array_keys( self::$urls ) );
+				}
+				if ( self::$refresh ) {
+					self::refresh();
+				}
 			}
 		} catch ( \Throwable $e ) {
 			unset( $e );
 		}
-		self::$all  = false;
-		self::$urls = array();
+		self::$all     = false;
+		self::$refresh = false;
+		self::$urls    = array();
 	}
 
 	/* =====================================================================
@@ -256,7 +304,23 @@ final class FPG_Purge {
 		if ( ! self::visitor() ) {
 			FPG_Preload::urgent( $urls );
 		}
+		do_action( 'fpg_purged', array_values( array_map( 'strval', $urls ) ) );
 		return $n;
+	}
+
+	/**
+	 * Keeps every page and lets the preload replace them (1.1.0); without
+	 * the conditions of can_refresh(), clears everything. Returns how many
+	 * pages were deleted (0 for a refresh).
+	 */
+	public static function refresh(): int {
+		if ( ! self::can_refresh() ) {
+			return self::all();
+		}
+		FPG_Setup::set_state( array( 'refresh_at' => time() ) );
+		FPG_Preload::start();
+		do_action( 'fpg_purged', array() );
+		return 0;
 	}
 
 	/** Deletes the whole cache. Returns how many pages. */
@@ -266,6 +330,7 @@ final class FPG_Purge {
 			FPG_Setup::set_state( array( 'last_purge' => time() ) );
 			FPG_Preload::after_purge();
 		}
+		do_action( 'fpg_purged', array() );
 		return $n;
 	}
 

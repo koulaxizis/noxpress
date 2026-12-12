@@ -19,6 +19,15 @@
  *           near the screen (class fpg-lazy-bg + a small inline script).
  *  youtube  YouTube iframes become a thumbnail inside a <button>; the
  *           player loads on click (Bible §14.31).
+ *  yt HD    1.1.0 (youtube_hd): the same button with the largest
+ *           thumbnail, but the real player (no autoplay) takes its place
+ *           as soon as the button is on screen, e.g. when its product tab
+ *           opens. A hidden iframe (display:none tab) is loaded by
+ *           browsers at once even with loading="lazy"; the button is not.
+ *           The visitor then presses YouTube's own play button, so the
+ *           start is the player's own, as with a plain embed, not a new
+ *           autoplay iframe made on click (which starts at the lowest
+ *           quality). A click before that loads it with autoplay.
  *
  * <script>, <style>, <noscript>, <textarea>, <template> and comments are
  * set aside first, so nothing inside them changes.
@@ -39,7 +48,7 @@ final class FPG_Optimize {
 
 	public static function run( string $html ): string {
 		$s = FPG_Settings::get();
-		if ( ! ( $s['minify_css'] || $s['minify_js'] || $s['lazy_img'] || $s['lazy_iframe'] || $s['lazy_bg'] || $s['youtube'] || $s['dims'] ) ) {
+		if ( ! ( $s['minify_css'] || $s['minify_js'] || $s['lazy_img'] || $s['lazy_iframe'] || $s['lazy_bg'] || $s['youtube'] || $s['youtube_hd'] || $s['dims'] ) ) {
 			return $html;
 		}
 		self::$need = array();
@@ -58,7 +67,7 @@ final class FPG_Optimize {
 		if ( $s['lazy_img'] || $s['dims'] ) {
 			$html = self::images( $html, $s );
 		}
-		if ( $s['youtube'] || $s['lazy_iframe'] ) {
+		if ( $s['youtube'] || $s['youtube_hd'] || $s['lazy_iframe'] ) {
 			$html = self::iframes( $html, $s );
 		}
 		if ( $s['lazy_bg'] ) {
@@ -432,8 +441,8 @@ final class FPG_Optimize {
 				$tag  = $m[0];
 				$open = (string) preg_replace( '#>\s*</iframe\s*>$#i', '>', $tag );
 				$src  = (string) self::attr( $open, 'src' );
-				if ( $s['youtube'] && ! self::excluded( $open, 'lazy_exclude' ) && false === strpos( (string) self::attr( $open, 'class' ), 'fpg-no-facade' ) ) {
-					$facade = self::youtube( $open, $src );
+				if ( ( $s['youtube'] || $s['youtube_hd'] ) && ! self::excluded( $open, 'lazy_exclude' ) && false === strpos( (string) self::attr( $open, 'class' ), 'fpg-no-facade' ) ) {
+					$facade = self::youtube( $open, $src, (bool) $s['youtube_hd'] );
 					if ( '' !== $facade ) {
 						return $facade;
 					}
@@ -448,7 +457,7 @@ final class FPG_Optimize {
 	}
 
 	/** The button that stands in for a YouTube iframe ('' = not YouTube). */
-	private static function youtube( string $tag, string $src ): string {
+	private static function youtube( string $tag, string $src, bool $hd = false ): string {
 		if ( ! preg_match( '#^(?:https?:)?//(?:www\.)?(?:youtube\.com|youtube-nocookie\.com)/embed/([A-Za-z0-9_-]{11})(?:\?([^\#]*))?$#i', $src, $m ) ) {
 			return '';
 		}
@@ -460,7 +469,8 @@ final class FPG_Optimize {
 				$keep[ $k ] = (string) $q[ $k ];
 			}
 		}
-		$play  = 'https://www.youtube-nocookie.com/embed/' . $id . '?' . http_build_query( array_merge( array( 'autoplay' => '1' ), $keep ) );
+		$base  = 'https://www.youtube-nocookie.com/embed/' . $id;
+		$play  = $base . '?' . http_build_query( array_merge( array( 'autoplay' => '1' ), $keep ) );
 		$title = trim( (string) self::attr( $tag, 'title' ) );
 		$w     = (int) self::attr( $tag, 'width' );
 		$h     = (int) self::attr( $tag, 'height' );
@@ -468,14 +478,23 @@ final class FPG_Optimize {
 		if ( $w > 0 && $h > 0 ) {
 			$style = 'aspect-ratio:' . $w . '/' . $h . ';max-width:' . $w . 'px';
 		}
-		$class = trim( 'fpg-yt ' . (string) self::attr( $tag, 'class' ) );
+		$class = trim( 'fpg-yt' . ( $hd ? ' fpg-yt-hd' : '' ) . ' ' . (string) self::attr( $tag, 'class' ) );
 		$label = '' !== $title ? self::text( 'play', $title ) : self::text( 'play_video' );
+		$thumb = 'https://i.ytimg.com/vi/' . $id . '/';
+		$img   = $hd
+			// sddefault (640) always exists; maxresdefault (1280) only for HD
+			// uploads: a missing one is a 120 px grey picture, which front.js
+			// swaps back to hqdefault.
+			? '<img class="fpg-yt-img" src="' . esc_url( $thumb . 'sddefault.jpg' ) . '" srcset="' . esc_attr( $thumb . 'sddefault.jpg 640w, ' . $thumb . 'maxresdefault.jpg 1280w' ) . '" sizes="(max-width: 640px) 100vw, 1280px" alt="" loading="lazy" decoding="async" width="1280" height="720">'
+			: '<img src="' . esc_url( $thumb . 'hqdefault.jpg' ) . '" alt="" loading="lazy" decoding="async" width="480" height="360">';
 
 		self::$need['yt'] = true;
-		return '<button type="button" class="' . esc_attr( $class ) . '" data-src="' . esc_url( $play ) . '" data-title="' . esc_attr( $title ) . '"'
+		return '<button type="button" class="' . esc_attr( $class ) . '" data-src="' . esc_url( $play ) . '"'
+			. ( $hd ? ' data-src-plain="' . esc_url( $keep ? $base . '?' . http_build_query( $keep ) : $base ) . '"' : '' )
+			. ' data-title="' . esc_attr( $title ) . '"'
 			. ( $w > 0 ? ' data-w="' . $w . '"' : '' ) . ( $h > 0 ? ' data-h="' . $h . '"' : '' )
 			. ' aria-label="' . esc_attr( $label ) . '"' . ( '' !== $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>'
-			. '<img src="' . esc_url( 'https://i.ytimg.com/vi/' . $id . '/hqdefault.jpg' ) . '" alt="" loading="lazy" decoding="async" width="480" height="360">'
+			. $img
 			. '<span class="fpg-yt-play" aria-hidden="true"></span></button>';
 	}
 

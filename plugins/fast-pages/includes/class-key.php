@@ -14,6 +14,13 @@
  * Files: <dir>/<host>/<2 hex>/<32 hex>[-m].html, where the 32 hex are the
  * md5 of "scheme://host/path". The name never comes from the URL itself,
  * so no request can reach a file outside this pattern.
+ *
+ * Warm requests (1.1.0): the preload adds ?fpg-warm=<key>. A host cache in
+ * front of PHP (nginx FastCGI, Varnish) passes a URL with a query to PHP,
+ * so the page is built and stored by Fast Pages even when the host has its
+ * own copy. Only the secret key of the drop-in config counts (else it is
+ * an ordinary query and nothing is stored); the parameter is removed from
+ * the request before WordPress sees it.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -25,6 +32,9 @@ final class FPG_Key {
 
 	/** Query parameter of the test mode (Bible §14.2). */
 	const TEST_QS = 'fpg-test';
+
+	/** Query parameter of the preload's own requests (1.1.0). */
+	const WARM_QS = 'fpg-warm';
 
 	/**
 	 * Cookies (name prefixes) of a visitor whose page is personal. rs_ptok:
@@ -40,7 +50,9 @@ final class FPG_Key {
 	 * The current request. Returns array( ok, reason, file, test, private ):
 	 * ok = a cache file may answer it, file = that file, test = the
 	 * request asked for the test preview (?fpg-test=1), private = a test
-	 * preview that carries a personal cookie (served, never stored).
+	 * preview that carries a personal cookie (served, never stored), warm =
+	 * the preload's request with the right key (built and stored, never
+	 * answered from a file).
 	 */
 	public static function request( array $server, array $cookies, array $cfg ): array {
 		$out    = array(
@@ -49,6 +61,7 @@ final class FPG_Key {
 			'file'    => '',
 			'test'    => false,
 			'private' => false,
+			'warm'    => false,
 		);
 		$method = isset( $server['REQUEST_METHOD'] ) ? strtoupper( (string) $server['REQUEST_METHOD'] ) : 'GET';
 		if ( 'GET' !== $method && 'HEAD' !== $method ) {
@@ -70,6 +83,10 @@ final class FPG_Key {
 		if ( isset( $query[ self::TEST_QS ] ) ) {
 			$out['test'] = '1' === $query[ self::TEST_QS ];
 			unset( $query[ self::TEST_QS ] );
+		}
+		if ( isset( $query[ self::WARM_QS ] ) && self::warm_ok( (string) $query[ self::WARM_QS ], $cfg ) ) {
+			$out['warm'] = true;
+			unset( $query[ self::WARM_QS ] );
 		}
 		if ( ! empty( $query ) ) {
 			$out['reason'] = 'query';
@@ -104,6 +121,31 @@ final class FPG_Key {
 		$out['ok']   = true;
 		$out['file'] = self::file( (string) $cfg['dir'], $https ? 'https' : 'http', $host, $path, $mobile );
 		return $out;
+	}
+
+	/** The preload's key matches the config (constant time). */
+	public static function warm_ok( string $given, array $cfg ): bool {
+		$key = isset( $cfg['warm'] ) ? (string) $cfg['warm'] : '';
+		return strlen( $key ) >= 20 && hash_equals( $key, $given );
+	}
+
+	/**
+	 * The request URI without the warm parameter (for the drop-in, so
+	 * WordPress never sees it).
+	 */
+	public static function strip_warm( string $uri ): string {
+		$q = strpos( $uri, '?' );
+		if ( false === $q ) {
+			return $uri;
+		}
+		$keep = array();
+		foreach ( explode( '&', substr( $uri, $q + 1 ) ) as $pair ) {
+			$eq = strpos( $pair, '=' );
+			if ( '' !== $pair && self::WARM_QS !== urldecode( false === $eq ? $pair : substr( $pair, 0, $eq ) ) ) {
+				$keep[] = $pair;
+			}
+		}
+		return substr( $uri, 0, $q ) . ( $keep ? '?' . implode( '&', $keep ) : '' );
 	}
 
 	/**

@@ -13,7 +13,8 @@
  *    patterns of FPG_Files; nothing else in wp-content/cache is touched.
  *
  * Deleted per site (multisite: every site ONCE, the main site included):
- *  - Options fpg_settings, fpg_state, fpg_preload, fpg_preload_urgent.
+ *  - Options fpg_settings, fpg_state, fpg_preload, fpg_preload_urgent,
+ *    fpg_warm.
  *  - Transients fpg_aui_msg_{uid} (PRG notices).
  *  - The fpg_preload_tick and fpg_upkeep events (Action Scheduler and
  *    WP-Cron).
@@ -46,6 +47,7 @@ function fpg_uninstall_site(): void {
 	delete_option( 'fpg_state' );
 	delete_option( 'fpg_preload' );
 	delete_option( 'fpg_preload_urgent' );
+	delete_option( 'fpg_warm' );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-off uninstall cleanup.
 	$wpdb->query(

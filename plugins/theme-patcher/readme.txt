@@ -5,7 +5,7 @@ Tags: woocommerce, theme compatibility, product cards, price labels, product bad
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.5
+Stable tag: 1.10.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -152,6 +152,11 @@ Check that the tab is on (Care tab), Theme Patcher is enabled and test mode is o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.10.0 =
+* New: Accessibility section (off by default; follows the plugin's test mode). Shop category cards lose an aria-label that hides their visible name (WCAG 2.5.3, label in name); counts and icons keep it with the visible text in front.
+* New: the theme's quantity +/- links (javascript:void(0)) become keyboard buttons with role, tabindex, Enter / Space and a translated label; the theme's English screen-reader text is hidden.
+* New: contrast repair for chosen selectors (default: stock text, footer, cookie banner). Text below 4.5:1 (3:1 for large text) is moved toward black or white until it passes; white or black text on its own coloured button moves the button colour instead; footer opacity below 1 is lifted. Runs after load, in idle time, at most 800 elements per area.
 
 = 1.9.5 =
 * PHP 8.6: loop keys use spl_object_id() instead of spl_object_hash(), which PHP 8.6 deprecates. No change in behaviour.

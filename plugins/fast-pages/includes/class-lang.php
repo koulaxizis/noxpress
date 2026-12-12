@@ -191,6 +191,17 @@ final class FPG_Lang {
 		// Plurals (_n): singular and plural msgids.
 		'%d ώρα'                                           => '%d hour',
 		'%d ώρες'                                          => '%d hours',
+		// 1.1.0
+		'Τελευταία ανανέωση' => 'Last refresh',
+		'Οι σελίδες έμειναν στην cache και το preload τις ξαναφτιάχνει μία μία.' => 'The pages stayed in the cache and the preload rebuilds them one by one.',
+		'Cache του server' => 'Server cache',
+		'Ο server έχει δική του cache μπροστά από το WordPress. Οι επισκέπτες παίρνουν το αντίγραφό της μέχρι να λήξει, και το καθάρισμα του Fast Pages δεν το σβήνει. Ζήτησε από τον πάροχο μικρή διάρκεια (π.χ. 10 λεπτά) ή καθάρισμα μαζί με το Fast Pages. Το preload την παρακάμπτει, ώστε οι σελίδες να γράφονται κανονικά.' => 'The server has its own cache in front of WordPress. Visitors get its copy until it expires, and a Fast Pages purge does not delete it. Ask your host for a short lifespan (e.g. 10 minutes) or a purge together with Fast Pages. The preload goes around it, so pages are stored as usual.',
+		'Ανανέωση αντί για άδειασμα στις αλλαγές όλου του site' => 'Refresh instead of emptying on site-wide changes',
+		'Ενημερώσεις plugins και θέματος, μενού, widgets, Customizer, ρυθμίσεις WooCommerce: οι σελίδες μένουν στην cache και το preload τις ξαναφτιάχνει στο παρασκήνιο. Αλλαγή θέματος ή permalinks αδειάζει πάντα την cache. Χρειάζεται το preload.' => 'Plugin and theme updates, menus, widgets, Customizer, WooCommerce settings: the pages stay in the cache and the preload rebuilds them in the background. A theme or permalink change always empties the cache. Needs the preload.',
+		'YouTube σε HD: εικόνα μέχρι να φανεί, μετά ο κανονικός player' => 'YouTube in HD: an image until it is seen, then the normal player',
+		'Μεγάλη εικόνα του βίντεο, και ο player του YouTube μπαίνει στη θέση της μόλις φανεί στην οθόνη (π.χ. όταν ανοίξει η καρτέλα του), οπότε ξεκινά με την ποιότητα του κανονικού player. Τα κρυφά βίντεο δεν φορτώνουν. Αν είναι ανοιχτό και το από πάνω, ισχύει αυτό.' => 'A large image of the video, and YouTube\'s player takes its place as soon as it is on screen (e.g. when its tab opens), so it starts at the normal player\'s quality. Hidden videos do not load. If the option above is also on, this one applies.',
+		'Η κύρια εικόνα του προϊόντος εμφανίζεται αμέσως' => 'The main product image shows at once',
+		'Preload της εικόνας με υψηλή προτεραιότητα, και η γκαλερί δεν περιμένει το script του WooCommerce για να φανεί. Ισχύει σε όλες τις σελίδες προϊόντων, και χωρίς cache.' => 'The image is preloaded at high priority, and the gallery does not wait for WooCommerce\'s script to show. Applies to every product page, also without the cache.',
 	);
 
 	public static function init(): void {

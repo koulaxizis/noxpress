@@ -13,7 +13,13 @@
  *    the page cache does not start (Bible §14.23).
  *
  * State in the option fpg_state (no autoload): wpconfig '' | 'added' |
- * 'changed' (and the original line), the last purge, the last import.
+ * 'changed' (and the original line), the last purge, the last import,
+ * refresh_at (1.1.0: pages stored before it are refreshed by the preload)
+ * and host (1.1.0: the host cache headers the preload saw).
+ *
+ * The preload's warm key (1.1.0) lives in the option fpg_warm (autoload,
+ * 32 characters): written only by write_config() (admin, cron), read into
+ * the drop-in config as 'warm'.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -21,6 +27,7 @@ defined( 'ABSPATH' ) || exit;
 final class FPG_Setup {
 
 	const STATE  = 'fpg_state';
+	const WARM   = 'fpg_warm';
 	const MARK   = 'FAST-PAGES-DROPIN';
 	const LINE   = "define( 'WP_CACHE', true ); // Added by Fast Pages";
 	const DEFINE = '/define\s*\(\s*[\'"]WP_CACHE[\'"]\s*,\s*([^)]*)\)\s*;/i';
@@ -64,6 +71,8 @@ final class FPG_Setup {
 			'orig'       => isset( $raw['orig'] ) ? (string) $raw['orig'] : '',
 			'last_purge' => isset( $raw['last_purge'] ) ? (int) $raw['last_purge'] : 0,
 			'imported'   => isset( $raw['imported'] ) ? (int) $raw['imported'] : 0,
+			'refresh_at' => isset( $raw['refresh_at'] ) ? (int) $raw['refresh_at'] : 0,
+			'host'       => isset( $raw['host'] ) ? (string) $raw['host'] : '',
 		);
 	}
 
@@ -226,11 +235,21 @@ final class FPG_Setup {
 			'never'   => self::shop_paths(),
 			'dir'     => FPG_Files::dir(),
 			'charset' => (string) get_option( 'blog_charset', 'UTF-8' ),
+			'warm'    => self::warm_key(),
 		);
 		return self::$config;
 	}
 
+	/** The preload's warm key ('' until write_config() made one). */
+	public static function warm_key(): string {
+		$k = (string) get_option( self::WARM, '' );
+		return preg_match( '/^[A-Za-z0-9]{32}$/', $k ) ? $k : '';
+	}
+
 	public static function write_config(): bool {
+		if ( '' === self::warm_key() ) {
+			update_option( self::WARM, wp_generate_password( 32, false, false ), true );
+		}
 		self::$config = null;
 		if ( ! FPG_Files::ensure() ) {
 			return false;

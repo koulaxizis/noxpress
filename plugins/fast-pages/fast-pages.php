@@ -3,7 +3,7 @@
  * Plugin Name:          Fast Pages
  * Plugin URI:           https://noxpress.tech
  * Description:          Page cache για επισκέπτες με έξυπνο καθάρισμα και preload από το sitemap, minify CSS / JS, lazy load εικόνων, iframes και backgrounds, YouTube με κλικ, διαστάσεις εικόνων και preload στο hover. Ο Claude το χειρίζεται μέσω Site Bridge. Χωρίς λογαριασμό και χωρίς εξωτερική υπηρεσία.
- * Version:              1.0.15
+ * Version:              1.1.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Author:               Christos Koulaxizis
@@ -36,6 +36,7 @@
  *                        hook noxpress_purge_page_cache
  *  - FPG_Preload       → background preload (sitemap), hourly upkeep
  *  - FPG_Front         → hover preload (speculative loading), admin bar
+ *  - FPG_Lcp           → the product page's main image at once (1.1.0)
  *  - FPG_Tools         → import from WP Rocket, database cleanup
  *  - FPG_Abilities     → fast-pages/* abilities (Site Bridge, WP 6.9+)
  *  - FPG_Admin_UI      → menu, settings page, checks, footer
@@ -68,7 +69,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FPG_VERSION', '1.0.15' );
+define( 'FPG_VERSION', '1.1.0' );
 define( 'FPG_FILE', __FILE__ );
 define( 'FPG_PATH', plugin_dir_path( __FILE__ ) );
 define( 'FPG_URL', plugin_dir_url( __FILE__ ) );
@@ -93,6 +94,7 @@ require_once FPG_PATH . 'includes/class-cache.php';
 require_once FPG_PATH . 'includes/class-purge.php';
 require_once FPG_PATH . 'includes/class-preload.php';
 require_once FPG_PATH . 'includes/class-front.php';
+require_once FPG_PATH . 'includes/class-lcp.php';
 require_once FPG_PATH . 'includes/class-tools.php';
 require_once FPG_PATH . 'includes/class-abilities.php';
 
@@ -118,6 +120,7 @@ final class Fast_Pages {
 		if ( ! self::killed() ) {
 			FPG_Cache::init();
 			FPG_Front::init();
+			FPG_Lcp::init();
 		}
 
 		// The drop-in config follows the settings it is built from.

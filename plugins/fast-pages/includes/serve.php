@@ -9,6 +9,11 @@
  * writes the file at the end of the page (FPG_Cache).
  *
  * Header X-Fast-Pages: HIT, or BYPASS (<reason>) / MISS for the rest.
+ * X-Fast-Pages-Stored (1.1.0): when the page was stored, so a copy a host
+ * cache replays with an old header can be told apart.
+ * Warm requests of the preload (?fpg-warm=<key>, FPG_Key) are never
+ * answered from a file: the key is taken out of the request and WordPress
+ * builds the page again.
  * Test mode: files answer only ?fpg-test=1 (Bible §14.2). FPG_DISABLE in
  * wp-config.php stops everything here (Bible §14.3).
  */
@@ -40,6 +45,16 @@ function fpg_serve(): void {
 	$req = FPG_Key::request( $_SERVER, $_COOKIE, $cfg );
 	$GLOBALS['fpg_request'] = $req;
 
+	if ( ! empty( $req['warm'] ) ) {
+		$uri                     = FPG_Key::strip_warm( (string) ( $_SERVER['REQUEST_URI'] ?? '/' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only the parameter is removed.
+		$_SERVER['REQUEST_URI']  = $uri;
+		$q                       = strpos( $uri, '?' );
+		$_SERVER['QUERY_STRING'] = false === $q ? '' : substr( $uri, $q + 1 );
+		unset( $_GET[ FPG_Key::WARM_QS ], $_REQUEST[ FPG_Key::WARM_QS ] ); // phpcs:ignore WordPress.Security.NonceVerification
+		fpg_header( 'MISS (warm)' );
+		return;
+	}
+
 	if ( ! $req['ok'] ) {
 		fpg_header( 'BYPASS (' . $req['reason'] . ')' );
 		return;
@@ -65,6 +80,7 @@ function fpg_serve(): void {
 	$charset = isset( $cfg['charset'] ) && preg_match( '/^[A-Za-z0-9_-]{1,40}$/', (string) $cfg['charset'] ) ? $cfg['charset'] : 'UTF-8';
 	header( 'Content-Type: text/html; charset=' . $charset );
 	header( 'X-Fast-Pages: HIT' );
+	header( 'X-Fast-Pages-Stored: ' . gmdate( 'Y-m-d\TH:i:s\Z', $time ) );
 	header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', $time ) . ' GMT' );
 	header( 'Vary: Accept-Encoding' );
 	if ( 'HEAD' !== strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared only.

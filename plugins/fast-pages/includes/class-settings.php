@@ -21,6 +21,13 @@
  *  lazy_exclude    never lazy: parts of src or class
  *  lazy_bg         inline CSS background images load when visible
  *  youtube         YouTube iframes as an image with a play button
+ *  youtube_hd      1.1.0: YouTube iframes as an HD image that becomes the
+ *                  real player (no autoplay) once it is on screen
+ *  lcp_product     1.1.0: the main image of a product page shows at once
+ *                  (preload, no waiting for the gallery script)
+ *  refresh         1.1.0: plugin / theme updates and site-wide settings
+ *                  refresh the pages in the background instead of
+ *                  emptying the cache (needs the preload)
  *  dims            width / height on local images that lack them
  *  hover           WordPress speculative loading: core | prefetch |
  *                  prerender | off
@@ -76,6 +83,9 @@ final class FPG_Settings {
 			'lazy_exclude'    => '',
 			'lazy_bg'         => false,
 			'youtube'         => false,
+			'youtube_hd'      => false,
+			'lcp_product'     => false,
+			'refresh'         => true,
 			'dims'            => false,
 			'hover'           => 'core',
 		);
@@ -83,7 +93,7 @@ final class FPG_Settings {
 
 	/** Keys that are true / false. */
 	public static function bools(): array {
-		return array( 'enabled', 'test', 'mobile', 'preload', 'minify_css', 'minify_js', 'lazy_img', 'lazy_iframe', 'lazy_bg', 'youtube', 'dims' );
+		return array( 'enabled', 'test', 'mobile', 'preload', 'minify_css', 'minify_js', 'lazy_img', 'lazy_iframe', 'lazy_bg', 'youtube', 'youtube_hd', 'lcp_product', 'refresh', 'dims' );
 	}
 
 	/** Keys that are text lists. */

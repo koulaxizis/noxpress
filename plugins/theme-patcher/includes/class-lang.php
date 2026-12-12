@@ -535,6 +535,13 @@ final class TP_Lang {
 		'Ο GPSR ζητά στοιχεία που επιτρέπουν την αναγνώριση του προϊόντος. Χωρίς SKU και GTIN η γραμμή δεν εμφανίζεται.' => 'GPSR asks for information that identifies the product. Without a SKU and GTIN the line is not shown.',
 		'Προφίλ χωρίς κατασκευαστή: %s. Τα προϊόντα τους δείχνουν κατασκευαστή μόνο από την κλάση αποστολής ή τη ρύθμιση του προϊόντος· ο GPSR ζητά πάντα τον κατασκευαστή.' => 'Profiles without a manufacturer: %s. Their products show a manufacturer only from the shipping class or the product\'s own setting; GPSR always asks for the manufacturer.',
 		'Χωρίς κατασκευαστή: ο GPSR ζητά όνομα και διεύθυνση του κατασκευαστή.' => 'No manufacturer: GPSR asks for the manufacturer\'s name and address.',
+		'Προσβασιμότητα' => 'Accessibility',
+		'Διορθώσεις προσβασιμότητας στο front end' => 'Accessibility repairs on the front end',
+		'Ονόματα που κρύβουν το ορατό κείμενο: το aria-label φεύγει όταν δεν περιέχει το κείμενο του συνδέσμου ή του κουμπιού (π.χ. τα πλακίδια κατηγοριών του WooCommerce)' => 'Names that hide the visible text: the aria-label goes when it does not contain the text of its link or button (e.g. WooCommerce\'s category tiles)',
+		'Κουμπιά ποσότητας − / +: γίνονται κουμπιά με όνομα, που πατιούνται και από το πληκτρολόγιο (αντί για javascript:void(0))' => 'Quantity − / + buttons: they become named buttons that also work from the keyboard (instead of javascript:void(0))',
+		'Αντίθεση κειμένου: όπου είναι κάτω από το όριο WCAG AA (4,5:1), το χρώμα πηγαίνει προς το λευκό ή το μαύρο με την ίδια απόχρωση' => 'Text contrast: where it is below the WCAG AA limit (4.5:1), the colour moves towards white or black with the same hue',
+		'Περιοχές για την αντίθεση (ένας CSS selector ανά γραμμή)' => 'Areas for contrast (one CSS selector per line)',
+		'Γίνονται στον browser, μετά τη φόρτωση, με τα χρώματα που βλέπει ο επισκέπτης· δουλεύουν και σε σελίδες από cache. Η εμφάνιση της σελίδας δεν αλλάζει, εκτός από τα χρώματα που δεν περνούν το όριο. Ισχύουν μόνο με τον Theme Patcher ενεργό (και, σε λειτουργία δοκιμής, μόνο για διαχειριστές).' => 'They run in the browser, after loading, with the colours the visitor sees; they work on cached pages too. The page looks the same, except for the colours that fail the limit. They apply only while Theme Patcher is enabled (and, in test mode, only for managers).',
 	);
 
 	public static function init(): void {

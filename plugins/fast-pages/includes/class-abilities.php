@@ -88,6 +88,9 @@ final class FPG_Abilities {
 			'lazy_exclude'    => $text,
 			'lazy_bg'         => $bool,
 			'youtube'         => $bool,
+			'youtube_hd'      => $bool,
+			'lcp_product'     => $bool,
+			'refresh'         => $bool,
 			'dims'            => $bool,
 			'hover'           => array(
 				'type' => 'string',
@@ -262,6 +265,9 @@ final class FPG_Abilities {
 			'life_hours' => $s['life'],
 			'preload'    => FPG_Preload::summary(),
 			'last_purge' => $st['last_purge'] ? gmdate( 'c', $st['last_purge'] ) : null,
+			'refresh_at' => $st['refresh_at'] ? gmdate( 'c', $st['refresh_at'] ) : null,
+			'host_cache' => $st['host'],
+			'warm_key'   => '' !== FPG_Setup::warm_key(),
 		);
 	}
 
@@ -358,7 +364,7 @@ final class FPG_Abilities {
 	public static function settings_set( $in = null ): array {
 		$in = is_array( $in ) ? array_intersect_key( $in, self::settable() ) : array();
 		$s  = FPG_Settings::update( $in );
-		if ( array_intersect_key( $in, array_flip( array( 'minify_css', 'minify_js', 'lazy_img', 'lazy_iframe', 'lazy_bg', 'youtube', 'dims', 'mobile', 'exclude_urls', 'exclude_cookies', 'lazy_skip', 'lazy_exclude', 'minify_exclude' ) ) ) ) {
+		if ( array_intersect_key( $in, array_flip( array( 'minify_css', 'minify_js', 'lazy_img', 'lazy_iframe', 'lazy_bg', 'youtube', 'youtube_hd', 'lcp_product', 'dims', 'mobile', 'exclude_urls', 'exclude_cookies', 'lazy_skip', 'lazy_exclude', 'minify_exclude' ) ) ) ) {
 			FPG_Purge::all();
 		}
 		return $s;
