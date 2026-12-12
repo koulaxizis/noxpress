@@ -516,6 +516,13 @@ final class PFM_Book {
 			$node  = self::as_work( $node, $p, $types );
 			$types = (array) $node['@type'];
 		}
+		// 1.5.0: an issue of a periodical (ISSN): PublicationIssue, part of
+		// its Periodical.
+		$issn = self::issn( $p, $node );
+		if ( '' !== $issn && ! empty( $s['add_type'] ) ) {
+			$node  = self::as_issue( $node, $p, $types, $issn );
+			$types = (array) $node['@type'];
+		}
 		$is_book  = in_array( 'Book', $types, true );
 		$is_audio = in_array( 'Audiobook', $types, true );
 		if ( ! $is_book && ! $is_audio ) {
@@ -615,6 +622,76 @@ final class PFM_Book {
 		}
 		$v = strtoupper( (string) preg_replace( '/[^A-Za-z0-9]/', '', $v ) );
 		return 1 === preg_match( '/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/', $v ) ? $v : '';
+	}
+
+	/**
+	 * 1.5.0: the ISSN of a periodical's issue, "NNNN-NNNX" ('' = none or
+	 * not valid): attribute issn / pa_issn or Rank Math's additionalProperty
+	 * named issn, checked with the ISSN check digit.
+	 */
+	public static function issn( WC_Product $p, array $node ): string {
+		$v = '';
+		foreach ( array( 'issn', 'pa_issn' ) as $a ) {
+			if ( '' === $v ) {
+				$v = (string) $p->get_attribute( $a );
+			}
+		}
+		if ( '' === $v && isset( $node['additionalProperty'] ) && is_array( $node['additionalProperty'] ) ) {
+			foreach ( $node['additionalProperty'] as $prop ) {
+				if ( is_array( $prop ) && isset( $prop['name'], $prop['value'] ) && 'issn' === strtolower( (string) $prop['name'] ) && is_scalar( $prop['value'] ) ) {
+					$v = (string) $prop['value'];
+					break;
+				}
+			}
+		}
+		$v = strtoupper( (string) preg_replace( '/[^0-9Xx]/', '', $v ) );
+		if ( 1 !== preg_match( '/^[0-9]{7}[0-9X]$/', $v ) ) {
+			return '';
+		}
+		$sum = 0;
+		for ( $i = 0; $i < 7; $i++ ) {
+			$sum += (int) $v[ $i ] * ( 8 - $i );
+		}
+		$check = ( 11 - $sum % 11 ) % 11;
+		if ( ( 10 === $check ? 'X' : (string) $check ) !== $v[7] ) {
+			return '';
+		}
+		return substr( $v, 0, 4 ) . '-' . substr( $v, 4 );
+	}
+
+	/**
+	 * 1.5.0: a product with an ISSN is an issue of a periodical: the type
+	 * PublicationIssue is added (Product and its offer stay), isPartOf names
+	 * the Periodical with its ISSN, and the issue number comes from the
+	 * product name ("τεύχος 4ο", "issue 4", "#4"). The periodical's name is
+	 * the product name before that word. Filter pfm_issue_schema( $node,
+	 * $product ).
+	 *
+	 * @param string[] $types The node's types so far.
+	 */
+	public static function as_issue( array $node, WC_Product $p, array $types, string $issn ): array {
+		$types   = array_values( array_diff( $types, array( 'Book' ) ) );
+		$types[] = 'PublicationIssue';
+		$name    = trim( wp_strip_all_tags( (string) $p->get_name() ) );
+		$title   = $name;
+		$number  = '';
+		if ( preg_match( '/^(.*?)[\s,:–-]*(?:τεύχος|τευχος|τεύχ\.|issue|no\.?|#)\s*([0-9]{1,4})/iu', $name, $m ) ) {
+			$title  = trim( $m[1] );
+			$number = $m[2];
+		}
+		if ( '' !== $number && empty( $node['issueNumber'] ) ) {
+			$node['issueNumber'] = $number;
+		}
+		if ( empty( $node['isPartOf'] ) ) {
+			$node['isPartOf'] = array(
+				'@type' => 'Periodical',
+				'name'  => '' !== $title ? $title : $name,
+				'issn'  => $issn,
+			);
+		}
+		$node['@type'] = array_values( array_unique( $types ) );
+		$out           = apply_filters( 'pfm_issue_schema', $node, $p );
+		return is_array( $out ) ? $out : $node;
 	}
 
 	/**

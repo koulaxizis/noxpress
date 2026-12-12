@@ -5,7 +5,7 @@ Tags: woocommerce, theme compatibility, product cards, price labels, product bad
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.10.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -152,6 +152,9 @@ Check that the tab is on (Care tab), Theme Patcher is enabled and test mode is o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.10.1 =
+* Fix: Accessibility, "names" repair: the title of a cookie banner (CookieYes h3–h6) is given heading level 2, so it no longer breaks the page's heading order.
 
 = 1.10.0 =
 * New: Accessibility section (off by default; follows the plugin's test mode). Shop category cards lose an aria-label that hides their visible name (WCAG 2.5.3, label in name); counts and icons keep it with the visible text in front.
