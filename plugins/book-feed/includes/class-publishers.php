@@ -87,18 +87,19 @@ final class BKF_Publishers {
 				continue;
 			}
 			$img  = (int) get_term_meta( $t->term_id, 'thumbnail_id', true );
-			$html = $img ? wp_get_attachment_image(
-				$img,
-				'medium',
-				false,
-				array(
-					// 1.13.13: with the name printed next to it the logo is
-					// decorative, so a screen reader does not read it twice.
-					'alt'     => $names ? '' : $t->name,
-					'loading' => 'lazy',
-					'class'   => 'bkf-pubs__logo',
-				)
-			) : '';
+			$attr = array(
+				// 1.13.13: with the name printed next to it the logo is
+				// decorative, so a screen reader does not read it twice.
+				'alt'     => $names ? '' : $t->name,
+				'loading' => 'lazy',
+				'class'   => 'bkf-pubs__logo',
+			);
+			if ( $names ) {
+				// 1.13.14: SEO plugins (Rank Math "add missing ALT") fill an
+				// empty alt from the file name; hidden, it is never read.
+				$attr['aria-hidden'] = 'true';
+			}
+			$html = $img ? wp_get_attachment_image( $img, 'medium', false, $attr ) : '';
 			if ( '' === $html ) {
 				$html = '<span class="bkf-pubs__name">' . esc_html( $t->name ) . '</span>';
 			} elseif ( $names ) {
