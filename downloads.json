@@ -1,6 +1,6 @@
 {
-  "display": 2549,
-  "total": 2549,
+  "display": 2563,
+  "total": 2563,
   "offset": 5,
   "updated": "2026-12-12",
   "assets": {
@@ -3154,19 +3154,23 @@
     },
     "870819413": {
       "file": "nox-tp-1.10.1/theme-patcher.zip",
-      "count": 0
+      "count": 3
     },
     "870819670": {
       "file": "nox-pf-1.5.0/product-formats.zip",
-      "count": 0
+      "count": 3
     },
     "870820148": {
       "file": "nox-bf-1.13.13/book-feed.zip",
-      "count": 0
+      "count": 3
     },
     "870820447": {
       "file": "nox-fp-1.1.1/fast-pages.zip",
-      "count": 0
+      "count": 3
+    },
+    "870950040": {
+      "file": "nox-bf-1.13.14/book-feed.zip",
+      "count": 2
     }
   },
   "android": {
