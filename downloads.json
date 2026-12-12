@@ -1,6 +1,6 @@
 {
-  "display": 2534,
-  "total": 2534,
+  "display": 2537,
+  "total": 2537,
   "offset": 5,
   "updated": "2026-12-12",
   "assets": {
@@ -3134,6 +3134,18 @@
     },
     "870145786": {
       "file": "nox-pl-1.4.0/production-ledger.zip",
+      "count": 3
+    },
+    "870303989": {
+      "file": "nox-tp-1.10.0/theme-patcher.zip",
+      "count": 0
+    },
+    "870304292": {
+      "file": "nox-pf-1.4.0/product-formats.zip",
+      "count": 0
+    },
+    "870305123": {
+      "file": "nox-fp-1.1.0/fast-pages.zip",
       "count": 0
     }
   },
