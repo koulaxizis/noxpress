@@ -1,6 +1,6 @@
 {
-  "display": 2563,
-  "total": 2563,
+  "display": 2564,
+  "total": 2564,
   "offset": 5,
   "updated": "2026-12-12",
   "assets": {
@@ -3170,13 +3170,13 @@
     },
     "870950040": {
       "file": "nox-bf-1.13.14/book-feed.zip",
-      "count": 2
+      "count": 3
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 477,
+      "github": 479,
       "manager": 14
     },
     "net.glarolykoi.android": {
