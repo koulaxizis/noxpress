@@ -285,6 +285,10 @@ final class PL_Rest {
 				'costs'        => array(),
 				'break_even'   => null === $p['break_even'] ? null : (int) $p['break_even'],
 			);
+			// 1.4.0: net per copy since the start (after creators), the base of break_even.
+			if ( array_key_exists( 'avg_since_start', $p ) ) {
+				$row['avg_unit'] = null === $p['avg_since_start'] ? null : self::cents( (float) $p['avg_since_start'] );
+			}
 			foreach ( $money as $k ) {
 				$row[ $k ] = self::cents( (float) $p[ $k ] );
 			}
@@ -305,6 +309,27 @@ final class PL_Rest {
 		$unalloc = array();
 		foreach ( (array) $rep['general']['unallocated'] as $k => $v ) {
 			$unalloc[ (string) $k ] = self::cents( (float) $v );
+		}
+		// Historical costs (1.4.0): outside every figure above, listed apart.
+		$hist   = PL_Report::historical();
+		$h_prod = array();
+		foreach ( $hist['products'] as $h ) {
+			$hc = array();
+			foreach ( (array) $h['costs'] as $cat => $v ) {
+				if ( (float) $v != 0.0 ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- float.
+					$hc[ (string) $cat ] = self::cents( (float) $v );
+				}
+			}
+			$h_prod[] = array(
+				'pid'   => (int) $h['product_id'],
+				'title' => (string) $h['title'],
+				'costs' => $hc,
+				'total' => self::cents( (float) $h['total'] ),
+			);
+		}
+		$h_gen = array();
+		foreach ( (array) $hist['general']['by_category'] as $cat => $v ) {
+			$h_gen[ (string) $cat ] = self::cents( (float) $v );
 		}
 		$totals = array();
 		foreach ( (array) $rep['totals'] as $k => $v ) {
@@ -329,6 +354,14 @@ final class PL_Rest {
 					'total'       => self::cents( (float) $rep['general']['total'] ),
 				),
 				'grand_total' => self::cents( (float) $rep['grand_total'] ),
+				'historical'  => array(
+					'products' => $h_prod,
+					'general'  => array(
+						'by_category' => $h_gen,
+						'total'       => self::cents( (float) $hist['general']['total'] ),
+					),
+					'total'    => self::cents( (float) $hist['total'] ),
+				),
 			)
 		);
 	}

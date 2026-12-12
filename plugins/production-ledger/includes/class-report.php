@@ -290,6 +290,7 @@ final class PL_Report {
 					$r['break_even'] = (int) ceil( -$c['net'] / $c['avg_unit'] );
 				}
 				$r['net_since_start'] = $c['net'];
+				$r['avg_since_start'] = $c['avg_unit'];
 			}
 			unset( $r );
 		}
@@ -331,6 +332,73 @@ final class PL_Report {
 				'available' => $rs['available'],
 				'house'     => $s['house'],
 			),
+		);
+	}
+
+	/**
+	 * Historical entries (1.4.0): costs marked «Ιστορική» (before the start
+	 * of the record, kept for statistics). They stay out of every total of
+	 * the report; this lists them on their own, whatever their date, so a
+	 * reader (orOS Publishing) can show a title's result with them when
+	 * asked. Off-site income entries are left out (costs only); entries of
+	 * no product (pooled or general) are summed as general, since there are
+	 * no orders before the start to spread them over.
+	 *
+	 * @return array{products: array, general: array, total: float}
+	 */
+	public static function historical(): array {
+		$rows = PL_Entries::query(
+			array(
+				'hist'  => true,
+				'test'  => false,
+				'limit' => 5000,
+			)
+		)['rows'];
+		$by  = array();
+		$gen = array();
+		foreach ( $rows as $e ) {
+			$cat = (string) $e['category'];
+			if ( 'offsite' === $cat ) {
+				continue;
+			}
+			$amt = (float) $e['net_amount'];
+			$pid = (int) $e['product_id'];
+			if ( $pid > 0 ) {
+				if ( ! isset( $by[ $pid ] ) ) {
+					$by[ $pid ] = array();
+				}
+				$by[ $pid ][ $cat ] = ( isset( $by[ $pid ][ $cat ] ) ? $by[ $pid ][ $cat ] : 0.0 ) + $amt;
+			} else {
+				$gen[ $cat ] = ( isset( $gen[ $cat ] ) ? $gen[ $cat ] : 0.0 ) + $amt;
+			}
+		}
+		$products = array();
+		$total    = 0.0;
+		foreach ( $by as $pid => $costs ) {
+			foreach ( $costs as $k => $v ) {
+				$costs[ $k ] = round( $v, 2 );
+			}
+			$sum        = round( array_sum( $costs ), 2 );
+			$total     += $sum;
+			$title      = get_the_title( $pid );
+			$products[] = array(
+				'product_id' => (int) $pid,
+				'title'      => '' !== (string) $title ? html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' ) : '#' . $pid,
+				'costs'      => $costs,
+				'total'      => $sum,
+			);
+		}
+		foreach ( $gen as $k => $v ) {
+			$gen[ $k ] = round( $v, 2 );
+		}
+		$gen_total = round( array_sum( $gen ), 2 );
+		return array(
+			'products' => $products,
+			'general'  => array(
+				'by_category' => $gen,
+				'total'       => $gen_total,
+			),
+			'total'    => round( $total + $gen_total, 2 ),
 		);
 	}
 
