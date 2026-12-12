@@ -78,6 +78,24 @@
  *  - sr_t_label        name of the fee in cart, checkout and order
  *  - sr_t_p_partner    product-page line of a partner product ({fee})
  *  - sr_t_p_none       product-page line of a product that does not count
+ *
+ * Tracking (tr_*, 1.6.0): the tracking number and link in the «Completed
+ * order» email and in My account:
+ *  - tr_mode           'off' (default) | 'test' (only orders of shop
+ *                      managers get the block) | 'live'
+ *  - tr_carriers       rows { id, name, url }: carriers with their tracking
+ *                      page; {number} in the url is replaced by the number
+ *                      (no {number} = the page only, the customer types it)
+ *  - tr_methods        shipping method type (method_id) => carrier id: the
+ *                      carrier of orders shipped with that method
+ *  - tr_boxnow         read the BOX NOW Delivery plugin's voucher numbers
+ *                      (order meta _boxnow_parcel_ids) for the carrier
+ *                      'boxnow'
+ *  - tr_warn           note + admin notice when an order that ships with a
+ *                      carrier is completed without a number
+ *  - tr_note           order note when the email with the number is sent
+ *  - tr_account        the numbers in My account → order
+ *  - tr_t_* texts      title, line, button, copy — each { el, en }
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -128,6 +146,10 @@ final class SHN_Settings {
 		'sr_t_label'      => 100,
 		'sr_t_p_partner'  => 300,
 		'sr_t_p_none'     => 300,
+		'tr_t_title'      => 100,
+		'tr_t_line'       => 200,
+		'tr_t_button'     => 60,
+		'tr_t_copy'       => 300,
 	);
 
 	/** Most shipping classes and label map rows of the parcels part. */
@@ -136,6 +158,13 @@ final class SHN_Settings {
 
 	/** Most product categories that count toward free shipping. */
 	const MAX_CATS = 200;
+
+	/** Most carriers and shipping method rows of the tracking part. */
+	const MAX_CARRIERS = 10;
+	const MAX_METHODS  = 50;
+
+	/** Placeholder of the tracking number in a carrier's url. */
+	const NUMBER = '{number}';
 
 	/** @var array|null Per-request cache. */
 	private static $cache = null;
@@ -314,6 +343,43 @@ final class SHN_Settings {
 				'el' => 'Αυτό το προϊόν δεν μετράει για τη δωρεάν αποστολή.',
 				'en' => 'This product does not count toward free shipping.',
 			),
+
+			'tr_mode'           => 'off',
+			'tr_carriers'       => array(
+				array(
+					'id'   => 'boxnow',
+					'name' => 'BOX NOW',
+					'url'  => 'https://t.boxnow.gr/?track={number}',
+				),
+				array(
+					'id'   => 'acs',
+					'name' => 'ACS',
+					'url'  => 'https://www.acscourier.net/el/track-and-trace',
+				),
+			),
+			'tr_methods'        => array(
+				'box_now_delivery' => 'boxnow',
+			),
+			'tr_boxnow'         => true,
+			'tr_warn'           => true,
+			'tr_note'           => true,
+			'tr_account'        => true,
+			'tr_t_title'        => array(
+				'el' => 'Παρακολούθηση αποστολής',
+				'en' => 'Track your parcel',
+			),
+			'tr_t_line'         => array(
+				'el' => '{carrier} · αριθμός αποστολής: {number}',
+				'en' => '{carrier} · tracking number: {number}',
+			),
+			'tr_t_button'       => array(
+				'el' => 'Παρακολούθηση δέματος',
+				'en' => 'Track parcel',
+			),
+			'tr_t_copy'         => array(
+				'el' => 'Γράψτε τον αριθμό αποστολής στη σελίδα παρακολούθησης της {carrier}.',
+				'en' => 'Enter the tracking number on the {carrier} tracking page.',
+			),
 		);
 	}
 
@@ -481,6 +547,25 @@ final class SHN_Settings {
 			}
 		}
 
+		// Tracking.
+		$s['tr_mode'] = self::pick( $raw, 'tr_mode', array( 'off', 'test', 'live' ), $d['tr_mode'] );
+		foreach ( array( 'tr_boxnow', 'tr_warn', 'tr_note', 'tr_account' ) as $k ) {
+			$s[ $k ] = isset( $raw[ $k ] ) ? (bool) $raw[ $k ] : $d[ $k ];
+		}
+		$s['tr_carriers'] = isset( $raw['tr_carriers'] ) && is_array( $raw['tr_carriers'] ) ? self::carriers( $raw['tr_carriers'] ) : $d['tr_carriers'];
+		$s['tr_methods']  = $d['tr_methods'];
+		if ( isset( $raw['tr_methods'] ) && is_array( $raw['tr_methods'] ) ) {
+			$ids             = array_column( $s['tr_carriers'], 'id' );
+			$s['tr_methods'] = array();
+			foreach ( $raw['tr_methods'] as $method => $carrier ) {
+				$method  = is_string( $method ) ? sanitize_key( $method ) : '';
+				$carrier = is_string( $carrier ) ? sanitize_key( $carrier ) : '';
+				if ( '' !== $method && strlen( $method ) <= 100 && in_array( $carrier, $ids, true ) && count( $s['tr_methods'] ) < self::MAX_METHODS ) {
+					$s['tr_methods'][ $method ] = $carrier;
+				}
+			}
+		}
+
 		// Texts (Bible §14.17): plain text, length limit, empty English → Greek.
 		foreach ( self::TEXTS as $k => $len ) {
 			$s[ $k ] = array();
@@ -494,6 +579,59 @@ final class SHN_Settings {
 		}
 
 		return $s;
+	}
+
+	/**
+	 * Carrier rows { id, name, url }: id a key (from the name when empty),
+	 * unique; name plain text; url https only, with the {number}
+	 * placeholder kept. Rows without a name or a valid url are dropped.
+	 */
+	public static function carriers( array $raw ): array {
+		$out = array();
+		foreach ( $raw as $row ) {
+			if ( ! is_array( $row ) || count( $out ) >= self::MAX_CARRIERS ) {
+				continue;
+			}
+			$name = isset( $row['name'] ) && is_string( $row['name'] ) ? mb_substr( trim( sanitize_text_field( $row['name'] ) ), 0, 60 ) : '';
+			$id   = isset( $row['id'] ) && is_string( $row['id'] ) ? sanitize_key( $row['id'] ) : '';
+			if ( '' === $id ) {
+				$id = sanitize_key( str_replace( '-', '_', sanitize_title( $name ) ) );
+			}
+			$id  = substr( $id, 0, 40 );
+			$url = isset( $row['url'] ) && is_string( $row['url'] ) ? self::tracking_url( $row['url'] ) : '';
+			if ( '' === $name || '' === $id || '' === $url ) {
+				continue;
+			}
+			foreach ( $out as $o ) {
+				if ( $o['id'] === $id ) {
+					continue 2;
+				}
+			}
+			$out[] = array(
+				'id'   => $id,
+				'name' => $name,
+				'url'  => $url,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * A carrier's tracking url: https only, at most 300 characters. The
+	 * {number} placeholder survives esc_url_raw(), which would strip braces.
+	 */
+	public static function tracking_url( string $url ): string {
+		$url = trim( $url );
+		if ( '' === $url || strlen( $url ) > 300 || 0 !== stripos( $url, 'https://' ) ) {
+			return '';
+		}
+		$token = 'shnnumbertoken';
+		$clean = esc_url_raw( str_replace( self::NUMBER, $token, $url ), array( 'https' ) );
+		$host  = '' === $clean ? '' : (string) wp_parse_url( $clean, PHP_URL_HOST );
+		if ( '' === $host || false === strpos( $host, '.' ) ) {
+			return '';
+		}
+		return str_replace( $token, self::NUMBER, $clean );
 	}
 
 	/** Shipping class slugs: unique, at most MAX_CLASSES. */

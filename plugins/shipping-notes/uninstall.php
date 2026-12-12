@@ -1,16 +1,18 @@
 <?php
 /**
- * Shipping Notes — uninstall.php (v1.1.0)
+ * Shipping Notes — uninstall.php (v1.6.0)
  *
  * Deleted:
  *  - Option shn_settings.
- *  - Transients shn_aui_msg_{uid} (PRG notices).
+ *  - Transients shn_aui_msg_{uid} (PRG notices) and shn_tr_warn_{uid}
+ *    (orders completed without a tracking number, 1.6.0).
  *  - Product meta _shn_prep_min, _shn_prep_max, _shn_available_from.
  *  - Product category meta shn_prep_min, shn_prep_max.
  *  - Multisite: every site ONCE (the main site included in the loop).
  *
  * Kept: the parcel name on shipping lines of orders (meta shn_parcel,
- * 1.1.0): it is part of the order record (Bible §12). The rs_lang user
+ * 1.1.0) and the tracking numbers typed on orders (meta _shn_tracking,
+ * 1.6.0): they are part of the order record (Bible §12). The rs_lang user
  * meta belongs to Revenue Splitter and is not touched.
  */
 
@@ -27,9 +29,11 @@ function shn_uninstall_site(): void {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-off uninstall cleanup.
 	$wpdb->query(
 		$wpdb->prepare(
-			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
 			$wpdb->esc_like( '_transient_shn_aui_msg_' ) . '%',
-			$wpdb->esc_like( '_transient_timeout_shn_aui_msg_' ) . '%'
+			$wpdb->esc_like( '_transient_timeout_shn_aui_msg_' ) . '%',
+			$wpdb->esc_like( '_transient_shn_tr_warn_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_shn_tr_warn_' ) . '%'
 		)
 	);
 

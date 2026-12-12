@@ -1,15 +1,15 @@
 === Shipping Notes ===
 Contributors: koulaxizis
 Donate link: https://noxpress.tech/support/
-Tags: woocommerce, free shipping, progress bar, delivery time, printful
+Tags: woocommerce, free shipping, delivery time, tracking number, printful
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.6.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
-Two messages for your customers: how much is left for free shipping (with a progress bar) in the cart, mini-cart and checkout, and how many business days delivery takes on the product page.
+Two messages for your customers: how much is left for free shipping (with a progress bar) in the cart, mini-cart and checkout, and how many business days delivery takes on the product page. Plus the tracking number and link in the «Completed order» email.
 
 == Description ==
 
@@ -40,6 +40,16 @@ Two messages for your customers: how much is left for free shipping (with a prog
 * Optional line under the price of partner products ("Printed to order · ships separately from the other products").
 * Partner parcels are recognised from the Printful plugin's own parcel, or from the WooCommerce shipping classes you choose. Off by default, with its own test mode.
 
+**Tracking**
+
+* The tracking number and a "Track parcel" button in the "Completed order" email (HTML and plain text) and in My account → order.
+* BOX NOW: the voucher numbers the BOX NOW Delivery plugin keeps on the order are used by themselves, with a link straight to the parcel. Other carriers: a "Tracking number" box on the order screen (classic and HPOS), up to 5 numbers per order. Type the number before you mark the order "Completed": it goes out in that same email.
+* Carriers with their tracking page; `{number}` in the address opens the parcel directly, otherwise the button opens the page and the email tells the customer to type the number there. One carrier per shipping method type (e.g. Flat rate → your courier, local pickup → none).
+* Completing an order that ships with a carrier but has no number adds an order note and an admin notice; it never blocks the order. An order action resends the "Completed order" email with the number, and an order note records each email that carried one.
+* Parcels of a print-on-demand partner (e.g. Printful) are left out, since the partner sends its own tracking.
+* Abilities `shipping-notes/tracking-get` and `shipping-notes/tracking-set` (WordPress 6.9+, `manage_woocommerce`) for remote tools.
+* Off by default, with a test mode that adds the block only to orders of shop managers.
+
 **Placement**
 
 * Shortcodes `[nox_free_shipping]` and `[nox_delivery]` (or `[nox_delivery id="123"]` for a specific product).
@@ -67,6 +77,7 @@ Two messages for your customers: how much is left for free shipping (with a prog
 * `shn_text` ( string $text, string $key, string $lang ): change any customer text.
 * `shn_partner_package` ( bool $partner, array $package ), `shn_partner_rate` ( bool $partner, string $method_id ) and `shn_partner_product` ( bool $partner, WC_Product $product ): which parcels, rates and products belong to the partner.
 * The cart data is also available to Store API clients under the `shipping-notes` extension key (read-only).
+* `shn_tracking_numbers` ( array $rows, WC_Order $order ) and `shn_tracking_url` ( string $url, string $number, string $carrier ): the tracking rows of an order and the link of one number.
 
 == Installation ==
 
@@ -108,6 +119,13 @@ The free shipping bar does. The parcel names, the "two parcels" message and the 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.6.0 =
+* New module «Παρακολούθηση» (Tracking, tab of its own, off by default, test mode): the tracking number and a «Track parcel» button in the «Completed order» email (HTML and plain text, before the order table) and in My account → order.
+* BOX NOW numbers come from the voucher the BOX NOW Delivery plugin keeps on the order (meta `_boxnow_parcel_ids`, read live), linked to `https://t.boxnow.gr/?track={number}`. Other carriers: a «Tracking number» box on the order screen (classic and HPOS) that saves before WooCommerce changes the status, so a number typed together with «Completed» goes out in that email.
+* Carriers with editable tracking pages (`{number}` placeholder, or the page only with a «type the number there» line), one carrier per shipping method type; partner (Printful) parcels are skipped.
+* Completing an order that ships with a carrier but has no number adds an order note and an admin notice (never blocks); order action «Resend the Completed order email»; order note for each email that carried a number.
+* Abilities `shipping-notes/tracking-get` and `shipping-notes/tracking-set` (`manage_woocommerce`); filters `shn_tracking_numbers` and `shn_tracking_url`.
 
 = 1.5.4 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

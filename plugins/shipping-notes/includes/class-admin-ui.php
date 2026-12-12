@@ -13,6 +13,9 @@
  *              names, notice, partner rate labels, order list, product hint
  *  - rules     shipping rules (1.5.0): partner products, flat fee, large
  *              fee, tax, categories that count toward free shipping
+ *  - tracking  tracking numbers (1.6.0): mode, carriers and their tracking
+ *              pages, carrier per shipping method, BOX NOW, warning, note,
+ *              My account, texts
  *  - preview   what a cart of X in zone Y shows; the estimate of a product
  *              with today's dates (read-only GET)
  *  - tools     settings export / import, shortcodes and blocks
@@ -50,6 +53,7 @@ final class SHN_Admin_UI {
 			'delivery' => __( 'Χρόνος παράδοσης', 'shipping-notes' ),
 			'parcels'  => __( 'Δέματα', 'shipping-notes' ),
 			'rules'    => __( 'Κανόνες αποστολής', 'shipping-notes' ),
+			'tracking' => __( 'Παρακολούθηση', 'shipping-notes' ),
 			'preview'  => __( 'Προεπισκόπηση', 'shipping-notes' ),
 			'tools'    => __( 'Εργαλεία', 'shipping-notes' ),
 		);
@@ -146,6 +150,9 @@ final class SHN_Admin_UI {
 					break;
 				case 'rules':
 					self::render_rules();
+					break;
+				case 'tracking':
+					self::render_tracking();
 					break;
 				case 'preview':
 					self::render_preview();
@@ -881,6 +888,129 @@ final class SHN_Admin_UI {
 	}
 
 	/* ---------------------------------------------------------------------
+	 * Tab: tracking
+	 * ------------------------------------------------------------------- */
+
+	/** Shipping method types (method_id => title) used in the zones, plus the mapped ones. */
+	private static function method_types(): array {
+		$out   = array();
+		$zones = class_exists( 'WC_Shipping_Zones' ) ? WC_Shipping_Zones::get_zones() : array();
+		$list  = array();
+		foreach ( $zones as $z ) {
+			foreach ( (array) ( $z['shipping_methods'] ?? array() ) as $m ) {
+				$list[] = $m;
+			}
+		}
+		if ( class_exists( 'WC_Shipping_Zone' ) ) {
+			$rest = new WC_Shipping_Zone( 0 );
+			foreach ( $rest->get_shipping_methods() as $m ) {
+				$list[] = $m;
+			}
+		}
+		foreach ( $list as $m ) {
+			if ( $m instanceof WC_Shipping_Method && ! isset( $out[ $m->id ] ) ) {
+				$out[ (string) $m->id ] = (string) $m->get_method_title();
+			}
+		}
+		foreach ( array_keys( SHN_Settings::get()['tr_methods'] ) as $id ) {
+			if ( ! isset( $out[ $id ] ) ) {
+				$out[ $id ] = $id;
+			}
+		}
+		return $out;
+	}
+
+	private static function render_tracking(): void {
+		$s        = SHN_Settings::get();
+		$carriers = $s['tr_carriers'];
+		$rows     = array_merge(
+			$carriers,
+			array_fill(
+				0,
+				max( 0, min( 2, SHN_Settings::MAX_CARRIERS - count( $carriers ) ) ),
+				array(
+					'id'   => '',
+					'name' => '',
+					'url'  => '',
+				)
+			)
+		);
+		?>
+		<p class="description shn-mt-8"><?php esc_html_e( 'Ο αριθμός και ο σύνδεσμος παρακολούθησης φτάνουν στον πελάτη με το email «Ολοκληρωμένη παραγγελία» και φαίνονται στον λογαριασμό του. Τους αριθμούς του BOX NOW τους παίρνει μόνο του από το voucher· για τις άλλες μεταφορικές τους γράφεις στο πλαίσιο «Αριθμός αποστολής» της παραγγελίας, πριν την ολοκληρώσεις.', 'shipping-notes' ); ?></p>
+		<form method="post">
+			<?php self::nonce_field(); ?>
+			<input type="hidden" name="shn_action" value="save_tracking" />
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Λειτουργία', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<?php self::mode_field( 'shn_tr_mode', $s['tr_mode'] ); ?>
+				<p class="description"><?php esc_html_e( 'Σε δοκιμή το μπλοκ μπαίνει μόνο σε παραγγελίες πελατών που είναι διαχειριστές του καταστήματος. Το πλαίσιο στην παραγγελία, οι προειδοποιήσεις και η επανάληψη του email δουλεύουν και στη δοκιμή.', 'shipping-notes' ); ?></p>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Μεταφορικές', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<table class="widefat striped shn-table shn-texts"><thead><tr><th><?php esc_html_e( 'Κωδικός', 'shipping-notes' ); ?></th><th><?php esc_html_e( 'Όνομα', 'shipping-notes' ); ?></th><th><?php esc_html_e( 'Σελίδα παρακολούθησης', 'shipping-notes' ); ?></th></tr></thead><tbody>
+				<?php
+				foreach ( $rows as $i => $c ) {
+					echo '<tr><td><input type="text" name="shn_tr_carriers[' . (int) $i . '][id]" value="' . esc_attr( $c['id'] ) . '" maxlength="40" size="10" /></td>';
+					echo '<td><input type="text" name="shn_tr_carriers[' . (int) $i . '][name]" value="' . esc_attr( $c['name'] ) . '" maxlength="60" /></td>';
+					echo '<td><input type="url" name="shn_tr_carriers[' . (int) $i . '][url]" value="' . esc_attr( $c['url'] ) . '" maxlength="300" placeholder="https://" /></td></tr>';
+				}
+				?>
+				</tbody></table>
+				<p class="description shn-mt-8"><?php esc_html_e( 'Μόνο https. Το {number} στη διεύθυνση γίνεται ο αριθμός αποστολής, ώστε το κουμπί να ανοίγει κατευθείαν το δέμα. Χωρίς {number} το κουμπί ανοίγει τη σελίδα και ο πελάτης γράφει εκεί τον αριθμό. Ο κωδικός «boxnow» είναι αυτός που παίρνει τους αριθμούς του BOX NOW. Σβήσε όνομα και διεύθυνση για να βγάλεις μια μεταφορική.', 'shipping-notes' ); ?></p>
+				<?php self::checkbox( 'shn_tr_boxnow', $s['tr_boxnow'], __( 'Αριθμοί BOX NOW αυτόματα από το voucher του plugin BOX NOW Delivery', 'shipping-notes' ) ); ?>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Μεταφορική ανά τρόπο αποστολής', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<p class="description"><?php esc_html_e( 'Ποια μεταφορική στέλνει τις παραγγελίες κάθε τρόπου αποστολής. Χωρίς μεταφορική (π.χ. παραλαβή από το κατάστημα) η παραγγελία δεν περιμένει αριθμό. Τα δέματα του συνεργάτη παραγωγής (π.χ. Printful) δεν μετράνε: εκείνος στέλνει δικό του email.', 'shipping-notes' ); ?></p>
+				<table class="widefat striped shn-table shn-mt-8"><tbody>
+				<?php
+				foreach ( self::method_types() as $id => $title ) {
+					$cur = $s['tr_methods'][ $id ] ?? '';
+					echo '<tr><td>' . esc_html( $title ) . ' <code>' . esc_html( $id ) . '</code></td><td><select name="shn_tr_methods[' . esc_attr( $id ) . ']"><option value="">' . esc_html__( '— χωρίς μεταφορική —', 'shipping-notes' ) . '</option>';
+					foreach ( $carriers as $c ) {
+						echo '<option value="' . esc_attr( $c['id'] ) . '" ' . selected( $cur, $c['id'], false ) . '>' . esc_html( $c['name'] ) . '</option>';
+					}
+					echo '</select></td></tr>';
+				}
+				?>
+				</tbody></table>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Παραγγελία και πελάτης', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<?php
+				self::checkbox( 'shn_tr_warn', $s['tr_warn'], __( 'Προειδοποίηση και σημείωση όταν ολοκληρώνεται παραγγελία με μεταφορική χωρίς αριθμό αποστολής', 'shipping-notes' ) );
+				self::checkbox( 'shn_tr_note', $s['tr_note'], __( 'Σημείωση στην παραγγελία όταν σταλεί το email με τον αριθμό', 'shipping-notes' ) );
+				self::checkbox( 'shn_tr_account', $s['tr_account'], __( 'Ο αριθμός και στον λογαριασμό του πελάτη (Ο λογαριασμός μου → παραγγελία)', 'shipping-notes' ) );
+				?>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Κείμενα', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<?php
+				self::lang_field( $s['lang'] );
+				self::texts_table(
+					$s,
+					array(
+						'tr_t_title'  => __( 'Τίτλος', 'shipping-notes' ),
+						'tr_t_line'   => __( 'Γραμμή αριθμού', 'shipping-notes' ),
+						'tr_t_button' => __( 'Κουμπί', 'shipping-notes' ),
+						'tr_t_copy'   => __( 'Οδηγία όταν η σελίδα δεν δέχεται τον αριθμό', 'shipping-notes' ),
+					)
+				);
+				?>
+				<p class="description"><?php esc_html_e( 'Placeholders: {carrier} το όνομα της μεταφορικής, {number} ο αριθμός αποστολής.', 'shipping-notes' ); ?></p>
+			</div>
+
+			<p class="shn-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση ρυθμίσεων', 'shipping-notes' ); ?></button></p>
+		</form>
+		<?php
+	}
+
+	/* ---------------------------------------------------------------------
 	 * Tab: tools
 	 * ------------------------------------------------------------------- */
 
@@ -904,7 +1034,7 @@ final class SHN_Admin_UI {
 					<tr><td><code>[nox_free_shipping]</code></td><td><?php esc_html_e( 'Το μήνυμα δωρεάν αποστολής για το καλάθι του επισκέπτη, οπουδήποτε. Ανανεώνεται μαζί με το καλάθι.', 'shipping-notes' ); ?></td></tr>
 					<tr><td><code>[nox_delivery]</code> · <code>[nox_delivery id="123"]</code></td><td><?php esc_html_e( 'Ο χρόνος παράδοσης του τρέχοντος ή ενός συγκεκριμένου προϊόντος.', 'shipping-notes' ); ?></td></tr>
 					<tr><td><?php esc_html_e( 'Μπλοκ', 'shipping-notes' ); ?></td><td><?php esc_html_e( '«Δωρεάν αποστολή (Shipping Notes)» και «Χρόνος παράδοσης (Shipping Notes)», στην ομάδα WooCommerce του editor.', 'shipping-notes' ); ?></td></tr>
-					<tr><td><?php esc_html_e( 'Φίλτρα', 'shipping-notes' ); ?></td><td><code>shn_text</code> · <code>shn_threshold</code> · <code>shn_available_from</code> · <code>shn_partner_package</code> · <code>shn_partner_rate</code> · <code>shn_partner_product</code></td></tr>
+					<tr><td><?php esc_html_e( 'Φίλτρα', 'shipping-notes' ); ?></td><td><code>shn_text</code> · <code>shn_threshold</code> · <code>shn_available_from</code> · <code>shn_partner_package</code> · <code>shn_partner_rate</code> · <code>shn_partner_product</code> · <code>shn_tracking_numbers</code> · <code>shn_tracking_url</code></td></tr>
 				</tbody>
 			</table>
 		</div>
@@ -956,6 +1086,9 @@ final class SHN_Admin_UI {
 				break;
 			case 'save_rules':
 				self::redirect( 'rules', self::do_save_rules() );
+				break;
+			case 'save_tracking':
+				self::redirect( 'tracking', self::do_save_tracking() );
 				break;
 			default:
 				self::redirect( 'free', array( self::msg( 'error', __( 'Άγνωστη ενέργεια.', 'shipping-notes' ) ) ) );
@@ -1147,6 +1280,42 @@ final class SHN_Admin_UI {
 		}
 		if ( 'off' !== $s['sr_mode'] && $s['sr_large_classes'] && $s['sr_fee_large'] <= 0 ) {
 			$msgs[] = self::msg( 'warning', __( 'Διάλεξες κλάσεις για μεγάλα προϊόντα χωρίς χρέωση: ισχύει η απλή χρέωση.', 'shipping-notes' ) );
+		}
+		return $msgs;
+	}
+
+	private static function do_save_tracking(): array {
+		$raw            = SHN_Settings::get();
+		$raw['lang']    = sanitize_key( self::post( 'shn_lang' ) );
+		$raw['tr_mode'] = sanitize_key( self::post( 'shn_tr_mode' ) );
+		foreach ( array( 'tr_boxnow', 'tr_warn', 'tr_note', 'tr_account' ) as $k ) {
+			$raw[ $k ] = '1' === self::post( 'shn_' . $k );
+		}
+		$posted             = array_values( self::post_array( 'shn_tr_carriers' ) );
+		$raw['tr_carriers'] = $posted;
+		$methods            = array();
+		foreach ( self::post_array( 'shn_tr_methods' ) as $method => $carrier ) {
+			if ( is_string( $carrier ) && '' !== $carrier ) {
+				$methods[ (string) $method ] = $carrier;
+			}
+		}
+		$raw['tr_methods'] = $methods;
+		$raw               = self::posted_texts( $raw, array( 'tr_t_title', 'tr_t_line', 'tr_t_button', 'tr_t_copy' ) );
+
+		SHN_Settings::save( $raw );
+		$s    = SHN_Settings::get();
+		$msgs = array( self::msg( 'success', __( 'Οι ρυθμίσεις αποθηκεύτηκαν.', 'shipping-notes' ) ) );
+		$kept = 0;
+		foreach ( $posted as $row ) {
+			if ( is_array( $row ) && ( '' !== trim( (string) ( $row['name'] ?? '' ) ) || '' !== trim( (string) ( $row['url'] ?? '' ) ) ) ) {
+				++$kept;
+			}
+		}
+		if ( $kept > count( $s['tr_carriers'] ) ) {
+			$msgs[] = self::msg( 'warning', __( 'Κάποια μεταφορική δεν αποθηκεύτηκε: θέλει όνομα και διεύθυνση https.', 'shipping-notes' ) );
+		}
+		if ( 'off' !== $s['tr_mode'] && ! $s['tr_methods'] ) {
+			$msgs[] = self::msg( 'warning', __( 'Κανένας τρόπος αποστολής δεν έχει μεταφορική: μόνο οι αριθμοί που γράφεις στην παραγγελία φτάνουν στον πελάτη.', 'shipping-notes' ) );
 		}
 		return $msgs;
 	}
