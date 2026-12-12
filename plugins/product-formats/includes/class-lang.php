@@ -251,6 +251,8 @@ final class PFM_Lang {
 		'Η προεπισκόπηση σβήστηκε.' => 'The preview was cleared.',
 		'Θέση πίνακα' => 'Table position',
 		'Κάνε Book τα προϊόντα με μορφή Έντυπο ή Ηλεκτρονικό βιβλίο και Audiobook τα ηχητικά, όταν δεν έχουν ήδη τύπο έργου' => 'Make products of format Print or E-book a Book and audiobooks an Audiobook, when they have no work type yet',
+		'Προϊόντα χωρίς τιμή (π.χ. τραγούδια και ηχητικά μόνο για streaming): περιγράφονται ως έργο (MusicRecording με ISRC, αλλιώς CreativeWork) και όχι ως Product χωρίς προσφορά' => 'Products without a price (e.g. songs and audiobooks for streaming only): described as a work (MusicRecording with an ISRC, else CreativeWork), not as a Product without an offer',
+		'Με το schema ενεργό, το GTIN γράφεται πάντα μόνο με ψηφία (gtin13 κ.λπ.) και ένα προϊόν με ISBN-13 χωρίς μορφή γίνεται Book.' => 'With the schema on, the GTIN is always written as digits only (gtin13 etc.) and a product with an ISBN-13 and no format becomes a Book.',
 		'Κάτω από τα στοιχεία προϊόντος (κωδικός, κατηγορίες)' => 'Below the product meta (SKU, categories)',
 		'Κείμενο' => 'Text',
 		'Λέξεις για σκληρόδετο' => 'Words for hardcover',

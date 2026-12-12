@@ -5,7 +5,7 @@ Tags: cache, page cache, performance, minify, lazy load
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.15
+Stable tag: 1.1.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -79,6 +79,15 @@ The drop-in (only if it is ours), the `WP_CACHE` line (only if Fast Pages added 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: "YouTube in HD" (youtube_hd). The video shows its largest thumbnail, and YouTube's own player takes its place as soon as it is on screen (for example when its product tab opens), so it starts at the normal player's quality instead of the lowest one of an autoplay frame made on click. Videos in hidden tabs no longer load YouTube's scripts with the page. A click before that loads the player with autoplay; a missing HD thumbnail falls back to the standard one.
+* New: "The main product image shows at once" (lcp_product). Product pages preload the main gallery image (with its srcset and sizes) at high priority, and the gallery no longer waits for WooCommerce's gallery script to become visible; with the slider on, the other gallery images stay hidden until the slider wraps them. Works with or without the page cache.
+* New: refresh instead of emptying (refresh, on by default). Plugin and theme updates, plugin (de)activation, menus, widgets, the Customizer, site title, WooCommerce settings and the suite's "purge all" keep the cached pages and let the preload rebuild them in the background, so visitors never meet an empty cache. A theme switch, permalink or front page change still empties it, as does the admin's "purge all". Needs the preload; without it, or from a visitor's request, the cache is emptied as before.
+* New: the preload's requests carry a secret warm key (option fpg_warm, in the drop-in config), so a host cache in front of PHP (nginx FastCGI, Varnish) cannot answer them and the pages really get stored. The key is removed from the request before WordPress sees it; a wrong key is an ordinary query and nothing is stored.
+* New: the preload notes the host cache headers of the home page (x-fastcgi-cache, x-cache, cf-cache-status and others), shown on the settings page with what it means, and in the status ability (host_cache, refresh_at, warm_key).
+* New: header X-Fast-Pages-Stored with the time the page was stored, so a copy that a host cache replays with an old X-Fast-Pages header can be recognised.
+* New: action fpg_purged( string[] $urls ) after each purge or refresh (empty = everything), for a host cache purger.
 
 = 1.0.15 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

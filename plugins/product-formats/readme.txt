@@ -5,7 +5,7 @@ Tags: woocommerce, product formats, ebook, audiobook, linked products
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.7
+Stable tag: 1.4.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -88,6 +88,11 @@ The plugin's options, works, product meta and transients are removed, including 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.4.0 =
+* Fix: the book schema writes GTIN and ISBN as digits only. Rank Math's gtin with hyphens (978-618-…) is replaced by gtin13 (or gtin8 / gtin12 / gtin14 by length) and isbn, the form Google reads.
+* Fix: a product with an ISBN-13 but no format chosen also gets the Book type, when "add Book type" is on.
+* New: "Products without a price as works" (unpriced, on by default). A product with no price and no offers (streaming music, audiobooks, films) is described as a work instead of a Product without offers, which Google reports as an error: MusicRecording (with isrcCode) when it has an ISRC, else CreativeWork. Shop-only properties are removed; filter pfm_unpriced_schema to change the result.
 
 = 1.3.7 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

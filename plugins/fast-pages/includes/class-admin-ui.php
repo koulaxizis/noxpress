@@ -289,6 +289,12 @@ final class FPG_Admin_UI {
 				self::badge( 'muted', 0 === (int) $s['life'] ? __( 'μέχρι το επόμενο καθάρισμα', 'fast-pages' ) : sprintf( _n( '%d ώρα', '%d ώρες', (int) $s['life'], 'fast-pages' ), (int) $s['life'] ) )
 			);
 			self::line( __( 'Τελευταίο πλήρες καθάρισμα', 'fast-pages' ), self::badge( 'muted', self::when( $st['last_purge'] ) ) );
+			if ( $st['refresh_at'] ) {
+				self::line( __( 'Τελευταία ανανέωση', 'fast-pages' ), self::badge( 'muted', self::when( $st['refresh_at'] ) ), __( 'Οι σελίδες έμειναν στην cache και το preload τις ξαναφτιάχνει μία μία.', 'fast-pages' ) );
+			}
+			if ( '' !== $st['host'] ) {
+				self::line( __( 'Cache του server', 'fast-pages' ), self::badge( 'warn', $st['host'] ), __( 'Ο server έχει δική του cache μπροστά από το WordPress. Οι επισκέπτες παίρνουν το αντίγραφό της μέχρι να λήξει, και το καθάρισμα του Fast Pages δεν το σβήνει. Ζήτησε από τον πάροχο μικρή διάρκεια (π.χ. 10 λεπτά) ή καθάρισμα μαζί με το Fast Pages. Το preload την παρακάμπτει, ώστε οι σελίδες να γράφονται κανονικά.', 'fast-pages' ) );
+			}
 			$states = array(
 				'never'   => __( 'δεν έτρεξε ακόμα', 'fast-pages' ),
 				'running' => __( 'τρέχει', 'fast-pages' ),
@@ -387,6 +393,7 @@ final class FPG_Admin_UI {
 		<div class="fpg-zone">
 			<?php
 			self::checkbox( 'preload', __( 'Γέμισμα της cache στο παρασκήνιο', 'fast-pages' ), __( 'Από το sitemap (Rank Math, Yoast ή του WordPress), μετά από κάθε πλήρες καθάρισμα και μία φορά ανά διάρκεια. Οι σελίδες που καθαρίστηκαν μπαίνουν πρώτες.', 'fast-pages' ) );
+			self::checkbox( 'refresh', __( 'Ανανέωση αντί για άδειασμα στις αλλαγές όλου του site', 'fast-pages' ), __( 'Ενημερώσεις plugins και θέματος, μενού, widgets, Customizer, ρυθμίσεις WooCommerce: οι σελίδες μένουν στην cache και το preload τις ξαναφτιάχνει στο παρασκήνιο. Αλλαγή θέματος ή permalinks αδειάζει πάντα την cache. Χρειάζεται το preload.', 'fast-pages' ) );
 			self::select( 'rate', __( 'Ρυθμός', 'fast-pages' ), $rates, __( 'Χαμηλά για μικρούς servers.', 'fast-pages' ) );
 			echo '<label class="fpg-label" for="fpg_preload_max">' . esc_html__( 'Το πολύ σελίδες ανά preload', 'fast-pages' ) . '</label>';
 			echo '<input type="number" min="50" max="10000" step="50" id="fpg_preload_max" name="fpg[preload_max]" value="' . esc_attr( (string) $s['preload_max'] ) . '" />';
@@ -430,6 +437,8 @@ final class FPG_Admin_UI {
 		<div class="fpg-zone">
 			<?php
 			self::checkbox( 'youtube', __( 'YouTube ως εικόνα με κουμπί', 'fast-pages' ), __( 'Ο player (και τα cookies του YouTube) φορτώνει μόνο με το κλικ, από το youtube-nocookie.com.', 'fast-pages' ) );
+			self::checkbox( 'youtube_hd', __( 'YouTube σε HD: εικόνα μέχρι να φανεί, μετά ο κανονικός player', 'fast-pages' ), __( 'Μεγάλη εικόνα του βίντεο, και ο player του YouTube μπαίνει στη θέση της μόλις φανεί στην οθόνη (π.χ. όταν ανοίξει η καρτέλα του), οπότε ξεκινά με την ποιότητα του κανονικού player. Τα κρυφά βίντεο δεν φορτώνουν. Αν είναι ανοιχτό και το από πάνω, ισχύει αυτό.', 'fast-pages' ) );
+			self::checkbox( 'lcp_product', __( 'Η κύρια εικόνα του προϊόντος εμφανίζεται αμέσως', 'fast-pages' ), __( 'Preload της εικόνας με υψηλή προτεραιότητα, και η γκαλερί δεν περιμένει το script του WooCommerce για να φανεί. Ισχύει σε όλες τις σελίδες προϊόντων, και χωρίς cache.', 'fast-pages' ) );
 			self::checkbox( 'dims', __( 'Διαστάσεις (width / height) στις εικόνες του site που δεν τις έχουν', 'fast-pages' ), __( 'Η σελίδα δεν «πηδάει» όσο φορτώνουν (CLS).', 'fast-pages' ) );
 			self::select(
 				'hover',
@@ -554,12 +563,12 @@ final class FPG_Admin_UI {
 				self::redirect( array( self::msg( 'success', __( 'Το preload σταμάτησε.', 'fast-pages' ) ) ), $tab );
 				break;
 			case 'save_cache':
-				self::save_keys( array( 'life', 'mobile', 'exclude_urls', 'exclude_cookies', 'preload', 'rate', 'preload_max', 'preload_exclude' ) );
+				self::save_keys( array( 'life', 'mobile', 'exclude_urls', 'exclude_cookies', 'preload', 'refresh', 'rate', 'preload_max', 'preload_exclude' ) );
 				FPG_Purge::all();
 				self::redirect( array( self::msg( 'success', __( 'Οι ρυθμίσεις αποθηκεύτηκαν και η cache καθαρίστηκε.', 'fast-pages' ) ) ), $tab );
 				break;
 			case 'save_optimize':
-				self::save_keys( array( 'minify_css', 'minify_js', 'minify_exclude', 'lazy_img', 'lazy_skip', 'lazy_iframe', 'lazy_bg', 'lazy_exclude', 'youtube', 'dims', 'hover' ) );
+				self::save_keys( array( 'minify_css', 'minify_js', 'minify_exclude', 'lazy_img', 'lazy_skip', 'lazy_iframe', 'lazy_bg', 'lazy_exclude', 'youtube', 'youtube_hd', 'lcp_product', 'dims', 'hover' ) );
 				FPG_Purge::all();
 				self::redirect( array( self::msg( 'success', __( 'Οι ρυθμίσεις αποθηκεύτηκαν και η cache καθαρίστηκε.', 'fast-pages' ) ) ), $tab );
 				break;

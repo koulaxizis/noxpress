@@ -1659,6 +1659,8 @@ final class TP_Admin_UI {
 
 				<?php self::render_consent_fields( $s['consent'] ); ?>
 
+				<?php self::render_a11y_fields( $s['a11y'] ); ?>
+
 				<h2 class="tp-h2"><?php esc_html_e( 'Δεδομένα', 'theme-patcher' ); ?></h2>
 				<div class="tp-zone">
 					<label class="tp-check">
@@ -1699,6 +1701,36 @@ final class TP_Admin_UI {
 			</p>
 
 			<?php self::footer(); ?>
+		</div>
+		<?php
+	}
+
+	/** Settings page: accessibility repairs (1.10.0, TP_A11y). */
+	private static function render_a11y_fields( array $a ): void {
+		?>
+		<h2 class="tp-h2"><?php esc_html_e( 'Προσβασιμότητα', 'theme-patcher' ); ?></h2>
+		<div class="tp-zone">
+			<label class="tp-check">
+				<input type="checkbox" name="tp_a11y[on]" value="1" <?php checked( $a['on'] ); ?> />
+				<?php esc_html_e( 'Διορθώσεις προσβασιμότητας στο front end', 'theme-patcher' ); ?>
+			</label>
+			<label class="tp-check">
+				<input type="checkbox" name="tp_a11y[labels]" value="1" <?php checked( $a['labels'] ); ?> />
+				<?php esc_html_e( 'Ονόματα που κρύβουν το ορατό κείμενο: το aria-label φεύγει όταν δεν περιέχει το κείμενο του συνδέσμου ή του κουμπιού (π.χ. τα πλακίδια κατηγοριών του WooCommerce)', 'theme-patcher' ); ?>
+			</label>
+			<label class="tp-check">
+				<input type="checkbox" name="tp_a11y[qty]" value="1" <?php checked( $a['qty'] ); ?> />
+				<?php esc_html_e( 'Κουμπιά ποσότητας − / +: γίνονται κουμπιά με όνομα, που πατιούνται και από το πληκτρολόγιο (αντί για javascript:void(0))', 'theme-patcher' ); ?>
+			</label>
+			<label class="tp-check">
+				<input type="checkbox" name="tp_a11y[contrast]" value="1" <?php checked( $a['contrast'] ); ?> />
+				<?php esc_html_e( 'Αντίθεση κειμένου: όπου είναι κάτω από το όριο WCAG AA (4,5:1), το χρώμα πηγαίνει προς το λευκό ή το μαύρο με την ίδια απόχρωση', 'theme-patcher' ); ?>
+			</label>
+			<p>
+				<label for="tp-a11y-scope"><?php esc_html_e( 'Περιοχές για την αντίθεση (ένας CSS selector ανά γραμμή)', 'theme-patcher' ); ?></label><br />
+				<textarea id="tp-a11y-scope" name="tp_a11y[scope]" rows="4" cols="50" class="code"><?php echo esc_textarea( implode( "\n", $a['scope'] ) ); ?></textarea>
+			</p>
+			<span class="tp-hint"><?php esc_html_e( 'Γίνονται στον browser, μετά τη φόρτωση, με τα χρώματα που βλέπει ο επισκέπτης· δουλεύουν και σε σελίδες από cache. Η εμφάνιση της σελίδας δεν αλλάζει, εκτός από τα χρώματα που δεν περνούν το όριο. Ισχύουν μόνο με τον Theme Patcher ενεργό (και, σε λειτουργία δοκιμής, μόνο για διαχειριστές).', 'theme-patcher' ); ?></span>
 		</div>
 		<?php
 	}
@@ -1856,6 +1888,15 @@ final class TP_Admin_UI {
 			'on'      => ! empty( $c['on'] ),
 			'handles' => isset( $c['handles'] ) && is_string( $c['handles'] ) ? preg_split( '/[\s,]+/', $c['handles'], -1, PREG_SPLIT_NO_EMPTY ) : array(),
 			'cats'    => isset( $c['cats'] ) && is_array( $c['cats'] ) ? array_map( 'strval', $c['cats'] ) : array(),
+		);
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified in route(); whitelisted in TP_Settings::sanitize_a11y().
+		$a         = isset( $_POST['tp_a11y'] ) && is_array( $_POST['tp_a11y'] ) ? wp_unslash( $_POST['tp_a11y'] ) : array();
+		$s['a11y'] = array(
+			'on'       => ! empty( $a['on'] ),
+			'labels'   => ! empty( $a['labels'] ),
+			'qty'      => ! empty( $a['qty'] ),
+			'contrast' => ! empty( $a['contrast'] ),
+			'scope'    => isset( $a['scope'] ) && is_string( $a['scope'] ) ? preg_split( '/\r\n|\r|\n/', $a['scope'], -1, PREG_SPLIT_NO_EMPTY ) : array(),
 		);
 		TP_Settings::save( $s );
 		$care                = TP_Care::get();

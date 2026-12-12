@@ -13,6 +13,14 @@
  * Purged pages are refilled first (urgent list), a full purge restarts the
  * job, and the hourly upkeep deletes expired pages and starts the job again
  * once a lifespan has passed since the last one.
+ *
+ * 1.1.0: requests carry the warm key (?fpg-warm=, FPG_Key), so a host
+ * cache in front of PHP (nginx FastCGI, Varnish) cannot answer them in
+ * place of WordPress and the pages really get stored. A refresh (FPG_Purge,
+ * site-wide changes) keeps the pages and only makes the ones stored before
+ * it count as old here, so visitors keep the fast copy while the job
+ * replaces it. The first request of each job also notes the host cache
+ * headers of the home page (state 'host'), shown on the settings page.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -28,6 +36,9 @@ final class FPG_Preload {
 	const UA      = 'Mozilla/5.0 (compatible; FastPagesPreload/1.0; +https://noxpress.tech)';
 	const UA_M    = 'Mozilla/5.0 (Linux; Android 14; Mobile; FastPagesPreload/1.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
 	const MAX_MAP = 50;
+
+	/** Response headers of host caches in front of PHP (lower case). */
+	const HOST_HEADERS = array( 'x-fastcgi-cache', 'x-proxy-cache', 'x-cache', 'x-cache-status', 'x-srcache-fetch-status', 'x-litespeed-cache', 'x-varnish', 'x-nginx-cache', 'cf-cache-status', 'x-sucuri-cache', 'x-kinsta-cache', 'x-wpe-cached' );
 
 	public static function init(): void {
 		add_action( self::TICK, array( __CLASS__, 'tick' ) );
@@ -214,6 +225,7 @@ final class FPG_Preload {
 		if ( 'running' === $j['state'] ) {
 			if ( ! $j['urls'] && 0 === $j['pos'] ) {
 				list( $j['urls'], $j['source'] ) = self::collect( (int) $s['preload_max'] );
+				FPG_Setup::set_state( array( 'host' => self::host_cache() ) );
 			}
 			while ( $j['pos'] < count( $j['urls'] ) && $fetch < $rate && time() - $start < self::BUDGET ) {
 				$u = $j['urls'][ $j['pos'] ];
@@ -241,7 +253,10 @@ final class FPG_Preload {
 		}
 	}
 
-	/** The page is cached and fresh (desktop file). */
+	/**
+	 * The page is cached and fresh (desktop file): within its lifespan and
+	 * stored after the last refresh (1.1.0).
+	 */
 	private static function fresh( string $url ): bool {
 		$files = FPG_Key::url( $url, FPG_Setup::config() );
 		if ( ! $files ) {
@@ -249,7 +264,10 @@ final class FPG_Preload {
 		}
 		$t    = @filemtime( $files[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		$life = FPG_Settings::life_seconds();
-		return false !== $t && ( 0 === $life || $t + $life > time() + 60 );
+		if ( false === $t || $t < FPG_Setup::state()['refresh_at'] ) {
+			return false;
+		}
+		return 0 === $life || $t + $life > time() + 60;
 	}
 
 	/** Requests a page as a visitor (and as a phone, with the mobile cache). */
@@ -262,8 +280,9 @@ final class FPG_Preload {
 	}
 
 	private static function get( string $url, string $ua ): bool {
-		$r = wp_remote_get(
-			$url,
+		$key = FPG_Setup::warm_key();
+		$r   = wp_remote_get(
+			'' !== $key ? add_query_arg( FPG_Key::WARM_QS, $key, $url ) : $url,
 			array(
 				'timeout'     => 15,
 				'redirection' => 0,
@@ -274,6 +293,35 @@ final class FPG_Preload {
 			)
 		);
 		return ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r );
+	}
+
+	/**
+	 * The host cache headers of the home page as a visitor gets it, e.g.
+	 * "x-fastcgi-cache: HIT" ('' = none seen, or no answer).
+	 */
+	public static function host_cache(): string {
+		$r = wp_remote_head(
+			home_url( '/' ),
+			array(
+				'timeout'     => 10,
+				'redirection' => 0,
+				'user-agent'  => self::UA,
+				'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- core filter.
+				'cookies'     => array(),
+			)
+		);
+		if ( is_wp_error( $r ) ) {
+			return '';
+		}
+		$out = array();
+		foreach ( self::HOST_HEADERS as $h ) {
+			$v = wp_remote_retrieve_header( $r, $h );
+			$v = is_array( $v ) ? implode( ', ', $v ) : (string) $v;
+			if ( '' !== $v ) {
+				$out[] = $h . ': ' . substr( sanitize_text_field( $v ), 0, 60 );
+			}
+		}
+		return implode( '; ', $out );
 	}
 
 	/* =====================================================================

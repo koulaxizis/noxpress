@@ -36,6 +36,11 @@
  *      "on": bool, "handles": [ script handle, … ] (max 10),
  *      "cats": [ "functional"|"analytics"|"performance"|"advertisement", … ]  any one unlocks
  *    },
+ *    "a11y": {                          accessibility repairs (1.10.0), store-wide
+ *      "on": bool, "labels": bool (aria-label that hides the visible text),
+ *      "qty": bool (quantity +/- links become keyboard buttons),
+ *      "contrast": bool, "scope": [ CSS selector, … ] (max 10) where text contrast is repaired
+ *    },
  *    "themes": {
  *      "<stylesheet>": {
  *        "areas":  { "<area id>": { area config } },
@@ -97,6 +102,7 @@ final class TP_Settings {
 
 	const CONSENT_CATS        = array( 'functional', 'analytics', 'performance', 'advertisement' );
 	const MAX_CONSENT_HANDLES = 10;
+	const MAX_A11Y_SCOPE      = 10;
 
 	/** Per-request cache of the decoded option. */
 	private static $cache = null;
@@ -113,6 +119,7 @@ final class TP_Settings {
 			'sale'      => self::sale_defaults(),
 			'badges'    => self::badges_defaults(),
 			'consent'   => self::consent_defaults(),
+			'a11y'      => self::a11y_defaults(),
 			'themes'    => array(),
 		);
 	}
@@ -123,6 +130,21 @@ final class TP_Settings {
 			'on'      => false,
 			'handles' => array( 'mailerlite-rewrite-universal', 'mailerlite-classic-universal' ),
 			'cats'    => array( 'functional', 'analytics' ),
+		);
+	}
+
+	/**
+	 * Accessibility repairs (1.10.0): off; once on, every repair is on.
+	 * The default scope covers WooCommerce's stock text, the footer and
+	 * the CookieYes bar (the low-contrast spots of a classic theme).
+	 */
+	public static function a11y_defaults(): array {
+		return array(
+			'on'       => false,
+			'labels'   => true,
+			'qty'      => true,
+			'contrast' => true,
+			'scope'    => array( '.stock', '.site-footer', '#cookie-law-info-bar', '.cky-consent-container' ),
 		);
 	}
 
@@ -306,6 +328,11 @@ final class TP_Settings {
 		return self::get()['consent'];
 	}
 
+	/** Accessibility repairs (store-wide). */
+	public static function a11y(): array {
+		return self::get()['a11y'];
+	}
+
 	/** Active theme key (child theme stylesheet when a child is active). */
 	public static function theme_key(): string {
 		return (string) get_stylesheet();
@@ -480,6 +507,9 @@ final class TP_Settings {
 		if ( isset( $raw['consent'] ) && is_array( $raw['consent'] ) ) {
 			$out['consent'] = self::sanitize_consent( $raw['consent'] );
 		}
+		if ( isset( $raw['a11y'] ) && is_array( $raw['a11y'] ) ) {
+			$out['a11y'] = self::sanitize_a11y( $raw['a11y'] );
+		}
 
 		if ( isset( $raw['themes'] ) && is_array( $raw['themes'] ) ) {
 			foreach ( $raw['themes'] as $key => $theme ) {
@@ -644,6 +674,34 @@ final class TP_Settings {
 		foreach ( self::CONSENT_CATS as $c ) {
 			if ( in_array( $c, $cats, true ) ) {
 				$out['cats'][] = $c;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Accessibility repairs. The scope is a list of simple CSS selectors
+	 * (letters, digits, # . - _ space > and attribute brackets), unique, at
+	 * most MAX_A11Y_SCOPE; it is printed as JSON for querySelectorAll, which
+	 * only reads it. A missing list (older data) keeps its default.
+	 */
+	public static function sanitize_a11y( array $raw ): array {
+		$def = self::a11y_defaults();
+		$out = array(
+			'on'       => ! empty( $raw['on'] ),
+			'labels'   => array_key_exists( 'labels', $raw ) ? ! empty( $raw['labels'] ) : $def['labels'],
+			'qty'      => array_key_exists( 'qty', $raw ) ? ! empty( $raw['qty'] ) : $def['qty'],
+			'contrast' => array_key_exists( 'contrast', $raw ) ? ! empty( $raw['contrast'] ) : $def['contrast'],
+			'scope'    => array(),
+		);
+		$scope = isset( $raw['scope'] ) && is_array( $raw['scope'] ) ? $raw['scope'] : $def['scope'];
+		foreach ( $scope as $sel ) {
+			$sel = is_string( $sel ) ? trim( preg_replace( '/\s+/', ' ', $sel ) ) : '';
+			if ( 1 === preg_match( '/^[A-Za-z0-9#.\-_ >\[\]=*^$|~"]{1,120}$/', $sel ) && ! in_array( $sel, $out['scope'], true ) ) {
+				$out['scope'][] = $sel;
+			}
+			if ( count( $out['scope'] ) >= self::MAX_A11Y_SCOPE ) {
+				break;
 			}
 		}
 		return $out;

@@ -111,7 +111,10 @@ final class FPG_Cache {
 			}
 			$out = FPG_Optimize::run( $html );
 			if ( FPG_Files::write( self::req()['file'], $out ) ) {
-				self::header( 'MISS' );
+				self::header( empty( self::req()['warm'] ) ? 'MISS' : 'MISS (warm)' );
+				if ( ! headers_sent() ) {
+					header( 'X-Fast-Pages-Stored: ' . gmdate( 'Y-m-d\TH:i:s\Z' ) );
+				}
 			}
 			return $out;
 		} catch ( \Throwable $e ) {

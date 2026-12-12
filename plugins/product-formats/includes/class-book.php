@@ -18,6 +18,12 @@
  * the category) gets the properties. With "add_type" on, a product of
  * format print / ebook becomes [ "Product", "Book" ] and an audiobook
  * [ "Product", "Audiobook" ] when no other work type is there.
+ * 1.4.0, for every Product node while the schema switch is on: the GTIN
+ * as digits only (gtin8 / 12 / 13 / 14 by length, never with hyphens);
+ * an ISBN-13 makes a product without a format a Book; a product without a
+ * price or an offer ("unpriced" on) becomes the work it is
+ * (MusicRecording with an ISRC, else CreativeWork), without the Product
+ * properties, so streamed songs and audiobooks are no invalid Products.
  * Properties: numberOfPages, datePublished, inLanguage, bookEdition,
  * isPartOf (BookSeries), bookFormat (from the format and the binding),
  * isbn (from the GTIN field) and workExample (the other formats of the
@@ -77,6 +83,7 @@ final class PFM_Book {
 		return array(
 			'schema'      => false,
 			'add_type'    => true,
+			'unpriced'    => true,
 			'attrs'       => array_fill_keys( array_keys( self::FIELDS ), '' ),
 			'hardcover'   => array( 'σκληρόδετο', 'σκληρόδετη', 'σκληρό', 'hardcover', 'hardback' ),
 			'table'       => false,
@@ -98,7 +105,7 @@ final class PFM_Book {
 	public static function sanitize( array $in ): array {
 		$d   = self::defaults();
 		$out = array();
-		foreach ( array( 'schema', 'add_type', 'table' ) as $k ) {
+		foreach ( array( 'schema', 'add_type', 'unpriced', 'table' ) as $k ) {
 			$out[ $k ] = array_key_exists( $k, $in ) ? (bool) $in[ $k ] : $d[ $k ];
 		}
 		$attrs = isset( $in['attrs'] ) && is_array( $in['attrs'] ) ? $in['attrs'] : array();
@@ -490,6 +497,7 @@ final class PFM_Book {
 		if ( ! empty( PFM_Settings::get()['test_mode'] ) && ! ( did_action( 'set_current_user' ) && current_user_can( 'manage_woocommerce' ) ) ) {
 			return $node;
 		}
+		$node   = self::clean_ids( $node, $p );
 		$pid    = (int) ( $p->get_parent_id() ? $p->get_parent_id() : $p->get_id() );
 		$format = PFM_Works::format_of( $pid );
 		$types  = isset( $node['@type'] ) ? (array) $node['@type'] : array( 'Product' );
@@ -499,11 +507,19 @@ final class PFM_Book {
 				$types[] = 'Book';
 			} elseif ( 'audiobook' === $format ) {
 				$types[] = 'Audiobook';
+			} elseif ( '' === $format && '' !== self::isbn( $p ) ) {
+				$types[] = 'Book'; // 1.4.0: no format chosen, but an ISBN-13.
 			}
+		}
+		// 1.4.0: nothing to buy (no price, no offer): a work, not a Product.
+		if ( ! empty( $s['unpriced'] ) && empty( $node['offers'] ) && '' === (string) $p->get_price() ) {
+			$node  = self::as_work( $node, $p, $types );
+			$types = (array) $node['@type'];
 		}
 		$is_book  = in_array( 'Book', $types, true );
 		$is_audio = in_array( 'Audiobook', $types, true );
 		if ( ! $is_book && ! $is_audio ) {
+			$node['@type'] = 1 === count( $types ) ? $types[0] : array_values( array_unique( $types ) );
 			return $node;
 		}
 		$node['@type'] = array_values( array_unique( $types ) );
@@ -552,6 +568,83 @@ final class PFM_Book {
 		 * @param WC_Product $product The product.
 		 */
 		$node = apply_filters( 'pfm_book_schema', $node, $p );
+		return is_array( $node ) ? $node : array();
+	}
+
+	/**
+	 * 1.4.0: GTIN digits only (Google reads no hyphens or spaces). Every
+	 * gtin / gtin8 / gtin12 / gtin13 / gtin14 of the node, or the product's
+	 * GTIN field when the node has none, becomes one gtin8 / gtin12 /
+	 * gtin13 / gtin14 by its length; a value of any other length is
+	 * dropped, since a wrong GTIN is worse than none.
+	 */
+	public static function clean_ids( array $node, WC_Product $p ): array {
+		$keys = array( 'gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14' );
+		$raw  = '';
+		foreach ( $keys as $k ) {
+			if ( isset( $node[ $k ] ) && is_scalar( $node[ $k ] ) && '' === $raw ) {
+				$raw = (string) $node[ $k ];
+			}
+			unset( $node[ $k ] );
+		}
+		if ( '' === $raw && method_exists( $p, 'get_global_unique_id' ) ) {
+			$raw = (string) $p->get_global_unique_id();
+		}
+		$d = (string) preg_replace( '/[^0-9]/', '', $raw );
+		if ( in_array( strlen( $d ), array( 8, 12, 13, 14 ), true ) ) {
+			$node[ 'gtin' . strlen( $d ) ] = $d;
+		}
+		return $node;
+	}
+
+	/** ISRC of a product: its "isrc" attribute, or the node's additionalProperty. */
+	public static function isrc( WC_Product $p, array $node ): string {
+		$v = '';
+		foreach ( array( 'isrc', 'pa_isrc' ) as $a ) {
+			if ( '' === $v ) {
+				$v = (string) $p->get_attribute( $a );
+			}
+		}
+		if ( '' === $v && isset( $node['additionalProperty'] ) && is_array( $node['additionalProperty'] ) ) {
+			foreach ( $node['additionalProperty'] as $prop ) {
+				if ( is_array( $prop ) && isset( $prop['name'], $prop['value'] ) && 'isrc' === strtolower( (string) $prop['name'] ) && is_scalar( $prop['value'] ) ) {
+					$v = (string) $prop['value'];
+					break;
+				}
+			}
+		}
+		$v = strtoupper( (string) preg_replace( '/[^A-Za-z0-9]/', '', $v ) );
+		return 1 === preg_match( '/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/', $v ) ? $v : '';
+	}
+
+	/**
+	 * 1.4.0: a product without a price and without an offer (a song or an
+	 * audiobook that is only streamed, a film to watch) is described as the
+	 * work it is: Product leaves the type list; with no work type left it
+	 * becomes MusicRecording (with an ISRC) or CreativeWork. The properties
+	 * that only a Product has go, so the node is valid; name, description,
+	 * image, url and the work's own properties stay. Filter
+	 * pfm_unpriced_schema( $node, $product ).
+	 *
+	 * @param string[] $types The node's types after the Book / Audiobook step.
+	 */
+	public static function as_work( array $node, WC_Product $p, array $types ): array {
+		$isrc  = self::isrc( $p, $node );
+		$types = array_values( array_diff( $types, array( 'Product', 'IndividualProduct', 'ProductGroup' ) ) );
+		if ( ! array_intersect( $types, array( 'Book', 'Audiobook', 'Movie', 'MusicAlbum', 'MusicRecording', 'CreativeWork' ) ) ) {
+			$types[] = '' !== $isrc ? 'MusicRecording' : 'CreativeWork';
+		}
+		foreach ( array( 'offers', 'sku', 'mpn', 'gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14', 'brand', 'category', 'additionalProperty', 'height', 'width', 'depth', 'weight', 'color', 'material', 'itemCondition', 'hasMerchantReturnPolicy', 'shippingDetails' ) as $k ) {
+			unset( $node[ $k ] );
+		}
+		if ( '' !== $isrc && in_array( 'MusicRecording', $types, true ) && empty( $node['isrcCode'] ) ) {
+			$node['isrcCode'] = $isrc;
+		}
+		if ( empty( $node['url'] ) ) {
+			$node['url'] = (string) $p->get_permalink();
+		}
+		$node['@type'] = 1 === count( $types ) ? $types[0] : $types;
+		$node          = apply_filters( 'pfm_unpriced_schema', $node, $p );
 		return is_array( $node ) ? $node : array();
 	}
 

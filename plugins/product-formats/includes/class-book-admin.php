@@ -342,6 +342,7 @@ final class PFM_Book_Admin {
 					array(
 						'schema'    => '1' === self::post( 'pfm_book_schema' ),
 						'add_type'  => '1' === self::post( 'pfm_book_add_type' ),
+						'unpriced'  => '1' === self::post( 'pfm_book_unpriced' ),
 						'attrs'     => $attrs,
 						'hardcover' => self::post( 'pfm_book_hardcover' ),
 						'table'     => '1' === self::post( 'pfm_book_table' ),
@@ -535,6 +536,8 @@ final class PFM_Book_Admin {
 					<td>
 						<p><label><input type="checkbox" name="pfm_book_schema" value="1" <?php checked( $s['schema'] ); ?>> <?php esc_html_e( 'Πρόσθεσε στοιχεία βιβλίου στο schema (σελίδες, έτος, γλώσσα, έκδοση, σειρά, μορφή, ISBN, οι άλλες μορφές του έργου)', 'product-formats' ); ?></label></p>
 						<p><label><input type="checkbox" name="pfm_book_add_type" value="1" <?php checked( $s['add_type'] ); ?>> <?php esc_html_e( 'Κάνε Book τα προϊόντα με μορφή Έντυπο ή Ηλεκτρονικό βιβλίο και Audiobook τα ηχητικά, όταν δεν έχουν ήδη τύπο έργου', 'product-formats' ); ?></label></p>
+						<p><label><input type="checkbox" name="pfm_book_unpriced" value="1" <?php checked( $s['unpriced'] ); ?>> <?php esc_html_e( 'Προϊόντα χωρίς τιμή (π.χ. τραγούδια και ηχητικά μόνο για streaming): περιγράφονται ως έργο (MusicRecording με ISRC, αλλιώς CreativeWork) και όχι ως Product χωρίς προσφορά', 'product-formats' ); ?></label></p>
+						<p class="description"><?php esc_html_e( 'Με το schema ενεργό, το GTIN γράφεται πάντα μόνο με ψηφία (gtin13 κ.λπ.) και ένα προϊόν με ISBN-13 χωρίς μορφή γίνεται Book.', 'product-formats' ); ?></p>
 					</td>
 				</tr>
 				<tr>
