@@ -5,7 +5,7 @@ Tags: woocommerce, books, isbn, bookpoint, product import
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.12
+Stable tag: 1.13.13
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -101,6 +101,9 @@ The settings, the history, the password, the scheduled actions and the plugin's 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.13 =
+* Fix: in [bkf_publishers names="1"] the logos are decorative (empty alt), because the publisher's name is printed next to them; screen readers no longer read each name twice.
 
 = 1.13.12 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

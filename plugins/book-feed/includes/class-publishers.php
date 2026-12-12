@@ -92,7 +92,9 @@ final class BKF_Publishers {
 				'medium',
 				false,
 				array(
-					'alt'     => $t->name,
+					// 1.13.13: with the name printed next to it the logo is
+					// decorative, so a screen reader does not read it twice.
+					'alt'     => $names ? '' : $t->name,
 					'loading' => 'lazy',
 					'class'   => 'bkf-pubs__logo',
 				)

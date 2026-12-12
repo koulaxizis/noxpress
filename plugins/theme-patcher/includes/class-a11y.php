@@ -178,6 +178,20 @@ final class TP_A11y {
 		}
 	}
 
+	/*
+	 * 1.11.0: the title of a cookie banner (CookieYes h5) comes after the
+	 * page's own headings and skips levels (heading order): it is given
+	 * level 2, a new section of the page, as screen readers then read it.
+	 */
+	function heads() {
+		var list = d.querySelectorAll( '#cookie-law-info-bar h3, #cookie-law-info-bar h4, #cookie-law-info-bar h5, #cookie-law-info-bar h6, .cky-consent-container h3, .cky-consent-container h4, .cky-consent-container h5, .cky-consent-container h6' );
+		for ( var i = 0; i < list.length; i++ ) {
+			if ( ! list[ i ].hasAttribute( 'aria-level' ) ) {
+				list[ i ].setAttribute( 'aria-level', '2' );
+			}
+		}
+	}
+
 	/* Quantity − / +: keyboard buttons with a name. */
 	function press( ev ) {
 		var k = ev.key || ev.keyCode;
@@ -322,6 +336,7 @@ final class TP_A11y {
 		try {
 			if ( c.labels ) {
 				labels();
+				heads();
 			}
 			if ( c.qty ) {
 				qty();
