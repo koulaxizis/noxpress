@@ -1172,6 +1172,8 @@ final class RS_Portal {
 			// balance to receive. The analyses follow as before.
 			RS_Production::render_portal( $who );
 			self::render_glance( $who, $remain, $today );
+			// 1.24.0: «Γρήγορες ερωτήσεις» (RS_Quick_Answers), right under it.
+			RS_Quick_Answers::render_portal( $who, $remain, $today );
 			// 1.16.0: «Η σελίδα σου» and the change request (RS_Profile).
 			RS_Profile::render_card( $who );
 			?>
@@ -1355,7 +1357,7 @@ final class RS_Portal {
 			RS_Profile::render_titles( $who, $per );
 			?>
 
-			<h3><?php esc_html_e( 'Ιστορικό συναλλαγών', 'revenue-splitter' ); ?></h3>
+			<h3 id="rs-history"><?php esc_html_e( 'Ιστορικό συναλλαγών', 'revenue-splitter' ); ?></h3>
 			<div class="rs-pt-scroll">
 			<table class="rs-pt-table">
 				<thead>
@@ -1690,7 +1692,7 @@ document.addEventListener('input', function (e) {
 		<?php
 	}
 
-	private static function currency_fmt(): callable {
+	public static function currency_fmt(): callable {
 
 		// v1.7.0: το WooCommerce επιστρέφει HTML entity (π.χ. &euro;) —
 		// decode σε πραγματικό χαρακτήρα, ώστε το CSV να μην περιέχει

@@ -29,6 +29,11 @@ final class RS_Checkout {
 		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'save' ), 10, 2 );
 		add_action( 'woocommerce_admin_order_data_after_billing_address', array( __CLASS__, 'show_admin' ), 10, 1 );
 
+		// 1.24.0: the sales channel of an order entered by hand (e.g. a
+		// book fair), chosen in the order screen from the channel list.
+		add_action( 'add_meta_boxes', array( __CLASS__, 'channel_box' ), 31 );
+		add_action( 'woocommerce_process_shop_order_meta', array( __CLASS__, 'save_channel_box' ), 51, 1 );
+
 		// 1.9.2: the stamped regular price is internal data for the reports;
 		// keep it out of the order item meta list in the order screen.
 		add_filter( 'woocommerce_hidden_order_itemmeta', array( __CLASS__, 'hide_item_meta' ) );
@@ -286,6 +291,76 @@ final class RS_Checkout {
 			$reason = mb_substr( $reason, 0, 500 ); // Όριο 500 chars.
 			$order->update_meta_data( self::META, $reason );
 		}
+	}
+
+	/** 1.24.0: box «Revenue Splitter: κανάλι πώλησης» in the order screen (only with a channel list). */
+	public static function channel_box(): void {
+		if ( ! current_user_can( RS_Admin_UI::CAP ) || empty( RS_Admin_UI::get_channels() ) ) {
+			return;
+		}
+		$screens = array( 'shop_order' );
+		if ( function_exists( 'wc_get_page_screen_id' ) ) {
+			$screens[] = wc_get_page_screen_id( 'shop-order' );
+		}
+		foreach ( array_unique( $screens ) as $screen ) {
+			add_meta_box( 'rs-channel', __( 'Revenue Splitter: κανάλι πώλησης', 'revenue-splitter' ), array( __CLASS__, 'render_channel_box' ), $screen, 'side', 'default' );
+		}
+	}
+
+	public static function render_channel_box( $post_or_order ): void {
+		$order = $post_or_order instanceof WC_Order ? $post_or_order : wc_get_order( $post_or_order instanceof WP_Post ? $post_or_order->ID : 0 );
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+		$now  = (string) $order->get_meta( self::CHANNEL_META );
+		$list = RS_Admin_UI::get_channels();
+		wp_nonce_field( 'rs_order_channel', 'rs_ch_nonce' );
+		?>
+		<p style="margin-top:0;"><small><?php esc_html_e( 'Για παραγγελίες που περνάς με το χέρι, π.χ. πωλήσεις σε έκθεση. Μετράει στο «Ανά κανάλι» και στις «Γρήγορες ερωτήσεις» του Author Portal. Δεν αλλάζει ποσά ή απόθεμα.', 'revenue-splitter' ); ?></small></p>
+		<select name="rs_order_channel" style="width:100%;">
+			<option value=""><?php echo esc_html( sprintf( /* translators: %s: default channel */ __( 'Προεπιλογή (%s)', 'revenue-splitter' ), RS_Admin_UI::default_channel() ) ); ?></option>
+			<?php if ( '' !== $now && ! in_array( $now, $list, true ) ) : ?>
+				<option value="<?php echo esc_attr( $now ); ?>" selected><?php echo esc_html( $now ); ?></option>
+			<?php endif; ?>
+			<?php foreach ( $list as $c ) : ?>
+				<option value="<?php echo esc_attr( $c ); ?>" <?php selected( $now, $c ); ?>><?php echo esc_html( $c ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<?php
+	}
+
+	/**
+	 * Saves the box: only a channel of the list, the order's own current
+	 * value (e.g. «Χονδρική» from Trade Accounts) or empty (= default).
+	 */
+	public static function save_channel_box( $order_id ): void {
+		if ( ! isset( $_POST['rs_ch_nonce'], $_POST['rs_order_channel'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_POST['rs_ch_nonce'] ) ), 'rs_order_channel' ) ) {
+			return;
+		}
+		if ( ! current_user_can( RS_Admin_UI::CAP ) ) {
+			return;
+		}
+		$order = wc_get_order( (int) $order_id );
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+		$old = (string) $order->get_meta( self::CHANNEL_META );
+		$new = trim( sanitize_text_field( wp_unslash( (string) $_POST['rs_order_channel'] ) ) );
+		if ( $new === $old ) {
+			return;
+		}
+		if ( '' !== $new && ! in_array( $new, RS_Admin_UI::get_channels(), true ) ) {
+			return;
+		}
+		if ( '' === $new ) {
+			$order->delete_meta_data( self::CHANNEL_META );
+		} else {
+			$order->update_meta_data( self::CHANNEL_META, $new );
+		}
+		/* translators: 1: old channel, 2: new channel */
+		$order->add_order_note( sprintf( __( 'Revenue Splitter: κανάλι πώλησης %1$s → %2$s.', 'revenue-splitter' ), '' !== $old ? $old : RS_Admin_UI::default_channel(), '' !== $new ? $new : RS_Admin_UI::default_channel() ) );
+		$order->save();
+		do_action( 'rs_invalidate_cache' );
 	}
 
 	/** Προβολή στη σελίδα παραγγελίας (admin) — κανάλι (v1.3.8) + legacy αιτιολογία. */

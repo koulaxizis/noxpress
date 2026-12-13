@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.23.0
+Stable tag: 1.24.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -64,6 +64,14 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.24.0 =
+* New: «Γρήγορες ερωτήσεις» (quick questions) in the Author Portal, right under «Με μια ματιά»: 17 ready questions in four groups (money, sales, copies and stock, your book) with a one-line answer from the signed-in creator's own data: what am I owed and how it adds up, what I get from each title and this month, income outside the titles, the last payment, deductions, copies sold, through bookstores (consignment and wholesale apart), at book fairs, with a coupon, in a bundle, stock left, legal deposit to the National Library, my own copies, free copies for promotion or the press, the stage of the book in production and when the contract ends. Every number comes from the same functions as the dashboard's tables; worked out on the site, no AI, nothing sent anywhere, no new endpoint.
+* New: a search box («Τι θέλεις να μάθεις;») that filters the questions in the browser, Greek without accents and Greeklish, and a title picker; without JavaScript the answers still open.
+* New: RS Settings → «Γρήγορες ερωτήσεις»: hide questions, and pick which sales channels count as book fairs (by default the channels named «Έκθεση…» or «fair»). A question without a source (no Trade Accounts, no fair channel, no contracts, nothing in production) is not shown.
+* New: box «Revenue Splitter: κανάλι πώλησης» in the order screen (when a channel list is set), for orders entered by hand, e.g. at a fair. Only channels of the list; a value set by another plugin (e.g. «Χονδρική») is kept while unchanged; an order note records each change.
+* New: the report gives per product the key `qa`: copies with a coupon discount, free with a coupon, in a bundle (by bundle name, from the Product Bundles line meta), wholesale (Trade Accounts orders that are not consignment) and per sales channel.
+* Change: cached reports are keyed by the plugin version, so an update never serves a report without the new fields.
 
 = 1.23.0 =
 * New: «Εκτός ποσοστών» (out of the split) for a whole order or some of its lines, with a reason (author buyout, internal sale, gift shipped, other), a note and, for an author buyout, the author. Set in a new box of the order screen or with the ability `revenue-splitter/order-exclude` (dry run, idempotent). Flagged lines are credited to no beneficiary and are listed in a new «Εκτός ποσοστών» block of the report (and `excluded` / `excluded_totals` in the report ability), so totals still reconcile with WooCommerce.

@@ -59,6 +59,7 @@ $rs_uninstall_options = array(
 	'rs_ledger',
 	'rs_reason_coupons',
 	'rs_sales_since',
+	'rs_quick_answers',          // 1.24.0: «Γρήγορες ερωτήσεις» settings.
 	'rs_beneficiary_colors', // v1.3.8 (#1): χρώματα δικαιούχων.
 	'rs_channels',           // v1.3.8 (#7): λίστα καναλιών πώλησης.
 	'rs_default_channel',    // v1.3.8 (#7 στάδιο 3): default κανάλι.
