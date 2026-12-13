@@ -1134,6 +1134,8 @@ final class RS_Admin_UI {
 					placeholder="<?php esc_attr_e( 'FREEBOOK, REVIEWCOPY', 'revenue-splitter' ); ?>"
 					value="<?php echo esc_attr( $coupons ); ?>" />
 
+				<?php RS_Quick_Answers::render_settings(); // 1.24.0. ?>
+
 				<p style="margin-top:20px;">
 					<button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση ρυθμίσεων', 'revenue-splitter' ); ?></button>
 				</p>
@@ -1412,6 +1414,9 @@ final class RS_Admin_UI {
 		} else {
 			delete_option( self::OPT_DEFAULT_CHANNEL );
 		}
+
+		// 1.24.0: «Γρήγορες ερωτήσεις» (questions shown, fair channels).
+		RS_Quick_Answers::save_settings();
 
 		// Το default κανάλι επηρεάζει την ομαδοποίηση «Ανά κανάλι» στα
 		// cached reports (RS_Reports::run) — απαιτείται invalidate.

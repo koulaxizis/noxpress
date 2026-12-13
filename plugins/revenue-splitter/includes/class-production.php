@@ -461,6 +461,34 @@ final class RS_Production {
 		return $out;
 	}
 
+	/**
+	 * 1.24.0: where each of a beneficiary's works in production stands,
+	 * for «Γρήγορες ερωτήσεις»: title, current stage name, since (Y-m-d),
+	 * expected release (Y-m-d or '').
+	 *
+	 * @return array[]
+	 */
+	public static function stages( string $ben ): array {
+		$names = self::phase_names();
+		$flows = self::flows();
+		$out   = array();
+		foreach ( self::for_ben( $ben ) as $w ) {
+			if ( self::is_v2( $w ) ) {
+				$st   = (array) ( $flows[ (string) $w['flow'] ][ self::step_index( $w, $flows ) ] ?? array() );
+				$name = self::pick( $st, 'name' );
+			} else {
+				$name = (string) ( $names[ (int) $w['phase'] ] ?? '' );
+			}
+			$out[] = array(
+				'title'   => (string) $w['title'],
+				'stage'   => $name,
+				'since'   => (string) $w['since'],
+				'release' => (string) ( $w['release'] ?? '' ),
+			);
+		}
+		return $out;
+	}
+
 	private static function days_between( string $from, string $to ): int {
 		$a = strtotime( $from . ' 00:00:00 UTC' );
 		$b = strtotime( $to . ' 00:00:00 UTC' );

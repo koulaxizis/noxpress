@@ -219,7 +219,9 @@ class RS_Reports {
 		}
 		// --------------------------------------------------------
 
-		$cache_key = 'rs_report_' . md5( wp_json_encode( $args ) . '|' . get_option( 'rs_cache_version', '0' ) );
+		// 1.24.0: the plugin version is part of the key, so an update never
+		// serves a cached report without the fields the new code reads.
+		$cache_key = 'rs_report_' . md5( wp_json_encode( $args ) . '|' . get_option( 'rs_cache_version', '0' ) . '|' . RS_VERSION );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
 			return $cached;
@@ -394,6 +396,10 @@ class RS_Reports {
 			// bookstore's name. Labels only, the amounts are counted as before.
 			$tra_store = self::consign_store( $order );
 
+			// 1.24.0: a wholesale order of Trade Accounts (order meta
+			// _tra_trade, not a consignment order), for «Γρήγορες ερωτήσεις».
+			$wholesale = '' === $tra_store && '' !== (string) $order->get_meta( '_tra_trade' );
+
 			foreach ( $order->get_items() as $item ) {
 				/** @var WC_Order_Item_Product $item */
 
@@ -466,6 +472,12 @@ class RS_Reports {
 						'tra_gross' => 0.0,    // 1.19.0: money from bookstores, VAT included.
 						'tra_st'   => array(), // 1.19.0: bookstore name => gross.
 						'part0'    => 0,       // 1.19.0: consignment payment lines that paid only part of a copy.
+						'cpn'      => 0,       // 1.24.0: paid copies of orders with a coupon, discounted.
+						'cpn0'     => 0,       // 1.24.0: free copies of orders with a coupon.
+						'bnd'      => 0,       // 1.24.0: copies sold inside a bundle (Product Bundles line meta _pbn).
+						'bnd_n'    => array(), // 1.24.0: bundle name => copies.
+						'whs'      => 0,       // 1.24.0: copies sold wholesale (Trade Accounts, not consignment).
+						'ch'       => array(), // 1.24.0: sales channel => paid copies.
 				);
 				}
 
@@ -492,6 +504,7 @@ class RS_Reports {
 							$per_product[ $pid ]['coupons'] = array_unique(
 								array_merge( $per_product[ $pid ]['coupons'], $order_coupons )
 							);
+							$per_product[ $pid ]['cpn0'] += $qty; // 1.24.0.
 						}
 					}
 					continue;
@@ -540,6 +553,17 @@ class RS_Reports {
 
 				$per_product[ $pid ]['qty'] += $qty;
 
+				// 1.24.0: counters for the portal's «Γρήγορες ερωτήσεις».
+				$per_product[ $pid ]['ch'][ $order_channel ] = ( $per_product[ $pid ]['ch'][ $order_channel ] ?? 0 ) + $qty;
+				if ( $wholesale ) {
+					$per_product[ $pid ]['whs'] += $qty;
+				}
+				$bundle = self::bundle_name( $item );
+				if ( null !== $bundle ) {
+					$per_product[ $pid ]['bnd'] += $qty;
+					$per_product[ $pid ]['bnd_n'][ $bundle ] = ( $per_product[ $pid ]['bnd_n'][ $bundle ] ?? 0 ) + $qty;
+				}
+
 				if ( '' !== $tra_store ) {
 					$per_product[ $pid ]['tra_qty']   += $qty;
 					$per_product[ $pid ]['tra_gross'] += $net_gross;
@@ -561,6 +585,7 @@ class RS_Reports {
 						$per_product[ $pid ]['coupons'] = array_unique(
 							array_merge( $per_product[ $pid ]['coupons'], $order_coupons )
 						);
+						$per_product[ $pid ]['cpn'] += $qty; // 1.24.0.
 					}
 				} else {
 					$per_product[ $pid ]['qty_full'] += $qty;
@@ -644,6 +669,15 @@ class RS_Reports {
 					'stores' => array_map( static function ( $g ) { return round( (float) $g, 2 ); }, $acc['tra_st'] ),
 					'part0'  => (int) $acc['part0'],
 				),
+				// 1.24.0: counters for «Γρήγορες ερωτήσεις» (RS_Quick_Answers).
+				'qa'          => array(
+					'coupon'      => (int) $acc['cpn'],
+					'coupon_free' => (int) $acc['cpn0'],
+					'bundle'      => (int) $acc['bnd'],
+					'bundles'     => array_map( 'intval', $acc['bnd_n'] ),
+					'wholesale'   => (int) $acc['whs'],
+					'channels'    => array_map( 'intval', $acc['ch'] ),
+				),
 			);
 		}
 
@@ -712,6 +746,22 @@ class RS_Reports {
 				'gross' => round( $ex_gross, 2 ),
 			),
 		);
+	}
+
+	/**
+	 * 1.24.0: the bundle a line was sold in (Product Bundles line meta
+	 * _pbn, readable without that plugin), or null.
+	 */
+	public static function bundle_name( WC_Order_Item_Product $item ): ?string {
+		$m = $item->get_meta( '_pbn', true );
+		if ( ! is_array( $m ) || ! isset( $m['b'] ) || (int) $m['b'] <= 0 ) {
+			return null;
+		}
+		$name = isset( $m['name'] ) ? trim( wp_strip_all_tags( (string) $m['name'] ) ) : '';
+		if ( '' === $name ) {
+			$name = wp_strip_all_tags( (string) get_the_title( (int) $m['b'] ) );
+		}
+		return '' !== $name ? $name : sprintf( /* translators: %d: bundle id */ __( 'Πακέτο #%d', 'revenue-splitter' ), (int) $m['b'] );
 	}
 
 	/**
