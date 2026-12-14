@@ -211,25 +211,47 @@ final class GFC_Product {
 		$raw = (string) preg_replace( '/(\d),(\d{1,2})(?!\d)/', '$1.$2', $raw );
 		foreach ( preg_split( '/[\s,;]+/', $raw ) as $v ) {
 			$c = GFC_Settings::to_cents( (string) $v );
-			if ( null !== $c && $c >= 100 && $c <= 100000000 ) {
+			if ( null !== $c ) {
 				$amounts[] = $c;
 			}
 		}
-		$amounts = array_values( array_unique( $amounts ) );
-		sort( $amounts );
 		$min = GFC_Settings::to_cents( isset( $_POST['gfc_min'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['gfc_min'] ) ) : '' );
 		$max = GFC_Settings::to_cents( isset( $_POST['gfc_max'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['gfc_max'] ) ) : '' );
-		$min = null === $min ? 1000 : max( 100, $min );
+		self::apply_amounts( $product, $amounts, isset( $_POST['gfc_custom'] ), $min, $max );
+	}
+
+	/**
+	 * 1.3.0: the one place that stores a gift card's amounts (product screen
+	 * and the ability gift-cards/product-set). Amounts outside €1 – €1,000,000
+	 * are dropped; min/max default to €10 / €200; the price is derived (the
+	 * lowest possible amount); always virtual; tax «None» on the first save.
+	 * Does not save the product.
+	 *
+	 * @param int[]    $amounts Cents.
+	 * @param int|null $min     Cents, or null for the default.
+	 * @param int|null $max     Cents, or null for the default.
+	 * @return array{amounts:int[],custom:bool,min:int,max:int} What was stored.
+	 */
+	public static function apply_amounts( WC_Product $product, array $amounts, bool $custom, ?int $min, ?int $max ): array {
+		$clean = array();
+		foreach ( $amounts as $c ) {
+			$c = (int) $c;
+			if ( $c >= 100 && $c <= 100000000 ) {
+				$clean[] = $c;
+			}
+		}
+		$clean = array_values( array_unique( $clean ) );
+		sort( $clean );
+		$min = null === $min ? 1000 : max( 100, min( 100000000, $min ) );
 		$max = null === $max ? max( $min, 20000 ) : max( $min, min( 100000000, $max ) );
 
-		$custom = isset( $_POST['gfc_custom'] ) ? 'yes' : 'no';
-		$product->update_meta_data( '_gfc_amounts', implode( ',', $amounts ) );
-		$product->update_meta_data( '_gfc_custom', $custom );
+		$product->update_meta_data( '_gfc_amounts', implode( ',', $clean ) );
+		$product->update_meta_data( '_gfc_custom', $custom ? 'yes' : 'no' );
 		$product->update_meta_data( '_gfc_min', $min );
 		$product->update_meta_data( '_gfc_max', $max );
 
 		// The product price is derived: the lowest possible amount.
-		$low = $amounts ? $amounts[0] : ( 'yes' === $custom ? $min : 0 );
+		$low = $clean ? $clean[0] : ( $custom ? $min : 0 );
 		$product->set_regular_price( $low > 0 ? wc_format_decimal( $low / 100, 2 ) : '' );
 		$product->set_sale_price( '' );
 		$product->set_virtual( true );
@@ -238,6 +260,12 @@ final class GFC_Product {
 			$product->set_tax_status( 'none' );
 			$product->update_meta_data( '_gfc_tax_init', 'yes' );
 		}
+		return array(
+			'amounts' => $clean,
+			'custom'  => $custom,
+			'min'     => $min,
+			'max'     => $max,
+		);
 	}
 
 	/** Shows our fields only for the gift card type (product edit screen). */
