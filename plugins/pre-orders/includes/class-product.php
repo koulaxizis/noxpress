@@ -7,6 +7,9 @@
  *  - _por_on    'yes' while the product is on pre-order
  *  - _por_date  release date 'Y-m-d', or '' (no date yet: «Coming soon»)
  *  - _por_text  optional text for this product, instead of the general one
+ *  - _por_released_on (1.2.0) the release date, written by the release day
+ *              job when it takes the pre-order off (history for the
+ *              pre-orders/schedule ability); a new pre-order removes it
  *
  * A pre-order is ACTIVE while _por_on is 'yes' and the date is empty or
  * later than today (site time zone). On the release date it is a normal
@@ -37,6 +40,8 @@ final class POR_Product {
 	const M_DATE  = '_por_date';
 	const M_TEXT  = '_por_text';
 	const M_SORT  = '_por_sort';
+	/** 1.2.0: the day the release job released it (Y-m-d), for pre-orders/schedule. */
+	const M_RELEASED_ON = '_por_released_on';
 	const TBA     = '9999-12-31';
 	const HORIZON = 'por_horizon';
 	const GROUP   = 'pre-orders';
@@ -197,6 +202,7 @@ final class POR_Product {
 	public static function set( WC_Product $p, bool $on, string $date, ?string $text = null ): void {
 		if ( $on ) {
 			$p->update_meta_data( self::M_ON, 'yes' );
+			$p->delete_meta_data( self::M_RELEASED_ON ); // 1.2.0: on pre-order again.
 			if ( '' !== $date ) {
 				$p->update_meta_data( self::M_DATE, $date );
 			} else {
@@ -388,6 +394,7 @@ final class POR_Product {
 		}
 		$date = $r['date'];
 		self::set( $p, false, '', '' );
+		$p->update_meta_data( self::M_RELEASED_ON, $date ); // 1.2.0: release history.
 		$p->save(); // Page caches, WooCommerce transients and feeds follow this save.
 		if ( $p->is_type( 'variation' ) && $p->get_parent_id() ) {
 			$parent = wc_get_product( $p->get_parent_id() );

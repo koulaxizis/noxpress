@@ -5,7 +5,7 @@ Tags: oros, newsletter, signup form, woocommerce, offers
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.6.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -93,6 +93,9 @@ The settings, the send log, queued sends, the last offers import and the transie
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.6.0 =
+* New: area «dates» in «Δεδομένα για orOS» (`GET /wp-json/wc/v3/oros/digest?areas=dates`): `upcoming` and `past` events from Events (`events/list`, 50 and 20) and `preorders` from Pre-Orders 1.2.0+ (`pre-orders/schedule`: titles on pre-order with their release date and last pre-order day, and those released in the last year). Each slot is optional: without Events or Pre-Orders that slot is left out and named in `errors` as `dates.<slot>`. On by default, also on sites that saved the settings before; switch it off in the «Δεδομένα για orOS» tab. A venue's street address never goes out (name and city do).
 
 = 1.5.4 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

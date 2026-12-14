@@ -5,7 +5,7 @@ Tags: wholesale, trade, bookstores, api, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.12.0
+Stable tag: 1.13.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -102,6 +102,10 @@ The settings, the call log, the plugin's user and product meta, its Application 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.0 =
+* New: every consignment (REST `GET /wp-json/wc/v3/tra/consignments`, the `consignments-list` ability and the screens' data) has `closed`, the local date its last copy was settled (sold or returned), empty while copies are still at the bookstore; a cancelled settlement order or a correction that puts copies back clears it. Consignments closed before 1.13.0 get the day of their last settlement or correction.
+* New: each line has `sku`, the product's current SKU (next to `isbn`).
 
 = 1.12.0 =
 * New: ability `trade-accounts/order-create` enters a sale invoiced outside the shop (e.g. a wholesale invoice) as a WooCommerce order with the right date and channel: a trade account or billing data, lines with a unit price or a discount, payment method, invoice number, date (sets the created, paid and completed dates), status, and the channel wholesale (Revenue Splitter channel «Χονδρική», trade mark `_tra_trade`), consignment or retail. Optional Revenue Splitter «Εκτός ποσοστών» (Revenue Splitter 1.23.0+). WooCommerce reduces the stock; no e-mail is sent unless asked. Dry run.

@@ -212,6 +212,13 @@ final class TRA_Consign {
 	}
 
 	private static function store( int $id, array $r ): void {
+		// 1.13.0: the local date the last copy came back or was sold; a
+		// consignment that opens again (cancelled order, correction) loses it.
+		if ( self::open_qty( $r ) > 0 ) {
+			unset( $r['closed'] );
+		} elseif ( '' === (string) ( $r['closed'] ?? '' ) ) {
+			$r['closed'] = self::today();
+		}
 		update_post_meta( $id, self::META, $r );
 		update_post_meta( $id, '_trc_account', (int) $r['account'] );
 		update_post_meta( $id, '_trc_state', self::open_qty( $r ) > 0 ? 'open' : 'closed' );
@@ -485,6 +492,9 @@ final class TRA_Consign {
 		}
 		/* translators: 1: date, 2: what happened */
 		self::log( $r, 'settle', sprintf( __( 'Εκκαθάριση %1$s: %2$s.', 'trade-accounts' ), $date, implode( ', ', $parts ) ) );
+		if ( 0 === self::open_qty( $r ) ) {
+			$r['closed'] = $date; // 1.13.0: the settlement's own date, also when back-dated.
+		}
 		self::store( $id, $r );
 
 		do_action( 'tra_consignment_settled', $id, self::get( $id ), $order_id );
@@ -1357,8 +1367,10 @@ final class TRA_Consign {
 	/**
 	 * A consignment for screens, REST and abilities, or null:
 	 * id, account {id, name, email}, given, due, doc, note, state
-	 * (open | overdue | closed), next_check (Y-m-d, '' when closed), lines
-	 * {product, name, isbn, given, sold, returned, open, price, open_value},
+	 * (open | overdue | closed), closed (1.13.0: Y-m-d the last copy was
+	 * settled, '' while open), next_check (Y-m-d, '' when closed), lines
+	 * {product, name, isbn, sku (1.13.0), given, sold, returned, open, price,
+	 * open_value},
 	 * totals {given, sold, returned, open, open_value, sold_value,
 	 * collected, to_collect}, orders {id, date, paid, cancelled, total,
 	 * status, copies}, history {time, user, action, text}.
@@ -1375,10 +1387,12 @@ final class TRA_Consign {
 		$ov    = 0;
 		foreach ( $r['lines'] as $l ) {
 			$open    = max( 0, (int) $l['q'] - (int) $l['sold'] - (int) $l['ret'] );
+			$lp      = function_exists( 'wc_get_product' ) ? wc_get_product( (int) $l['p'] ) : null;
 			$lines[] = array(
 				'product'    => (int) $l['p'],
 				'name'       => (string) $l['name'],
 				'isbn'       => (string) $l['isbn'],
+				'sku'        => $lp instanceof WC_Product ? (string) $lp->get_sku() : '', // 1.13.0.
 				'given'      => (int) $l['q'],
 				'sold'       => (int) $l['sold'],
 				'returned'   => (int) $l['ret'],
@@ -1423,8 +1437,20 @@ final class TRA_Consign {
 				$pending   += max( 0, self::order_value( $r, $o ) - $part );
 			}
 		}
-		$today = self::today();
-		$state = $tot['open'] > 0 ? ( $r['due'] < $today ? 'overdue' : 'open' ) : 'closed';
+		$today  = self::today();
+		$state  = $tot['open'] > 0 ? ( $r['due'] < $today ? 'overdue' : 'open' ) : 'closed';
+		$closed = '';
+		if ( 'closed' === $state ) {
+			$closed = self::date( (string) ( $r['closed'] ?? '' ) );
+			if ( '' === $closed ) {
+				// Closed before 1.13.0: the day of the last settlement or correction.
+				foreach ( $r['log'] as $e ) {
+					if ( in_array( $e['a'], array( 'settle', 'correct' ), true ) ) {
+						$closed = wp_date( 'Y-m-d', (int) $e['t'] );
+					}
+				}
+			}
+		}
 		$check = '';
 		$every = (int) TRA_Settings::get()['c_check'];
 		if ( $tot['open'] > 0 && $every > 0 ) {
@@ -1463,6 +1489,7 @@ final class TRA_Consign {
 			'doc'        => (string) $r['doc'],
 			'note'       => (string) $r['note'],
 			'state'      => $state,
+			'closed'     => $closed,
 			'next_check' => $check,
 			'lines'      => $lines,
 			'totals'     => array(

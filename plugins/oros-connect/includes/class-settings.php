@@ -41,7 +41,7 @@ final class ORC_Settings {
 	const MODULES = array( 'newsletter', 'offers', 'data' );
 
 	/** Areas of the module «Δεδομένα για orOS» (= ORC_Data::areas() keys). */
-	const AREAS = array( 'sales', 'titles', 'stock', 'splits', 'costs', 'bookstores' );
+	const AREAS = array( 'sales', 'titles', 'stock', 'splits', 'costs', 'bookstores', 'dates' );
 
 	/** @var array|null Per-request cache. */
 	private static $cache = null;
@@ -133,7 +133,9 @@ final class ORC_Settings {
 		$s['od_areas'] = array();
 		$areas         = isset( $raw['od_areas'] ) && is_array( $raw['od_areas'] ) ? $raw['od_areas'] : null;
 		foreach ( self::AREAS as $a ) {
-			$s['od_areas'][ $a ] = null === $areas ? true : ! empty( $areas[ $a ] );
+			// 1.6.0: an area newer than the saved settings starts on, like a fresh install
+			// (the settings form always saves every area, so an unticked one stays off).
+			$s['od_areas'][ $a ] = null === $areas || ! array_key_exists( $a, $areas ) ? true : ! empty( $areas[ $a ] );
 		}
 
 		$key         = isset( $raw['nl_key'] ) && is_string( $raw['nl_key'] ) ? trim( $raw['nl_key'] ) : '';

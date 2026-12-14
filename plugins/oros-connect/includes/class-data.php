@@ -24,6 +24,14 @@
  *  - splits      revenue-splitter/balances
  *  - costs       production-ledger/report, 1 January → today
  *  - bookstores  trade-accounts/consignment-summary
+ *  - dates       (1.6.0, orOS request noxpress-20261214-oros-sync2) slots
+ *                upcoming = events/list (50), past = events/list past (20),
+ *                preorders = pre-orders/schedule (on pre-order, and released
+ *                in the last 365 days). Each slot is optional: a missing
+ *                source plugin leaves its slot out and is named in errors as
+ *                «dates.<slot>»: source_missing; the area fails only when
+ *                every slot is missing. The venue's street address is
+ *                dropped by clean(); its name and city stay.
  *
  * Personal data (Chris's card 3, 18/11/2026): no customer's name, email,
  * phone or address goes out of here. Every answer passes clean(): keys that
@@ -57,8 +65,9 @@ final class ORC_Data {
 	}
 
 	/**
-	 * Area => list of [ ability, input ] (input may be a callable for
-	 * dates). Fixed here: nothing outside this list can be run.
+	 * Area => list of [ ability, input, optional ] (input may be a callable
+	 * for dates; optional, 1.6.0: the slot may be missing without failing
+	 * the area). Fixed here: nothing outside this list can be run.
 	 */
 	public static function areas(): array {
 		$y = wp_date( 'Y' );
@@ -92,6 +101,18 @@ final class ORC_Data {
 				),
 			),
 			'bookstores' => array( 'now' => array( 'trade-accounts/consignment-summary', array() ) ),
+			'dates'      => array(
+				'upcoming'  => array( 'events/list', array( 'limit' => 50 ), true ),
+				'past'      => array(
+					'events/list',
+					array(
+						'past'  => true,
+						'limit' => 20,
+					),
+					true,
+				),
+				'preorders' => array( 'pre-orders/schedule', array(), true ),
+			),
 		);
 	}
 
@@ -156,6 +177,11 @@ final class ORC_Data {
 
 	/** A listed ability that exists and is read-only, or null. */
 	private static function ability( string $name ) {
+		// 1.6.0: wp_get_ability() on a name that is not registered logs a
+		// «called incorrectly» notice, and a missing source plugin is normal.
+		if ( function_exists( 'wp_has_ability' ) && ! wp_has_ability( $name ) ) {
+			return null;
+		}
 		$ab = wp_get_ability( $name );
 		if ( ! $ab ) {
 			return null;
@@ -171,12 +197,16 @@ final class ORC_Data {
 	public static function status(): WP_REST_Response {
 		$areas = array();
 		foreach ( self::areas() as $a => $calls ) {
-			$ok = true;
+			$ok  = true;
+			$any = false;
 			foreach ( $calls as $c ) {
-				if ( ! self::ability( $c[0] ) ) {
+				if ( self::ability( $c[0] ) ) {
+					$any = true;
+				} elseif ( empty( $c[2] ) ) {
 					$ok = false;
 				}
 			}
+			$ok = $ok && $any;
 			$areas[ $a ] = array(
 				'on'     => in_array( $a, self::enabled(), true ),
 				'source' => $ok,
@@ -221,6 +251,10 @@ final class ORC_Data {
 			$part = array();
 			foreach ( $all[ $a ] as $slot => $c ) {
 				$ab = self::ability( $c[0] );
+				if ( ! $ab && ! empty( $c[2] ) ) {
+					$errors[ $a . '.' . $slot ] = 'source_missing'; // 1.6.0: optional slot.
+					continue;
+				}
 				if ( ! $ab ) {
 					$errors[ $a ] = 'source_missing';
 					continue 2;
@@ -230,11 +264,19 @@ final class ORC_Data {
 				} catch ( \Throwable $e ) {
 					$res = new WP_Error( 'orc_fail', 'failed' );
 				}
+				if ( is_wp_error( $res ) && ! empty( $c[2] ) ) {
+					$errors[ $a . '.' . $slot ] = sanitize_key( $res->get_error_code() );
+					continue;
+				}
 				if ( is_wp_error( $res ) ) {
 					$errors[ $a ] = sanitize_key( $res->get_error_code() );
 					continue 2;
 				}
 				$part[ $slot ] = self::clean( $res );
+			}
+			if ( ! $part ) {
+				$errors[ $a ] = 'source_missing';
+				continue;
 			}
 			$out[ $a ] = $part;
 		}

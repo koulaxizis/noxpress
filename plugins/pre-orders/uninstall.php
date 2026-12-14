@@ -7,7 +7,7 @@
  *  - Transients por_aui_msg_{uid} (PRG notices) and por_product_err_{uid}
  *    (product editor date errors).
  *  - The pre-order data of products and variations (_por_on, _por_date,
- *    _por_text) and the derived _por_sort: the products sell as normal
+ *    _por_text, _por_released_on) and the derived _por_sort: the products sell as normal
  *    products afterwards.
  *  - The Action Scheduler jobs of the group pre-orders (release day, order
  *    jobs, resync), when Action Scheduler is loaded.
@@ -48,7 +48,7 @@ function por_uninstall_site(): void {
 	);
 
 	// Product and variation data (product types live in wp_posts / wp_postmeta).
-	foreach ( array( '_por_on', '_por_date', '_por_text', '_por_sort' ) as $por_key ) {
+	foreach ( array( '_por_on', '_por_date', '_por_text', '_por_sort', '_por_released_on' ) as $por_key ) {
 		delete_post_meta_by_key( $por_key );
 	}
 

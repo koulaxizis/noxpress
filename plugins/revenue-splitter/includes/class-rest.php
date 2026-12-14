@@ -18,6 +18,14 @@
  *      beneficiary has a share in (and its share of each); totals stay the
  *      whole shop's
  *
+ *  GET /wp-json/wc/v3/rs/copies?date_start=Y-m-d&date_end=Y-m-d&name=<beneficiary>&product_id=<id>
+ *      1.25.0 (orOS request noxpress-20261214-oros-sync2, Chris's cards
+ *      14/12): the copies register («RS Αντίτυπα») without undone
+ *      movements, newest first, at most 1000 rows; with name, only the
+ *      movements of that beneficiary. A private recipient is always sent
+ *      as «ιδιώτης» (as in the portal); media and bodies by name. The
+ *      movement's note is sent (Chris, card Q1).
+ *
  * Authentication: the routes live under wc/v3, so WooCommerce
  * authenticates the shop's own REST keys (ck_/cs_) that orOS already holds
  * for the shop; a read key is enough, and nothing here writes. An
@@ -28,7 +36,7 @@
  *
  * Amounts are integer cents, answers are not cached (nocache), errors are
  * in English. Nothing here returns an email address, a portal key or a
- * ledger note.
+ * ledger note (the copies register's own movement note is sent, 1.25.0).
  *
  * Contracts (RS_Contracts; source of truth: the orOS CRM), namespace
  * rs/v1 since 1.14.1 (1.14.0 had them under wc/v3, which needed a
@@ -64,6 +72,9 @@ final class RS_REST {
 
 	/** 1.14.1: the contracts routes, with their own narrow key (Chris 2026-11-11). */
 	const NS_CT = 'rs/v1';
+
+	/** 1.25.0: most rows of /rs/copies in one answer. */
+	const COPIES_MAX = 1000;
 
 	const KEY_FAIL_MAX = 10;  // Failed contracts-key attempts per IP…
 	const KEY_FAIL_WIN = 900; // …per 15 minutes.
@@ -148,6 +159,24 @@ final class RS_REST {
 					'date_start' => $date,
 					'date_end'   => $date,
 					'name'       => $name,
+				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/rs/copies',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'copies' ),
+				'permission_callback' => array( __CLASS__, 'allowed' ),
+				'args'                => array(
+					'date_start' => $date,
+					'date_end'   => $date,
+					'name'       => $name,
+					'product_id' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
 				),
 			)
 		);
@@ -379,6 +408,66 @@ final class RS_REST {
 			$out['share'] = $total;
 		}
 		return self::nocache( $out );
+	}
+
+	/**
+	 * 1.25.0: the copies register for orOS (CRM partner card, per title).
+	 * Read only; private recipients are never sent by name.
+	 */
+	public static function copies( WP_REST_Request $req ) {
+		$n = self::name_param( $req );
+		if ( is_wp_error( $n ) ) {
+			return $n;
+		}
+		$f = array(
+			'ben'     => $n,
+			'product' => absint( $req->get_param( 'product_id' ) ),
+			'from'    => (string) $req->get_param( 'date_start' ),
+			'to'      => (string) $req->get_param( 'date_end' ),
+		);
+		if ( '' !== $f['from'] && '' !== $f['to'] && $f['from'] > $f['to'] ) {
+			return new WP_Error( 'rs_dates', 'date_start is after date_end.', array( 'status' => 400 ) );
+		}
+		$all  = RS_Copies::query( $f );
+		$rows = array();
+		foreach ( array_slice( $all, 0, self::COPIES_MAX ) as $m ) {
+			$rkind = (string) ( $m['rkind'] ?? '' );
+			$rcpt  = (string) ( $m['rcpt'] ?? '' );
+			if ( '' !== $rcpt && ! in_array( $rkind, RS_Copies::named_kinds(), true ) ) {
+				$rcpt  = 'ιδιώτης';
+				$rkind = 'private';
+			}
+			$rows[] = array(
+				'id'             => (int) $m['id'],
+				'date'           => (string) $m['date'],
+				'product_id'     => (int) $m['pid'],
+				'title'          => html_entity_decode( wp_strip_all_tags( (string) get_the_title( (int) $m['pid'] ) ), ENT_QUOTES, 'UTF-8' ),
+				'qty'            => (int) $m['qty'],
+				'direction'      => RS_Copies::sign( (string) $m['type'] ),
+				'kind'           => (string) $m['type'],
+				'beneficiary'    => (string) ( $m['ben'] ?? '' ),
+				'recipient'      => $rcpt,
+				'recipient_kind' => $rkind,
+				'unit_price_c'   => self::cents( $m['unit'] ?? 0 ),
+				'payment'        => (string) ( $m['pay'] ?? '' ),
+				'note'           => (string) ( $m['note'] ?? '' ),
+			);
+		}
+		$types = array();
+		foreach ( RS_Copies::types() as $k => $label ) {
+			$types[ $k ] = html_entity_decode( (string) $label, ENT_QUOTES, 'UTF-8' );
+		}
+		return self::nocache(
+			array(
+				'v'         => 1,
+				'sent'      => gmdate( 'c' ),
+				'currency'  => get_woocommerce_currency(),
+				'count'     => count( $all ),
+				'truncated' => count( $all ) > self::COPIES_MAX,
+				'types'     => $types,
+				'rows'      => $rows,
+			)
+		);
 	}
 
 	/* ---------------------------------------------------------------------
