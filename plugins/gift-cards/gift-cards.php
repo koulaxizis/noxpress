@@ -3,7 +3,7 @@
  * Plugin Name:          Gift Cards
  * Plugin URI:           https://noxpress.tech
  * Description:          Ψηφιακές δωροκάρτες ως προϊόν: σταθερά ή ελεύθερα ποσά, αποστολή στον παραλήπτη σε ημερομηνία με email και εκτυπώσιμο PDF, εξαργύρωση ως πληρωμή στο καλάθι και στο ταμείο (κλασικό και block), υπόλοιπο που μένει για την επόμενη αγορά και ημερολόγιο κάθε κίνησης.
- * Version:              1.2.4
+ * Version:              1.3.0
  * Requires at least:    6.2
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -48,6 +48,7 @@
  *  - GFC_Admin_UI    → menu, cards, new card, summary, settings, texts,
  *                      tools, the order meta box
  *  - GFC_CLI         → wp gift-cards … (read only)
+ *  - GFC_Abilities   → gift-cards/product-get, product-set (1.3.0)
  *
  * How a card pays (approved E2, "as a payment, not a coupon"): the amount
  * taken from a card is subtracted from the order total after taxes and
@@ -83,7 +84,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GFC_VERSION', '1.2.4' );
+define( 'GFC_VERSION', '1.3.0' );
 define( 'GFC_FILE', __FILE__ );
 define( 'GFC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'GFC_URL', plugin_dir_url( __FILE__ ) );
@@ -132,6 +133,10 @@ final class Gift_Cards {
 		GFC_Blocks::init();
 		GFC_Emails::init();
 		GFC_Account::init();
+
+		// Abilities (WordPress 6.9+): product-get / product-set (1.3.0).
+		require_once GFC_PATH . 'includes/class-abilities.php';
+		GFC_Abilities::init();
 
 		// Personal data exporter / eraser (Tools → Export / Erase Personal Data).
 		require_once GFC_PATH . 'includes/class-privacy.php';

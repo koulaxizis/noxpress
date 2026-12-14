@@ -217,6 +217,37 @@ class RS_Beneficiaries {
 		);
 	}
 
+	/**
+	 * 1.26.0: the one write path of a product's own split (product box and
+	 * the ability revenue-splitter/split-set). An empty list removes the
+	 * override, so the product follows the default split again.
+	 *
+	 * @param int   $product_id Product (not a variation).
+	 * @param array $list       Rows ['name' => string, 'percent' => number], clean (unslashed).
+	 * @return array[]|null The stored split ([] when removed), or null when the list is invalid.
+	 */
+	public static function set_override( int $product_id, array $list ): ?array {
+		if ( empty( $list ) ) {
+			if ( delete_post_meta( $product_id, self::META_KEY ) ) {
+				do_action( 'rs_invalidate_cache' );
+			}
+			return array();
+		}
+		$clean = self::sanitize_list( $list );
+		if ( null === $clean ) {
+			return null;
+		}
+		// v1.9.3 FIX: update_post_meta() unslashes its value, which stripped the
+		// backslashes of the \uXXXX escapes and stored names as "u0393u039b...".
+		// Store real UTF-8 and slash the JSON so quotes inside names survive.
+		update_post_meta( $product_id, self::META_KEY, wp_slash( wp_json_encode( $clean, JSON_UNESCAPED_UNICODE ) ) );
+
+		// v1.3.1 FIX (#3): a new or changed split → cached reports
+		// (dashboard, portal, CLI) must be worked out again.
+		do_action( 'rs_invalidate_cache' );
+		return $clean;
+	}
+
 	/** Έχει σκόπιμο override στο προϊόν; (για warnings στο dashboard) */
 	public static function has_override( int $product_id ): bool {
 		return '' !== trim( self::raw( $product_id ) );
@@ -608,12 +639,8 @@ class RS_Beneficiaries {
 		$use_fallback = isset( $_POST['rs_use_fallback'] ); // checkbox ticked = όχι override.
 
 		if ( $use_fallback ) {
-			$deleted = delete_post_meta( $post_id, self::META_KEY );
-
-			// v1.3.1 FIX (#3): invalidate όταν το override πραγματικά αφαιρέθηκε.
-			if ( $deleted ) {
-				do_action( 'rs_invalidate_cache' );
-			}
+			// v1.3.1 FIX (#3): invalidate όταν το override πραγματικά αφαιρέθηκε (μέσα στο set_override).
+			self::set_override( $post_id, array() );
 			return;
 		}
 
@@ -728,14 +755,8 @@ class RS_Beneficiaries {
 			return;
 		}
 
-		// v1.9.3 FIX: update_post_meta() unslashes its value, which stripped the
-		// backslashes of the \uXXXX escapes and stored names as "u0393u039b...".
-		// Store real UTF-8 and slash the JSON so quotes inside names survive.
-		update_post_meta( $post_id, self::META_KEY, wp_slash( wp_json_encode( $clean, JSON_UNESCAPED_UNICODE ) ) );
-
-		// v1.3.1 FIX (#3): νέος/αλλαγμένος καταμερισμός → τα cached
-		// reports (dashboard, portal, CLI) πρέπει να ξαναϋπολογιστούν.
-		do_action( 'rs_invalidate_cache' );
+		// 1.26.0: one write path with the ability (set_override slashes the JSON, v1.9.3, and invalidates, v1.3.1 #3).
+		self::set_override( $post_id, $clean );
 
 		/*
 		 * Το ΦΠΑ (_rs_vat_rate) σώζεται στο RS_VAT::save_field()

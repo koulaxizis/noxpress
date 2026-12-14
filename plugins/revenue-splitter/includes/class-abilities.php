@@ -33,6 +33,11 @@
  *  revenue-splitter/order-exclude    an order, or some of its lines,
  *                                    «Εκτός ποσοστών» (or back), with a
  *                                    dry run (1.23.0, RS_Exclude)
+ *  revenue-splitter/split-get        a product's split and where it comes
+ *                                    from (read, 1.26.0)
+ *  revenue-splitter/split-set        set or remove a product's own split,
+ *                                    validated as the product box, with a
+ *                                    dry run (1.26.0)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.
@@ -425,6 +430,65 @@ final class RS_Abilities {
 				'ann'         => array( true, false, true ),
 				'run'         => array( __CLASS__, 'statement_preview' ),
 			),
+			'split-get'         => array(
+				'label'       => 'Revenue Splitter: a product\'s split',
+				'description' => 'The split a product\'s sales follow: its own split (source «product»), else the default split of RS Settings (source «default»), else nobody set yet (source «none»). Rows { name, percent }. Products only, not variations (a variation follows its product). Changes nothing.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'product_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+					),
+					'required'             => array( 'product_id' ),
+					'additionalProperties' => false,
+				),
+				'ann'         => array( true, false, true ),
+				'run'         => array( __CLASS__, 'split_get' ),
+			),
+			'split-set'         => array(
+				'label'       => 'Revenue Splitter: set a product\'s split',
+				'description' => 'Sets a product\'s own split, as the «Revenue Splitter» box of the product screen does: rows { name, percent }, percents above 0, summing to 100 (±0.05), no name twice, no «|» in a name. Names must be beneficiaries RS already knows (default split or another product), unless allow_new is true. split = [] removes the product\'s own split, so it follows the default split again. Products only, not variations. Needs the right to edit that product. Idempotent. Affects reports, balances and statements from now on for every past and future sale of the product, as the product box does. dry_run = true only checks and shows before/after.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'product_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'split'      => array(
+							'type'     => 'array',
+							'maxItems' => 20,
+							'items'    => array(
+								'type'                 => 'object',
+								'properties'           => array(
+									'name'    => array(
+										'type'      => 'string',
+										'minLength' => 1,
+										'maxLength' => 190,
+									),
+									'percent' => array( 'type' => 'number' ),
+								),
+								'required'             => array( 'name', 'percent' ),
+								'additionalProperties' => false,
+							),
+						),
+						'allow_new'  => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+						'dry_run'    => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+					),
+					'required'             => array( 'product_id', 'split' ),
+					'additionalProperties' => false,
+				),
+				'ann'         => array( false, false, true ),
+				'run'         => array( __CLASS__, 'split_set' ),
+			),
 		);
 		foreach ( $defs as $id => $d ) {
 			wp_register_ability(
@@ -704,6 +768,143 @@ final class RS_Abilities {
 			return false;
 		}
 		return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * A product's split (1.26.0)
+	 * ------------------------------------------------------------------- */
+
+	/** A product (not a variation) the current user may edit, from the input, or WP_Error. */
+	private static function split_product( $in ) {
+		$id = is_array( $in ) && isset( $in['product_id'] ) ? absint( $in['product_id'] ) : 0;
+		$p  = $id ? wc_get_product( $id ) : null;
+		if ( ! $p || 'product' !== get_post_type( $id ) ) {
+			return new WP_Error( 'rs_product', 'No such product (a variation follows its product: give the product).' );
+		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			return new WP_Error( 'rs_forbidden', 'You cannot edit this product.' );
+		}
+		return $p;
+	}
+
+	/** The split a product follows now, with its source. */
+	private static function split_state( int $id ): array {
+		if ( RS_Beneficiaries::has_override( $id ) ) {
+			$source = 'product';
+		} else {
+			$d      = RS_Beneficiaries::get_defaults();
+			$source = is_array( $d ) && ! empty( $d ) ? 'default' : 'none';
+		}
+		$rows = array();
+		if ( 'none' !== $source ) {
+			foreach ( RS_Beneficiaries::get_map( $id ) as $r ) {
+				$rows[] = array(
+					'name'    => (string) $r['name'],
+					'percent' => (float) $r['percent'],
+				);
+			}
+		}
+		return array(
+			'source' => $source,
+			'split'  => $rows,
+		);
+	}
+
+	public static function split_get( $in = null ) {
+		$p = self::split_product( $in );
+		if ( is_wp_error( $p ) ) {
+			return $p;
+		}
+		return array_merge(
+			array(
+				'product_id' => $p->get_id(),
+				'title'      => $p->get_name(),
+			),
+			self::split_state( $p->get_id() )
+		);
+	}
+
+	public static function split_set( $in = null ) {
+		$in = is_array( $in ) ? $in : array();
+		$p  = self::split_product( $in );
+		if ( is_wp_error( $p ) ) {
+			return $p;
+		}
+		$id   = $p->get_id();
+		$rows = isset( $in['split'] ) && is_array( $in['split'] ) ? array_values( $in['split'] ) : null;
+		if ( null === $rows || count( $rows ) > 20 ) {
+			return new WP_Error( 'rs_split', 'split is a list of at most 20 rows { name, percent }.' );
+		}
+		$known = RS_Beneficiaries::collect_names();
+		$seen  = array();
+		$list  = array();
+		$new   = array();
+		foreach ( $rows as $r ) {
+			if ( ! is_array( $r ) || ! isset( $r['name'], $r['percent'] ) || ! is_string( $r['name'] ) || ! is_numeric( $r['percent'] ) ) {
+				return new WP_Error( 'rs_split', 'Each row is { name, percent }.' );
+			}
+			$n = sanitize_text_field( $r['name'] );
+			if ( '' === $n || $n !== trim( $r['name'] ) ) {
+				return new WP_Error( 'rs_split', 'A name is empty or holds characters that cannot be stored: ' . $n );
+			}
+			$k = function_exists( 'mb_strtolower' ) ? mb_strtolower( $n, 'UTF-8' ) : strtolower( $n );
+			if ( isset( $seen[ $k ] ) ) {
+				return new WP_Error( 'rs_split', 'A name is given twice: ' . $n );
+			}
+			$seen[ $k ] = true;
+			if ( ! in_array( $n, $known, true ) ) {
+				$new[] = $n;
+			}
+			$list[] = array(
+				'name'    => $n,
+				'percent' => (float) $r['percent'],
+			);
+		}
+		if ( $new && empty( $in['allow_new'] ) ) {
+			return new WP_Error( 'rs_name', 'Unknown beneficiary: ' . implode( ', ', $new ) . '. Check the spelling, or pass allow_new = true for a new beneficiary.' );
+		}
+		if ( $list && null === RS_Beneficiaries::sanitize_list( $list ) ) {
+			return new WP_Error( 'rs_split', 'Invalid split: percents must be above 0 and sum to 100, and a name cannot hold «|».' );
+		}
+		$before = self::split_state( $id );
+		$out    = array(
+			'product_id' => $id,
+			'title'      => $p->get_name(),
+			'before'     => $before,
+			'new_names'  => $new,
+		);
+		if ( ! empty( $in['dry_run'] ) ) {
+			$out['dry_run'] = true;
+			$out['after']   = $list
+				? array(
+					'source' => 'product',
+					'split'  => RS_Beneficiaries::sanitize_list( $list ),
+				)
+				: self::split_state_without_override();
+			return $out;
+		}
+		if ( null === RS_Beneficiaries::set_override( $id, $list ) ) {
+			return new WP_Error( 'rs_split', 'Invalid split.' );
+		}
+		$out['after']   = self::split_state( $id );
+		$out['changed'] = $out['after'] !== $before;
+		return $out;
+	}
+
+	/** What a product follows once its own split is removed (dry run of split = []). */
+	private static function split_state_without_override(): array {
+		$d = RS_Beneficiaries::get_defaults();
+		if ( ! is_array( $d ) || empty( $d ) ) {
+			return array(
+				'source' => 'none',
+				'split'  => array(),
+			);
+		}
+		$clean = RS_Beneficiaries::sanitize_list( $d );
+		return array(
+			'source' => 'default',
+			'split'  => is_array( $clean ) ? $clean : array(),
+		);
 	}
 
 	/** A known beneficiary's name from the input, or WP_Error. */
