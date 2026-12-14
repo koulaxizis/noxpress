@@ -3208,7 +3208,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 513,
+      "github": 516,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -3464,7 +3464,7 @@
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 111,
+      "github": 112,
       "manager": 5
     }
   }
