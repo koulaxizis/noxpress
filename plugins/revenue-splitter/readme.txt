@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.24.0
+Stable tag: 1.25.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -64,6 +64,9 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.25.0 =
+* New: read-only REST route `GET /wp-json/wc/v3/rs/copies` for orOS (and any client with the shop's WooCommerce Read key): the copies register («RS Αντίτυπα») without undone movements, newest first, at most 1000 rows, filtered by `date_start`, `date_end`, `name` (beneficiary) and `product_id`. Each row: id, date, product_id, title, qty, direction (−1 out, +1 back), kind (promo, review, legal, author_free, author_buy, damaged, return), beneficiary, recipient, recipient_kind, unit_price_c (cents), payment and the movement's note. A private recipient is always sent as «ιδιώτης»; media and public bodies by name. Same check as `/rs/balances` (manage_woocommerce), no caching, nothing written.
 
 = 1.24.0 =
 * New: «Γρήγορες ερωτήσεις» (quick questions) in the Author Portal, right under «Με μια ματιά»: 17 ready questions in four groups (money, sales, copies and stock, your book) with a one-line answer from the signed-in creator's own data: what am I owed and how it adds up, what I get from each title and this month, income outside the titles, the last payment, deductions, copies sold, through bookstores (consignment and wholesale apart), at book fairs, with a coupon, in a bundle, stock left, legal deposit to the National Library, my own copies, free copies for promotion or the press, the stage of the book in production and when the contract ends. Every number comes from the same functions as the dashboard's tables; worked out on the site, no AI, nothing sent anywhere, no new endpoint.

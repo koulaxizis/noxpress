@@ -483,13 +483,14 @@ final class ORC_Admin_UI {
 			'splits'     => 'revenue-splitter/balances',
 			'costs'      => 'production-ledger/report',
 			'bookstores' => 'trade-accounts/consignment-summary',
+			'dates'      => array( 'events/list', 'pre-orders/schedule' ),
 		);
 		?>
 		<h2 class="orc-h2"><?php esc_html_e( 'Πώς δουλεύει', 'oros-connect' ); ?></h2>
 		<div class="orc-zone">
 			<ol>
 				<li><?php esc_html_e( 'Όταν ανοίγεις το orOS, και κάθε 15 λεπτά όσο είναι ανοιχτό, ζητά από το site τα σύνολα των περιοχών που επιτρέπεις εδώ.', 'oros-connect' ); ?></li>
-				<li><?php esc_html_e( 'Το site απαντά με τις ικανότητες ανάγνωσης των ίδιων των plugins (Store Pulse, Revenue Splitter, Production Ledger, Trade Accounts). Τίποτα δεν αλλάζει στο site.', 'oros-connect' ); ?></li>
+				<li><?php esc_html_e( 'Το site απαντά με τις ικανότητες ανάγνωσης των ίδιων των plugins (Store Pulse, Revenue Splitter, Production Ledger, Trade Accounts, Events, Pre-Orders). Τίποτα δεν αλλάζει στο site.', 'oros-connect' ); ?></li>
 				<li><?php esc_html_e( 'Ονόματα, email, τηλέφωνα και διευθύνσεις πελατών δεν φεύγουν ποτέ από εδώ. Κάθε απάντηση φυλάγεται 5 λεπτά.', 'oros-connect' ); ?></li>
 			</ol>
 		</div>
@@ -501,7 +502,10 @@ final class ORC_Admin_UI {
 			<div class="orc-zone">
 				<?php
 				foreach ( ORC_Settings::AREAS as $a ) {
-					$ok   = function_exists( 'wp_get_ability' ) && wp_get_ability( $sources[ $a ] );
+					$ok = false;
+					foreach ( (array) $sources[ $a ] as $src ) {
+						$ok = $ok || ( function_exists( 'wp_has_ability' ) ? wp_has_ability( $src ) : ( function_exists( 'wp_get_ability' ) && wp_get_ability( $src ) ) );
+					}
 					$lab  = $labels[ $a ];
 					$lab .= $ok ? '' : ' — ' . __( 'το plugin που το δίνει δεν είναι ενεργό', 'oros-connect' );
 					self::checkbox( 'orc_od_' . $a, ! empty( $s['od_areas'][ $a ] ), $lab );
@@ -539,6 +543,7 @@ final class ORC_Admin_UI {
 			'splits'     => __( 'Μερίσματα δημιουργών', 'oros-connect' ),
 			'costs'      => __( 'Κόστη και αποτέλεσμα', 'oros-connect' ),
 			'bookstores' => __( 'Βιβλιοπωλεία και παρακαταθήκες', 'oros-connect' ),
+			'dates'      => __( 'Ημερομηνίες: εκδηλώσεις και κυκλοφορίες προπαραγγελιών', 'oros-connect' ),
 		);
 	}
 

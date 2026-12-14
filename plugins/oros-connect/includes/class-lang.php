@@ -182,7 +182,7 @@ final class ORC_Lang {
 		'Το module Δεδομένα για orOS είναι κλειστό: το orOS δεν μπορεί να διαβάσει τίποτα μέχρι να το ενεργοποιήσεις στα Modules.' => 'The Data for orOS module is off: orOS cannot read anything until you switch it on in Modules.',
 		'Αυτό το site δεν έχει Abilities API (WordPress 6.9+). Το module χρειάζεται τις ικανότητες ανάγνωσης των plugins.' => 'This site has no Abilities API (WordPress 6.9+). The module needs the plugins\' read abilities.',
 		'Όταν ανοίγεις το orOS, και κάθε 15 λεπτά όσο είναι ανοιχτό, ζητά από το site τα σύνολα των περιοχών που επιτρέπεις εδώ.' => 'When you open orOS, and every 15 minutes while it is open, it asks the site for the totals of the areas you allow here.',
-		'Το site απαντά με τις ικανότητες ανάγνωσης των ίδιων των plugins (Store Pulse, Revenue Splitter, Production Ledger, Trade Accounts). Τίποτα δεν αλλάζει στο site.' => 'The site answers with the plugins\' own read abilities (Store Pulse, Revenue Splitter, Production Ledger, Trade Accounts). Nothing changes on the site.',
+		'Το site απαντά με τις ικανότητες ανάγνωσης των ίδιων των plugins (Store Pulse, Revenue Splitter, Production Ledger, Trade Accounts, Events, Pre-Orders). Τίποτα δεν αλλάζει στο site.' => 'The site answers with the plugins\' own read abilities (Store Pulse, Revenue Splitter, Production Ledger, Trade Accounts, Events, Pre-Orders). Nothing changes on the site.',
 		'Ονόματα, email, τηλέφωνα και διευθύνσεις πελατών δεν φεύγουν ποτέ από εδώ. Κάθε απάντηση φυλάγεται 5 λεπτά.' => 'Customers\' names, emails, phones and addresses never leave from here. Each answer is kept for 5 minutes.',
 		'Τι μπορεί να διαβάσει το orOS' => 'What orOS may read',
 		'το plugin που το δίνει δεν είναι ενεργό' => 'the plugin that provides it is not active',
@@ -195,6 +195,7 @@ final class ORC_Lang {
 		'Μερίσματα δημιουργών' => 'Creator shares',
 		'Κόστη και αποτέλεσμα' => 'Costs and result',
 		'Βιβλιοπωλεία και παρακαταθήκες' => 'Bookstores and consignments',
+		'Ημερομηνίες: εκδηλώσεις και κυκλοφορίες προπαραγγελιών' => 'Dates: events and pre-order releases',
 		'Τα σύνολα του καταστήματος για το orOS (areas=sales,titles,stock,splits,costs,bookstores, fresh=1). Μόνο ανάγνωση, μόνο για διαχειριστές.' => 'The shop\'s totals for orOS (areas=sales,titles,stock,splits,costs,bookstores, fresh=1). Read only, managers only.',
 		'Ποιες περιοχές είναι ανοιχτές και ποια plugins τις δίνουν.' => 'Which areas are on and which plugins provide them.',
 		// 1.5.0: privacy.

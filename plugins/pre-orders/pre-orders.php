@@ -3,7 +3,7 @@
  * Plugin Name:          Pre-Orders
  * Plugin URI:           https://noxpress.tech
  * Description:          Προπαραγγελίες για προϊόντα του WooCommerce που δεν έχουν κυκλοφορήσει ακόμα: ημερομηνία κυκλοφορίας (ή «Σύντομα διαθέσιμο»), σήμα και κουμπί «Προπαραγγελία», η ημερομηνία στο καλάθι, στην παραγγελία και στα emails. Την ημέρα της κυκλοφορίας το προϊόν γίνεται αυτόματα κανονικό και οι πελάτες μπορούν να ενημερωθούν.
- * Version:              1.1.11
+ * Version:              1.2.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -71,7 +71,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'POR_VERSION', '1.1.11' );
+define( 'POR_VERSION', '1.2.0' );
 define( 'POR_FILE', __FILE__ );
 define( 'POR_PATH', plugin_dir_path( __FILE__ ) );
 define( 'POR_URL', plugin_dir_url( __FILE__ ) );
@@ -119,12 +119,14 @@ final class Pre_Orders {
 		require_once POR_PATH . 'includes/class-emails.php';
 		require_once POR_PATH . 'includes/class-cart.php';
 		require_once POR_PATH . 'includes/class-front.php';
+		require_once POR_PATH . 'includes/class-abilities.php';
 
 		// Product data, the release day and the order jobs keep running even
 		// with POR_DISABLE: they only keep the store's own data right.
 		POR_Product::init();
 		POR_Orders::init();
 		POR_Emails::init();
+		POR_Abilities::init(); // 1.2.0: pre-orders/schedule (read only).
 
 		// The shortcode and the block are registered even with POR_DISABLE
 		// (they then print nothing), so the tag never shows as raw text.
