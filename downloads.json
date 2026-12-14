@@ -1,6 +1,6 @@
 {
-  "display": 2572,
-  "total": 2572,
+  "display": 2575,
+  "total": 2575,
   "offset": 5,
   "updated": "2026-12-14",
   "assets": {
@@ -3178,13 +3178,29 @@
     },
     "879500742": {
       "file": "nox-sn-1.7.0/shipping-notes.zip",
+      "count": 3
+    },
+    "880275880": {
+      "file": "nox-rs-1.25.0/revenue-splitter.zip",
+      "count": 0
+    },
+    "880276611": {
+      "file": "nox-oc-1.6.0/oros-connect.zip",
+      "count": 0
+    },
+    "880276974": {
+      "file": "nox-po-1.2.0/pre-orders.zip",
+      "count": 0
+    },
+    "880277436": {
+      "file": "nox-ta-1.13.0/trade-accounts.zip",
       "count": 0
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 504,
+      "github": 512,
       "manager": 14
     },
     "net.glarolykoi.android": {
@@ -3435,12 +3451,12 @@
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 176,
+      "github": 180,
       "manager": 6
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 109,
+      "github": 111,
       "manager": 5
     }
   }
