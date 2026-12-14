@@ -16,6 +16,9 @@
  *  - tracking  tracking numbers (1.6.0): mode, carriers and their tracking
  *              pages, carrier per shipping method, BOX NOW, warning, note,
  *              My account, texts
+ *  - courier   «Courier (Excel)» (1.7.0): mode, carrier, cash on delivery,
+ *              comments; when on, the open orders to export as .xlsx and
+ *              the voucher numbers back (file or pasted rows)
  *  - preview   what a cart of X in zone Y shows; the estimate of a product
  *              with today's dates (read-only GET)
  *  - tools     settings export / import, shortcodes and blocks
@@ -54,6 +57,7 @@ final class SHN_Admin_UI {
 			'parcels'  => __( 'Δέματα', 'shipping-notes' ),
 			'rules'    => __( 'Κανόνες αποστολής', 'shipping-notes' ),
 			'tracking' => __( 'Παρακολούθηση', 'shipping-notes' ),
+			'courier'  => __( 'Courier (Excel)', 'shipping-notes' ),
 			'preview'  => __( 'Προεπισκόπηση', 'shipping-notes' ),
 			'tools'    => __( 'Εργαλεία', 'shipping-notes' ),
 		);
@@ -153,6 +157,9 @@ final class SHN_Admin_UI {
 					break;
 				case 'tracking':
 					self::render_tracking();
+					break;
+				case 'courier':
+					self::render_courier();
 					break;
 				case 'preview':
 					self::render_preview();
@@ -1011,6 +1018,125 @@ final class SHN_Admin_UI {
 	}
 
 	/* ---------------------------------------------------------------------
+	 * Tab: courier (Excel)
+	 * ------------------------------------------------------------------- */
+
+	/** Payment gateway id => title. */
+	private static function gateways(): array {
+		$out = array();
+		$pg  = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+		foreach ( is_array( $pg ) ? $pg : array() as $id => $gw ) {
+			$out[ (string) $id ] = is_object( $gw ) && method_exists( $gw, 'get_title' ) ? wp_strip_all_tags( (string) $gw->get_title() ) : (string) $id;
+		}
+		return $out;
+	}
+
+	private static function render_courier(): void {
+		$s  = SHN_Settings::get();
+		$on = 'on' === $s['cx_mode'] && class_exists( 'SHN_Courier_Export' );
+		?>
+		<p class="description shn-mt-8"><?php esc_html_e( 'Για μεταφορικές με πρόγραμμα στον υπολογιστή που εισάγει αποστολές από Excel (π.χ. AllOver: ΣΥ.ΔΕ.ΤΑ. → Εισαγωγή από Excel). Κατεβάζεις τις παραγγελίες σε αρχείο, το περνάς στο πρόγραμμα και φέρνεις πίσω τους αριθμούς των vouchers, που φτάνουν στον πελάτη με το email «Ολοκληρωμένη παραγγελία».', 'shipping-notes' ); ?></p>
+		<form method="post">
+			<?php self::nonce_field(); ?>
+			<input type="hidden" name="shn_action" value="save_courier" />
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Λειτουργία', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<label class="shn-check"><input type="radio" name="shn_cx_mode" value="off" <?php checked( $s['cx_mode'], 'off' ); ?> /> <?php esc_html_e( 'Ανενεργό', 'shipping-notes' ); ?></label>
+				<label class="shn-check"><input type="radio" name="shn_cx_mode" value="on" <?php checked( $s['cx_mode'], 'on' ); ?> /> <?php esc_html_e( 'Ενεργό (εργαλείο του διαχειριστή, ο επισκέπτης δεν βλέπει τίποτα)', 'shipping-notes' ); ?></label>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Μεταφορική', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<select name="shn_cx_carrier"><option value=""><?php esc_html_e( '— διάλεξε —', 'shipping-notes' ); ?></option>
+				<?php
+				foreach ( $s['tr_carriers'] as $c ) {
+					echo '<option value="' . esc_attr( $c['id'] ) . '" ' . selected( $s['cx_carrier'], $c['id'], false ) . '>' . esc_html( $c['name'] ) . '</option>';
+				}
+				?>
+				</select>
+				<p class="description"><?php esc_html_e( 'Εξάγονται οι παραγγελίες που ο τρόπος αποστολής τους πάει σε αυτή τη μεταφορική (καρτέλα «Παρακολούθηση» → Μεταφορική ανά τρόπο αποστολής). Οι αριθμοί που φέρνεις πίσω γράφονται με αυτή τη μεταφορική.', 'shipping-notes' ); ?></p>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Στήλες του αρχείου', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<p><?php echo esc_html( implode( ' · ', array_map( static function ( $h, $i ) { return chr( 65 + $i ) . ' ' . $h; }, array( 'Επωνυμία', 'Διεύθυνση', 'Περιοχή', 'Τ.Κ.', 'Κινητό', 'Τηλέφωνο', 'Email', 'Reference No', 'Αντικαταβολή', 'Σχόλια' ), range( 0, 9 ) ) ) ); ?></p>
+				<p class="description"><?php esc_html_e( 'Η πρώτη γραμμή έχει επικεφαλίδες. Στο Reference No μπαίνει ο αριθμός της παραγγελίας: με αυτόν ξαναβρίσκονται οι αριθμοί των vouchers. Όρισε μία φορά αυτές τις στήλες στο πρότυπο Excel του προγράμματος της μεταφορικής.', 'shipping-notes' ); ?></p>
+				<p><strong><?php esc_html_e( 'Αντικαταβολή για τους τρόπους πληρωμής', 'shipping-notes' ); ?></strong></p>
+				<?php
+				foreach ( self::gateways() as $id => $title ) {
+					echo '<label class="shn-check"><input type="checkbox" name="shn_cx_cod[]" value="' . esc_attr( $id ) . '" ' . checked( in_array( $id, $s['cx_cod'], true ), true, false ) . ' /> ' . esc_html( $title ) . ' <code>' . esc_html( $id ) . '</code></label>';
+				}
+				self::checkbox( 'shn_cx_note', $s['cx_note'], __( 'Η σημείωση του πελάτη στη στήλη «Σχόλια»', 'shipping-notes' ) );
+				?>
+			</div>
+
+			<p class="shn-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση ρυθμίσεων', 'shipping-notes' ); ?></button></p>
+		</form>
+		<?php
+		if ( ! $on ) {
+			return;
+		}
+		$carrier = SHN_Courier_Export::carrier();
+		if ( null === $carrier ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Διάλεξε μεταφορική για να δεις τις παραγγελίες.', 'shipping-notes' ) . '</p></div>';
+			return;
+		}
+		$orders = SHN_Courier_Export::candidates();
+		?>
+		<h2 class="shn-h2"><?php echo esc_html( sprintf( /* translators: %s: carrier name */ __( 'Παραγγελίες για %s', 'shipping-notes' ), $carrier['name'] ) ); ?></h2>
+		<div class="shn-zone">
+			<?php if ( ! $orders ) : ?>
+				<p><?php esc_html_e( 'Καμία ανοιχτή παραγγελία (σε επεξεργασία ή σε αναμονή) γι’ αυτή τη μεταφορική.', 'shipping-notes' ); ?></p>
+			<?php else : ?>
+			<form method="post">
+				<?php self::nonce_field(); ?>
+				<input type="hidden" name="shn_action" value="cx_export" />
+				<table class="widefat striped shn-table"><thead><tr><th></th><th><?php esc_html_e( 'Παραγγελία', 'shipping-notes' ); ?></th><th><?php esc_html_e( 'Παραλήπτης', 'shipping-notes' ); ?></th><th><?php esc_html_e( 'Κατάσταση', 'shipping-notes' ); ?></th></tr></thead><tbody>
+				<?php
+				foreach ( $orders as $o ) {
+					$row  = SHN_Courier_Export::row( $o );
+					$when = (int) $o->get_meta( SHN_Courier_Export::META );
+					$ok   = ! $row['missing'];
+					echo '<tr><td><input type="checkbox" name="shn_cx_ids[]" value="' . (int) $o->get_id() . '" ' . checked( $ok && ! $when, true, false ) . ' ' . disabled( $ok, false, false ) . ' aria-label="#' . esc_attr( (string) $o->get_order_number() ) . '" /></td>';
+					echo '<td><a href="' . esc_url( $o->get_edit_order_url() ) . '">#' . esc_html( (string) $o->get_order_number() ) . '</a></td>';
+					echo '<td>' . esc_html( trim( $row['cells'][0] . ' · ' . $row['cells'][2], ' ·' ) ) . '</td><td>';
+					if ( ! $ok ) {
+						/* translators: %s: missing fields */
+						echo '<span class="shn-warn">' . esc_html( sprintf( __( 'Λείπει: %s', 'shipping-notes' ), implode( ', ', $row['missing'] ) ) ) . '</span>';
+					} elseif ( $when ) {
+						/* translators: %s: date */
+						echo esc_html( sprintf( __( 'Εξήχθη %s', 'shipping-notes' ), wp_date( 'j/n H:i', $when ) ) );
+					} else {
+						esc_html_e( 'Έτοιμη', 'shipping-notes' );
+					}
+					echo '</td></tr>';
+				}
+				?>
+				</tbody></table>
+				<p class="shn-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Λήψη αρχείου Excel', 'shipping-notes' ); ?></button></p>
+				<p class="description"><?php esc_html_e( 'Τσεκαρισμένες είναι όσες δεν έχουν εξαχθεί ακόμα. Το ίδιο κάνει και η μαζική ενέργεια στη λίστα παραγγελιών.', 'shipping-notes' ); ?></p>
+			</form>
+			<?php endif; ?>
+		</div>
+
+		<h2 class="shn-h2"><?php esc_html_e( 'Αριθμοί vouchers', 'shipping-notes' ); ?></h2>
+		<div class="shn-zone">
+			<form method="post" enctype="multipart/form-data">
+				<?php self::nonce_field(); ?>
+				<input type="hidden" name="shn_action" value="cx_numbers" />
+				<p><input type="file" name="shn_cx_file" accept=".xlsx,.csv,.txt" /></p>
+				<p><label for="shn-cx-paste"><?php esc_html_e( 'ή επικόλλησε γραμμές (από το Excel ή το πρόγραμμα)', 'shipping-notes' ); ?></label><br />
+				<textarea id="shn-cx-paste" name="shn_cx_paste" rows="6" class="large-text code"></textarea></p>
+				<?php self::checkbox( 'shn_cx_complete', false, __( 'Σημείωσε τις παραγγελίες «Ολοκληρωμένη» (φεύγει το email με τον αριθμό)', 'shipping-notes' ) ); ?>
+				<p class="description"><?php esc_html_e( 'Κάθε γραμμή χρειάζεται τον αριθμό παραγγελίας (Reference No) και τον αριθμό του voucher. Ταιριάζουν μόνο παραγγελίες που εξήχθησαν τους τελευταίους 4 μήνες. Αριθμός που υπάρχει ήδη δεν αλλάζει. Αρχεία .xls: άνοιξέ τα και αποθήκευσέ τα ως .xlsx, ή αντέγραψε τις γραμμές.', 'shipping-notes' ); ?></p>
+				<p class="shn-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Πέρασε τους αριθμούς', 'shipping-notes' ); ?></button></p>
+			</form>
+		</div>
+		<?php
+	}
+
+	/* ---------------------------------------------------------------------
 	 * Tab: tools
 	 * ------------------------------------------------------------------- */
 
@@ -1089,6 +1215,15 @@ final class SHN_Admin_UI {
 				break;
 			case 'save_tracking':
 				self::redirect( 'tracking', self::do_save_tracking() );
+				break;
+			case 'save_courier':
+				self::redirect( 'courier', self::do_save_courier() );
+				break;
+			case 'cx_export':
+				self::redirect( 'courier', self::do_cx_export() );
+				break;
+			case 'cx_numbers':
+				self::redirect( 'courier', self::do_cx_numbers() );
 				break;
 			default:
 				self::redirect( 'free', array( self::msg( 'error', __( 'Άγνωστη ενέργεια.', 'shipping-notes' ) ) ) );
@@ -1316,6 +1451,105 @@ final class SHN_Admin_UI {
 		}
 		if ( 'off' !== $s['tr_mode'] && ! $s['tr_methods'] ) {
 			$msgs[] = self::msg( 'warning', __( 'Κανένας τρόπος αποστολής δεν έχει μεταφορική: μόνο οι αριθμοί που γράφεις στην παραγγελία φτάνουν στον πελάτη.', 'shipping-notes' ) );
+		}
+		return $msgs;
+	}
+
+	private static function do_save_courier(): array {
+		$raw               = SHN_Settings::get();
+		$raw['cx_mode']    = sanitize_key( self::post( 'shn_cx_mode' ) );
+		$raw['cx_carrier'] = sanitize_key( self::post( 'shn_cx_carrier' ) );
+		$raw['cx_cod']     = array_values( array_filter( self::post_array( 'shn_cx_cod' ), 'is_string' ) );
+		$raw['cx_note']    = '1' === self::post( 'shn_cx_note' );
+		SHN_Settings::save( $raw );
+		$s    = SHN_Settings::get();
+		$msgs = array( self::msg( 'success', __( 'Οι ρυθμίσεις αποθηκεύτηκαν.', 'shipping-notes' ) ) );
+		if ( 'on' === $s['cx_mode'] && '' === $s['cx_carrier'] ) {
+			$msgs[] = self::msg( 'warning', __( 'Διάλεξε μεταφορική για να δεις τις παραγγελίες.', 'shipping-notes' ) );
+		} elseif ( 'on' === $s['cx_mode'] && ! in_array( $s['cx_carrier'], $s['tr_methods'], true ) ) {
+			$msgs[] = self::msg( 'warning', __( 'Κανένας τρόπος αποστολής δεν πάει σε αυτή τη μεταφορική (καρτέλα «Παρακολούθηση»): η λίστα θα είναι άδεια.', 'shipping-notes' ) );
+		}
+		return $msgs;
+	}
+
+	/** Streams the .xlsx of the ticked orders, or returns why there is none. */
+	private static function do_cx_export(): array {
+		if ( ! class_exists( 'SHN_Courier_Export' ) ) {
+			return array( self::msg( 'error', __( 'Το Courier (Excel) είναι ανενεργό.', 'shipping-notes' ) ) );
+		}
+		$orders = array();
+		foreach ( array_slice( self::post_array( 'shn_cx_ids' ), 0, SHN_Courier_Export::MAX_ORDERS ) as $id ) {
+			$o = is_scalar( $id ) ? wc_get_order( absint( $id ) ) : false;
+			if ( $o instanceof WC_Order && ! $o instanceof WC_Order_Refund ) {
+				$orders[] = $o;
+			}
+		}
+		if ( ! $orders ) {
+			return array( self::msg( 'warning', __( 'Δεν διάλεξες παραγγελία.', 'shipping-notes' ) ) );
+		}
+		$built = SHN_Courier_Export::build( $orders );
+		if ( '' === $built['bytes'] ) {
+			return array( self::msg( 'error', __( 'Καμία από τις παραγγελίες δεν μπορεί να εξαχθεί: δες τι λείπει στη λίστα.', 'shipping-notes' ) ) );
+		}
+		SHN_Courier_Export::send( $built );
+		return array();
+	}
+
+	/** Reads the uploaded file or pasted rows and adds the voucher numbers. */
+	private static function do_cx_numbers(): array {
+		if ( ! class_exists( 'SHN_Courier_Export' ) ) {
+			return array( self::msg( 'error', __( 'Το Courier (Excel) είναι ανενεργό.', 'shipping-notes' ) ) );
+		}
+		$rows = array();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- verified in route(); tmp path from PHP; parsed as data.
+		$err  = isset( $_FILES['shn_cx_file']['error'] ) ? (int) $_FILES['shn_cx_file']['error'] : UPLOAD_ERR_NO_FILE;
+		$size = isset( $_FILES['shn_cx_file']['size'] ) ? (int) $_FILES['shn_cx_file']['size'] : 0;
+		if ( UPLOAD_ERR_NO_FILE !== $err ) {
+			if ( UPLOAD_ERR_OK !== $err || $size <= 0 || $size > SHN_Courier_Export::MAX_UPLOAD || empty( $_FILES['shn_cx_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['shn_cx_file']['tmp_name'] ) ) {
+				return array( self::msg( 'error', __( 'Το αρχείο δεν ανέβηκε (έως 2 MB, .xlsx ή .csv).', 'shipping-notes' ) ) );
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- uploaded tmp file.
+			$bytes = (string) file_get_contents( $_FILES['shn_cx_file']['tmp_name'] );
+			if ( 0 === strpos( $bytes, "PK\x03\x04" ) ) {
+				$rows = SHN_Courier_Export::read_xlsx( $bytes );
+			} elseif ( 0 === strpos( $bytes, "\xD0\xCF\x11\xE0" ) ) {
+				return array( self::msg( 'error', __( 'Αρχείο .xls: άνοιξέ το και αποθήκευσέ το ως .xlsx, ή αντέγραψε τις γραμμές.', 'shipping-notes' ) ) );
+			} else {
+				$rows = SHN_Courier_Export::parse_text( $bytes );
+			}
+		}
+		// phpcs:enable
+		$paste = self::post( 'shn_cx_paste' );
+		if ( '' !== trim( $paste ) ) {
+			$rows = array_merge( $rows, SHN_Courier_Export::parse_text( mb_substr( $paste, 0, 200000 ) ) );
+		}
+		if ( ! $rows ) {
+			return array( self::msg( 'warning', __( 'Δεν βρέθηκαν γραμμές: ανέβασε αρχείο ή επικόλλησε γραμμές.', 'shipping-notes' ) ) );
+		}
+		$res  = SHN_Courier_Export::apply( $rows, '1' === self::post( 'shn_cx_complete' ) );
+		$msgs = array();
+		if ( $res['added'] ) {
+			$list = array();
+			foreach ( $res['added'] as $order => $number ) {
+				$list[] = $order . ' → ' . $number;
+			}
+			/* translators: %s: orders and numbers */
+			$msgs[] = self::msg( 'success', sprintf( __( 'Πέρασαν αριθμοί σε: %s', 'shipping-notes' ), implode( ', ', $list ) ) );
+		}
+		if ( $res['already'] ) {
+			/* translators: %s: orders */
+			$msgs[] = self::msg( 'info', sprintf( __( 'Είχαν ήδη τον αριθμό: %s', 'shipping-notes' ), implode( ', ', $res['already'] ) ) );
+		}
+		if ( $res['conflict'] ) {
+			/* translators: %s: orders */
+			$msgs[] = self::msg( 'warning', sprintf( __( 'Έχουν ήδη άλλον αριθμό αυτής της μεταφορικής και δεν άλλαξαν: %s', 'shipping-notes' ), implode( ', ', $res['conflict'] ) ) );
+		}
+		if ( $res['unknown'] ) {
+			/* translators: %d: rows */
+			$msgs[] = self::msg( 'info', sprintf( __( 'Γραμμές χωρίς παραγγελία που εξήχθη ή χωρίς αριθμό voucher: %d', 'shipping-notes' ), (int) $res['unknown'] ) );
+		}
+		if ( ! $res['added'] && ! $res['already'] && ! $res['conflict'] ) {
+			$msgs[] = self::msg( 'warning', __( 'Κανένας αριθμός δεν ταίριαξε με παραγγελία που εξήχθη.', 'shipping-notes' ) );
 		}
 		return $msgs;
 	}

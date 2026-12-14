@@ -96,6 +96,15 @@
  *  - tr_note           order note when the email with the number is sent
  *  - tr_account        the numbers in My account → order
  *  - tr_t_* texts      title, line, button, copy — each { el, en }
+ *
+ * Courier (Excel) (cx_*, 1.7.0): orders to a courier's desktop program as
+ * an .xlsx, and its voucher numbers back (SHN_Courier_Export):
+ *  - cx_mode           'off' (default; the module loads no code) | 'on'
+ *                      (admin tool only, nothing for visitors)
+ *  - cx_carrier        carrier id of tr_carriers whose orders are exported
+ *  - cx_cod            payment method ids whose total goes in the cash on
+ *                      delivery column (default: cod)
+ *  - cx_note           the customer's note in the comments column
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -380,6 +389,11 @@ final class SHN_Settings {
 				'el' => 'Γράψτε τον αριθμό αποστολής στη σελίδα παρακολούθησης της {carrier}.',
 				'en' => 'Enter the tracking number on the {carrier} tracking page.',
 			),
+
+			'cx_mode'           => 'off',
+			'cx_carrier'        => '',
+			'cx_cod'            => array( 'cod' ),
+			'cx_note'           => true,
 		);
 	}
 
@@ -562,6 +576,22 @@ final class SHN_Settings {
 				$carrier = is_string( $carrier ) ? sanitize_key( $carrier ) : '';
 				if ( '' !== $method && strlen( $method ) <= 100 && in_array( $carrier, $ids, true ) && count( $s['tr_methods'] ) < self::MAX_METHODS ) {
 					$s['tr_methods'][ $method ] = $carrier;
+				}
+			}
+		}
+
+		// Courier (Excel).
+		$s['cx_mode']    = self::pick( $raw, 'cx_mode', array( 'off', 'on' ), $d['cx_mode'] );
+		$s['cx_note']    = isset( $raw['cx_note'] ) ? (bool) $raw['cx_note'] : $d['cx_note'];
+		$cx_carrier      = isset( $raw['cx_carrier'] ) && is_string( $raw['cx_carrier'] ) ? sanitize_key( $raw['cx_carrier'] ) : '';
+		$s['cx_carrier'] = in_array( $cx_carrier, array_column( $s['tr_carriers'], 'id' ), true ) ? $cx_carrier : '';
+		$s['cx_cod']     = $d['cx_cod'];
+		if ( isset( $raw['cx_cod'] ) && is_array( $raw['cx_cod'] ) ) {
+			$s['cx_cod'] = array();
+			foreach ( $raw['cx_cod'] as $gw ) {
+				$gw = is_string( $gw ) ? sanitize_key( $gw ) : '';
+				if ( '' !== $gw && strlen( $gw ) <= 100 && ! in_array( $gw, $s['cx_cod'], true ) && count( $s['cx_cod'] ) < 20 ) {
+					$s['cx_cod'][] = $gw;
 				}
 			}
 		}
