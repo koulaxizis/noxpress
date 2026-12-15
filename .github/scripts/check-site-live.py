@@ -10,7 +10,9 @@ Checks, on the deployed site (not the repo copy):
      other external links do not answer 404/410 or fail to resolve.
      A 401/403/429/5xx or a timeout of an external host is a warning only
      (many hosts refuse automated requests).
-  4. The latest GitHub Pages build of the repository is not «errored».
+  4. The latest GitHub Pages build of the repository is not «errored» (a build
+     superseded by a newer push is a warning when the Pages deployment of the
+     head of main succeeded).
 
 Usage: check-site-live.py [--base https://noxpress.tech] [--min-days 21] [--report FILE]
 Env: GITHUB_TOKEN and GITHUB_REPOSITORY for the API checks (skipped with a warning without them).
@@ -85,6 +87,20 @@ def api(path):
         return e.code, None
     except (urllib.error.URLError, socket.timeout, OSError):
         return None, None
+
+
+def pages_deployed_head(repo):
+    """The head SHA of main if its «pages build and deployment» run succeeded, else None."""
+    status, data = api('/repos/%s/commits/main' % repo)
+    sha = (data or {}).get('sha') if status == 200 else None
+    if not sha:
+        return None
+    status, data = api('/repos/%s/actions/runs?head_sha=%s&per_page=30' % (repo, sha))
+    for run in ((data or {}).get('workflow_runs') or []) if status == 200 else []:
+        if run.get('path', '').startswith('dynamic/pages/') or run.get('name') == 'pages build and deployment':
+            if run.get('conclusion') == 'success':
+                return sha
+    return None
 
 
 def skip(link):
@@ -174,11 +190,20 @@ def main():
             warns.append('link %s: %s (not counted as broken)' % (url, why))
     oks.append('%d links checked' % len(checked))
 
-    # 4. Pages build.
+    # 4. Pages build. A build that GitHub cancelled because a newer push
+    # superseded it is reported by the builds API as «errored»; that is only a
+    # failure when the current head of main has no successful Pages deployment.
     status, data = api('/repos/%s/pages/builds/latest' % repo)
     if status == 200 and data:
         line = 'latest Pages build: %s (%s)' % (data.get('status'), (data.get('created_at') or '')[:10])
-        (fails if data.get('status') == 'errored' else oks).append(line)
+        if data.get('status') != 'errored':
+            oks.append(line)
+        else:
+            head = pages_deployed_head(repo)
+            if head:
+                warns.append('%s, superseded: the Pages deployment of the head of main (%s) succeeded' % (line, head[:7]))
+            else:
+                fails.append(line)
     else:
         warns.append('Pages build status not read (%s)' % status)
 
