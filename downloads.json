@@ -2,7 +2,7 @@
   "display": 2594,
   "total": 2594,
   "offset": 5,
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "assets": {
     "588348470": {
       "file": "nox-rs-1.5.0/revenue-splitter.zip",
@@ -3208,7 +3208,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 516,
+      "github": 527,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -3459,7 +3459,7 @@
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 180,
+      "github": 181,
       "manager": 6
     },
     "tech.nulljsfx.remote.mixers": {
