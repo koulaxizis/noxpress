@@ -40,11 +40,17 @@
  * field), the order gets _cke_vacation_until (the end date, or 'yes'),
  * shown in the order totals (thank-you page, account, emails) and on the
  * admin order screen; Shipping Notes' estimate starts at the end date
- * (filter shn_available_from).
+ * (filter shn_available_from). A cart with nothing to ship later (the
+ * digital exemption is on and every item is exempt, see exempt_products())
+ * gets no notice, no acknowledgement and no order note (1.5.0); a mixed
+ * cart keeps them. The Checkout block hides its field for such a cart by a
+ * rule on the Store API cart data (cart.extensions.checkout-extras-vacation,
+ * WooCommerce 9.9+).
  *
  * Exemptions: digital products (virtual + downloadable), Noxpress
  * Pre-Orders products (por_get_release()), the filter cke_vacation_allow,
- * and the roles in v_roles (they buy as usual while "closed").
+ * and the roles in v_roles (they buy as usual while "closed"). The product
+ * exemptions also free an all-exempt cart from the "later" steps above.
  *
  * Every front-end callback is wrapped in try/catch (Bible §14.6): an error
  * switches the vacation off for the rest of the request (the shop sells as
@@ -60,6 +66,12 @@ final class CKE_Vacation {
 
 	/** Block checkout field id. */
 	const BLOCK_ACK = 'checkout-extras/vacation-ack';
+
+	/**
+	 * Store API cart extension namespace (cart.extensions.checkout-extras-vacation);
+	 * 'checkout-extras' belongs to the gift option (CKE_Gift).
+	 */
+	const API_NS = 'checkout-extras-vacation';
 
 	/** Action Scheduler hook that purges the page cache at the change times. */
 	const FLIP = 'cke_vacation_flip';
@@ -121,6 +133,7 @@ final class CKE_Vacation {
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'ack_validate' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'save_classic' ), 10, 2 );
 		add_action( 'woocommerce_init', array( __CLASS__, 'block_register' ) );
+		add_action( 'woocommerce_init', array( __CLASS__, 'api_register' ) );
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'save_block' ), 10, 2 );
 		add_filter( 'shn_available_from', array( __CLASS__, 'shn_date' ), 20, 2 );
 	}
@@ -278,6 +291,52 @@ final class CKE_Vacation {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * True when "shipped later" asks nothing of these products: the digital
+	 * exemption is on and every product is exempt (digital, a pre-order when
+	 * that switch is on, or the filter cke_vacation_allow). There is then
+	 * nothing to ship after the vacation, so no acknowledgement and no
+	 * order note. An empty list or a missing product is not exempt.
+	 *
+	 * @param array $products WC_Product objects (or false/null for a deleted one).
+	 */
+	public static function exempt_products( array $products ): bool {
+		if ( ! $products || ! CKE_Settings::get()['v_allow_digital'] ) {
+			return false;
+		}
+		foreach ( $products as $p ) {
+			if ( ! $p instanceof WC_Product || ! self::allowed( $p ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** True when the current cart is all exempt (see exempt_products()). */
+	public static function cart_exempt(): bool {
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			return false;
+		}
+		$products = array();
+		foreach ( WC()->cart->get_cart() as $item ) {
+			$products[] = isset( $item['data'] ) ? $item['data'] : null;
+		}
+		return self::exempt_products( $products );
+	}
+
+	/**
+	 * True when an order's items are all exempt (see exempt_products()).
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function order_exempt( WC_Order $order ): bool {
+		$products = array();
+		foreach ( $order->get_items( 'line_item' ) as $item ) {
+			$products[] = $item instanceof WC_Order_Item_Product ? $item->get_product() : null;
+		}
+		return $products ? self::exempt_products( $products ) : self::cart_exempt();
 	}
 
 	/**
@@ -543,6 +602,14 @@ final class CKE_Vacation {
 		if ( 'later' !== self::state() ) {
 			return;
 		}
+		try {
+			if ( self::cart_exempt() ) {
+				return;
+			}
+		} catch ( \Throwable $e ) {
+			self::fail( $e );
+			return;
+		}
 		$text = self::text( 'v_bar_later' );
 		if ( '' !== $text ) {
 			wc_print_notice( esc_html( $text ), 'notice' );
@@ -577,6 +644,9 @@ final class CKE_Vacation {
 			return;
 		}
 		try {
+			if ( self::cart_exempt() ) {
+				return;
+			}
 			echo '<div class="cke-vacation-ack"><input type="hidden" name="cke_vacation_present" value="1" />';
 			woocommerce_form_field(
 				'cke_vacation_ack',
@@ -605,7 +675,7 @@ final class CKE_Vacation {
 			return;
 		}
 		try {
-			if ( ! self::posted_ack() ) {
+			if ( ! self::cart_exempt() && ! self::posted_ack() ) {
 				$errors->add( 'cke_vacation_ack', self::text( 'v_ack_required' ), array( 'id' => 'cke_vacation_ack' ) );
 			}
 		} catch ( \Throwable $e ) {
@@ -626,9 +696,7 @@ final class CKE_Vacation {
 	 * @param array    $data  Posted data.
 	 */
 	public static function save_classic( $order, $data ): void {
-		if ( $order instanceof WC_Order && 'later' === self::state() ) {
-			$order->update_meta_data( self::META, self::meta_value() );
-		}
+		self::save( $order );
 	}
 
 	/**
@@ -638,8 +706,28 @@ final class CKE_Vacation {
 	 * @param WP_REST_Request $request Request.
 	 */
 	public static function save_block( $order, $request ): void {
-		if ( $order instanceof WC_Order && 'later' === self::state() ) {
-			$order->update_meta_data( self::META, self::meta_value() );
+		self::save( $order );
+	}
+
+	/**
+	 * Stores the note on a new order, unless all its items are exempt. The
+	 * block checkout can update the same draft order more than once, so an
+	 * all-exempt order also loses a note an earlier pass left.
+	 *
+	 * @param mixed $order Order.
+	 */
+	private static function save( $order ): void {
+		if ( ! $order instanceof WC_Order || 'later' !== self::state() ) {
+			return;
+		}
+		try {
+			if ( self::order_exempt( $order ) ) {
+				$order->delete_meta_data( self::META );
+			} else {
+				$order->update_meta_data( self::META, self::meta_value() );
+			}
+		} catch ( \Throwable $e ) {
+			self::fail( $e );
 		}
 	}
 
@@ -649,20 +737,92 @@ final class CKE_Vacation {
 			if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) || 'later' !== self::state() ) {
 				return;
 			}
-			woocommerce_register_additional_checkout_field(
+			$field = array(
+				'id'                         => self::BLOCK_ACK,
+				'label'                      => self::text( 'v_ack' ),
+				'location'                   => 'order',
+				'type'                       => 'checkbox',
+				'required'                   => true,
+				'error_message'              => self::text( 'v_ack_required' ),
+				'show_in_order_confirmation' => false,
+			);
+			// WooCommerce 9.9+: hidden (and so not required, on the page and
+			// on the server) when the cart has nothing to ship later.
+			// Older versions keep the field for every cart.
+			if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '9.9', '>=' ) ) {
+				$field['hidden'] = array(
+					'cart' => array(
+						'type'       => 'object',
+						'required'   => array( 'extensions' ),
+						'properties' => array(
+							'extensions' => array(
+								'type'       => 'object',
+								'required'   => array( self::API_NS ),
+								'properties' => array(
+									self::API_NS => array(
+										'type'       => 'object',
+										'required'   => array( 'vacation_exempt' ),
+										'properties' => array(
+											'vacation_exempt' => array( 'const' => true ),
+										),
+									),
+								),
+							),
+						),
+					),
+				);
+			}
+			woocommerce_register_additional_checkout_field( $field );
+		} catch ( \Throwable $e ) {
+			self::fail( $e );
+		}
+	}
+
+	/**
+	 * woocommerce_init: cart.extensions.checkout-extras-vacation.vacation_exempt
+	 * in the Store API cart while "shipped later" applies, read by the
+	 * Checkout block field rule.
+	 */
+	public static function api_register(): void {
+		try {
+			if ( 'later' !== self::state() || ! function_exists( 'woocommerce_store_api_register_endpoint_data' ) || ! class_exists( 'Automattic\\WooCommerce\\StoreApi\\Schemas\\V1\\CartSchema' ) ) {
+				return;
+			}
+			woocommerce_store_api_register_endpoint_data(
 				array(
-					'id'                         => self::BLOCK_ACK,
-					'label'                      => self::text( 'v_ack' ),
-					'location'                   => 'order',
-					'type'                       => 'checkbox',
-					'required'                   => true,
-					'error_message'              => self::text( 'v_ack_required' ),
-					'show_in_order_confirmation' => false,
+					'endpoint'        => \Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema::IDENTIFIER,
+					'namespace'       => self::API_NS,
+					'data_callback'   => array( __CLASS__, 'api_data' ),
+					'schema_callback' => array( __CLASS__, 'api_schema' ),
+					'schema_type'     => ARRAY_A,
 				)
 			);
 		} catch ( \Throwable $e ) {
 			self::fail( $e );
 		}
+	}
+
+	/** Store API cart data: whether the cart skips the "later" steps. */
+	public static function api_data(): array {
+		$exempt = false;
+		try {
+			$exempt = 'later' === self::state() && self::cart_exempt();
+		} catch ( \Throwable $e ) {
+			self::fail( $e );
+		}
+		return array( 'vacation_exempt' => $exempt );
+	}
+
+	/** Store API cart schema of api_data(). */
+	public static function api_schema(): array {
+		return array(
+			'vacation_exempt' => array(
+				'description' => 'True when the store vacation asks nothing of this cart (all items exempt).',
+				'type'        => 'boolean',
+				'context'     => array( 'view', 'edit' ),
+				'readonly'    => true,
+			),
+		);
 	}
 
 	/**
