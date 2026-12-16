@@ -40,7 +40,8 @@
  *   - v_start, v_end ('Y-m-d H:i' in the site time zone, '' = none),
  *     v_warn_days (0–60, a bar before the start)
  *   - exemptions while closed: v_allow_digital, v_allow_preorders,
- *     v_roles (role slugs that buy as usual)
+ *     v_roles (role slugs that buy as usual); with v_allow_digital on,
+ *     an all-exempt cart also skips the 'later' acknowledgement (1.5.0)
  *
  *  Visitor texts (Bible §14.17): lang ('auto' | 'el' | 'en') and one
  *  { el, en } pair per key of TEXTS. Plain text (sanitize_text_field per

@@ -5,7 +5,7 @@ Tags: woocommerce, gift, thank you page, coupon, vacation mode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.4
+Stable tag: 1.5.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -111,6 +111,10 @@ The settings, the transients and the background jobs are removed. The gift and t
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.5.0 =
+* Store vacation, "shipped after the vacation": a cart with nothing to ship later (digital products are exempt and every item is exempt, e.g. only e-books, or e-books with Pre-Orders products when those are exempt too) no longer gets the checkout acknowledgement (classic checkout and Checkout block), its validation, the cart and checkout notice, or the "Shipping" note on the order, the thank-you page and the emails. A mixed cart keeps all of them. The Checkout block hides its field through a rule on the Store API cart (cart.extensions.checkout-extras-vacation.vacation_exempt, WooCommerce 9.9+; older versions keep the field).
+* Admin: the exemptions are titled «Εξαιρέσεις» (no longer "only while buying is closed") and explain what they do in each vacation kind.
 
 = 1.4.4 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

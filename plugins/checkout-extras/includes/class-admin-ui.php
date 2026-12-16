@@ -334,8 +334,9 @@ final class CKE_Admin_UI {
 				</p>
 			</div>
 
-			<h2 class="cke-h2"><?php esc_html_e( 'Εξαιρέσεις (μόνο στις κλειστές αγορές)', 'checkout-extras' ); ?></h2>
+			<h2 class="cke-h2"><?php esc_html_e( 'Εξαιρέσεις', 'checkout-extras' ); ?></h2>
 			<div class="cke-zone">
+				<p class="description"><?php esc_html_e( 'Στις κλειστές αγορές, τα προϊόντα και οι ρόλοι που εξαιρούνται αγοράζονται κανονικά. Στην «αποστολή μετά τις διακοπές», όταν τα ψηφιακά εξαιρούνται και όλο το καλάθι είναι εξαιρούμενα προϊόντα (π.χ. μόνο e-books), το ταμείο δεν ζητά το κουτάκι και η παραγγελία δεν παίρνει τη γραμμή «Αποστολή»· ένα μικτό καλάθι τα κρατά.', 'checkout-extras' ); ?></p>
 				<?php
 				self::check( 'cke_v_allow_digital', $s['v_allow_digital'], __( 'Τα ψηφιακά προϊόντα (εικονικά και με λήψη, π.χ. e-books) πωλούνται κανονικά', 'checkout-extras' ) );
 				self::check( 'cke_v_allow_preorders', $s['v_allow_preorders'], __( 'Οι προπαραγγελίες του Pre-Orders πωλούνται κανονικά', 'checkout-extras' ) );
