@@ -5,7 +5,7 @@ Tags: woocommerce, free shipping, delivery time, tracking number, printful
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -84,6 +84,7 @@ Two messages for your customers: how much is left for free shipping (with a prog
 * For carriers whose desktop program imports shipments from Excel (for example AllOver Courier: ΣΥ.ΔΕ.ΤΑ. → Import from Excel). Off by default; a shop manager's tool, visitors see nothing.
 * The open orders (processing, on hold) whose shipping method goes to the chosen carrier, in one .xlsx with a header row and fixed columns: recipient, address, area, postcode, mobile, phone, email, Reference No (the order number), cash on delivery (for the payment methods you tick), comments (the customer's note). From the module's tab or the orders list bulk action (classic and HPOS). Orders without address, area, postcode or phone are listed with what they lack and left out.
 * Voucher numbers back: upload the program's Excel export (.xlsx or .csv) or paste rows. Each row is matched to an exported order by its order number and the voucher number is added to the order's tracking numbers, so it goes out in the «Completed order» email. Optionally the matched orders are marked completed. A different number already on the order is never overwritten.
+* On the order screen, a «Download Excel» button gives the file for that one order (1.7.1).
 * Ability `shipping-notes/courier-export` (read-only) returns the same file as base64. The .xlsx is written and read without any library.
 
 == Installation ==
@@ -126,6 +127,9 @@ The free shipping bar does. The parcel names, the "two parcels" message and the 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.7.1 =
+* Courier (Excel): a «Courier (Excel)» box on the order screen (classic and HPOS) with a «Download Excel (<carrier>)» button that downloads the .xlsx for that one order (same file as the bulk action; the order is marked as exported). Shown only for orders whose shipping method goes to the module's carrier. When the order lacks recipient, address, area, postcode or phone, the button is disabled and the missing fields are listed; an order already exported can be downloaded again and shows «Exported on …».
 
 = 1.7.0 =
 * New module «Courier (Excel)» (tab of its own, off by default): the open orders of a carrier as an .xlsx for the courier's desktop program (header row; recipient, address, area, postcode, mobile, phone, email, Reference No = order number, cash on delivery, comments), from the tab or as a bulk action of the orders list (classic and HPOS). Orders missing address, area, postcode or phone are left out and listed.

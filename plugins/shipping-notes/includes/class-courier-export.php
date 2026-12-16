@@ -20,6 +20,9 @@
  *    postcode or phone is not exported and is listed with what it lacks.
  *    Exported orders get the order meta _shn_cx_exported (time) and a
  *    note, so the list shows them as exported.
+ *    The order screen (classic and HPOS) has a box with a «Download
+ *    Excel» button for that one order (1.7.1), shown only for orders of
+ *    the module's carrier; it lists what the order lacks instead.
  *  - Numbers back: the program's own Excel export (.xlsx or .csv) or rows
  *    copied from it and pasted. Each row is matched to an exported order
  *    by its order number (Reference No) and its voucher number is added
@@ -51,6 +54,9 @@ final class SHN_Courier_Export {
 	const NONCE_FIELD = 'shn_cx_nonce';
 	const CAP         = 'manage_woocommerce';
 
+	/** admin-post action of the order screen's download button (1.7.1). */
+	const ORDER_ACTION = 'shn_cx_order';
+
 	/** Most orders in one file and in the tab's list. */
 	const MAX_ORDERS = 200;
 
@@ -74,6 +80,8 @@ final class SHN_Courier_Export {
 				add_filter( 'handle_bulk_actions-' . $screen, array( __CLASS__, 'handle_bulk' ), 10, 3 );
 			}
 			add_action( 'admin_notices', array( __CLASS__, 'admin_notice' ) );
+			add_action( 'add_meta_boxes', array( __CLASS__, 'order_box' ), 31, 2 );
+			add_action( 'admin_post_' . self::ORDER_ACTION, array( __CLASS__, 'handle_order' ) );
 		}
 		add_action( 'wp_abilities_api_categories_init', array( 'SHN_Abilities', 'category' ) );
 		add_action( 'wp_abilities_api_init', array( __CLASS__, 'register_ability' ) );
@@ -365,6 +373,86 @@ final class SHN_Courier_Export {
 		}
 		self::send( $built );
 		return $redirect;
+	}
+
+	/* =====================================================================
+	 * Order screen box (classic and HPOS, 1.7.1)
+	 * =================================================================== */
+
+	/**
+	 * Adds the box on the order screen when the order ships with the
+	 * module's carrier.
+	 *
+	 * @param string           $screen Screen id or post type.
+	 * @param WP_Post|WC_Order $object Order or its post.
+	 */
+	public static function order_box( $screen = '', $object = null ): void {
+		if ( ! in_array( $screen, array( 'shop_order', 'woocommerce_page_wc-orders' ), true ) || ! current_user_can( self::CAP ) ) {
+			return;
+		}
+		$order = $object instanceof WC_Order ? $object : wc_get_order( $object instanceof WP_Post ? $object->ID : 0 );
+		if ( ! $order instanceof WC_Order || $order instanceof WC_Order_Refund || ! $order->get_id() || ! self::is_ours( $order ) ) {
+			return;
+		}
+		add_meta_box( 'shn-courier-export', __( 'Courier (Excel)', 'shipping-notes' ), array( __CLASS__, 'render_order_box' ), $screen, 'side', 'high' );
+	}
+
+	/**
+	 * @param WP_Post|WC_Order $object Order or its post.
+	 */
+	public static function render_order_box( $object ): void {
+		$order = $object instanceof WC_Order ? $object : wc_get_order( $object instanceof WP_Post ? $object->ID : 0 );
+		$c     = self::carrier();
+		if ( ! $order instanceof WC_Order || null === $c ) {
+			return;
+		}
+		$row   = self::row( $order );
+		$when  = (int) $order->get_meta( self::META );
+		/* translators: %s: carrier name */
+		$label = sprintf( __( 'Λήψη Excel (%s)', 'shipping-notes' ), $c['name'] );
+		if ( $row['missing'] ) {
+			echo '<p><button type="button" class="button" disabled="disabled">' . esc_html( $label ) . '</button></p>';
+			/* translators: %s: missing fields */
+			echo '<p class="shn-warn" style="color:#b32d2e">' . esc_html( sprintf( __( 'Λείπει: %s', 'shipping-notes' ), implode( ', ', $row['missing'] ) ) ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Συμπλήρωσε τα στοιχεία της παραγγελίας και αποθήκευσέ την.', 'shipping-notes' ) . '</p>';
+			return;
+		}
+		$url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action'   => self::ORDER_ACTION,
+					'order_id' => $order->get_id(),
+				),
+				admin_url( 'admin-post.php' )
+			),
+			self::ORDER_ACTION . '_' . $order->get_id()
+		);
+		echo '<p><a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></p>';
+		if ( $when ) {
+			/* translators: %s: date and time */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Εξήχθη στις %s', 'shipping-notes' ), wp_date( 'j/n/Y H:i', $when ) ) ) . '</p>';
+		}
+	}
+
+	/** Streams the .xlsx of one order (admin-post, nonce, manage_woocommerce). */
+	public static function handle_order(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below with the order id.
+		$id = isset( $_GET['order_id'] ) ? absint( wp_unslash( $_GET['order_id'] ) ) : 0;
+		if ( ! $id || ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'Δεν επιτρέπεται.', 'shipping-notes' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( self::ORDER_ACTION . '_' . $id );
+		$order = wc_get_order( $id );
+		if ( ! $order instanceof WC_Order || $order instanceof WC_Order_Refund ) {
+			wp_die( esc_html__( 'Η παραγγελία δεν βρέθηκε.', 'shipping-notes' ), '', array( 'response' => 404 ) );
+		}
+		$built = self::build( array( $order ) );
+		if ( '' === $built['bytes'] ) {
+			self::remember_skipped( $built['skipped'] );
+			wp_safe_redirect( add_query_arg( 'shn_cx_none', 1, $order->get_edit_order_url() ) );
+			exit;
+		}
+		self::send( $built );
 	}
 
 	/* =====================================================================
