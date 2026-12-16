@@ -47,8 +47,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class NM_Dropbox {
 
-	/** The suite's shared Dropbox app (public app key; '' until it exists). */
-	const APP_KEY = '';
+	/** The suite's shared Dropbox app (public app key, App folder access). */
+	const APP_KEY = '7w03433gaen9rj3';
 
 	const TOKEN_OPT  = 'nm_dropbox_token';
 	const ACCESS     = 'nm_dropbox_access_token';
