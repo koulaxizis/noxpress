@@ -1,6 +1,6 @@
 {
-  "display": 2597,
-  "total": 2597,
+  "display": 2601,
+  "total": 2601,
   "offset": 5,
   "updated": "2026-12-16",
   "assets": {
@@ -2990,7 +2990,7 @@
     },
     "834333099": {
       "file": "nox-nm-1.4.3/data-migrator.zip",
-      "count": 2
+      "count": 3
     },
     "834333321": {
       "file": "nox-hs-1.4.12/home-sections.zip",
@@ -3206,10 +3206,14 @@
     },
     "889805946": {
       "file": "nox-sn-1.7.1/shipping-notes.zip",
-      "count": 2
+      "count": 3
     },
     "889912387": {
       "file": "nox-ce-1.5.0/checkout-extras.zip",
+      "count": 2
+    },
+    "890038045": {
+      "file": "nox-nm-1.4.4/data-migrator.zip",
       "count": 0
     }
   },
