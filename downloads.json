@@ -1,6 +1,6 @@
 {
-  "display": 2595,
-  "total": 2595,
+  "display": 2597,
+  "total": 2597,
   "offset": 5,
   "updated": "2026-12-16",
   "assets": {
@@ -3206,6 +3206,10 @@
     },
     "889805946": {
       "file": "nox-sn-1.7.1/shipping-notes.zip",
+      "count": 2
+    },
+    "889912387": {
+      "file": "nox-ce-1.5.0/checkout-extras.zip",
       "count": 0
     }
   },
@@ -3463,12 +3467,12 @@
     },
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
-      "github": 183,
+      "github": 184,
       "manager": 6
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 113,
+      "github": 114,
       "manager": 5
     }
   }
