@@ -2,7 +2,7 @@
   "display": 2605,
   "total": 2605,
   "offset": 5,
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "assets": {
     "588348470": {
       "file": "nox-rs-1.5.0/revenue-splitter.zip",
@@ -3220,7 +3220,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 534,
+      "github": 540,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -3231,144 +3231,150 @@
     "online.useoros.assistant": {
       "manager": 16
     },
+    "online.useoros.assistant_10035002": {
+      "manager": 1
+    },
     "online.useoros.base": {
       "estimate": 2,
-      "github": 13,
+      "github": 14,
       "manager": 5
     },
     "online.useoros.bookmarks": {
       "estimate": 6,
-      "github": 13,
-      "manager": 11
+      "github": 14,
+      "manager": 12
     },
     "online.useoros.bookmarks_9045001": {
       "manager": 1
     },
     "online.useoros.budget": {
       "estimate": 6,
-      "github": 15,
+      "github": 16,
       "manager": 4
+    },
+    "online.useoros.budget_10035002": {
+      "manager": 1
     },
     "online.useoros.calculator": {
       "estimate": 6,
-      "github": 14,
-      "manager": 25
+      "github": 15,
+      "manager": 26
     },
     "online.useoros.calendar": {
       "estimate": 6,
-      "github": 13,
-      "manager": 18
+      "github": 14,
+      "manager": 19
     },
     "online.useoros.contacts": {
       "estimate": 6,
-      "github": 15,
+      "github": 16,
       "manager": 5
     },
     "online.useoros.crm": {
       "estimate": 6,
-      "github": 15,
+      "github": 16,
       "manager": 1
     },
     "online.useoros.cycle": {
       "estimate": 6,
-      "github": 16,
+      "github": 17,
       "manager": 3
     },
     "online.useoros.diary": {
       "estimate": 6,
-      "github": 14
+      "github": 15
     },
     "online.useoros.drive": {
       "estimate": 25,
-      "github": 18,
-      "manager": 13
+      "github": 19,
+      "manager": 14
     },
     "online.useoros.files": {
       "estimate": 6,
-      "github": 14,
+      "github": 15,
       "manager": 4
     },
     "online.useoros.forms": {
       "estimate": 6,
-      "github": 14,
+      "github": 15,
       "manager": 3
     },
     "online.useoros.games": {
       "estimate": 6,
-      "github": 15,
-      "manager": 18
+      "github": 16,
+      "manager": 19
     },
     "online.useoros.habits": {
       "estimate": 6,
-      "github": 15
+      "github": 16
     },
     "online.useoros.health": {
       "estimate": 6,
-      "github": 16
+      "github": 17
     },
     "online.useoros.invoices": {
       "estimate": 6,
-      "github": 14,
+      "github": 15,
       "manager": 5
     },
     "online.useoros.kanban": {
       "estimate": 6,
-      "github": 16
+      "github": 17
     },
     "online.useoros.library": {
       "estimate": 2,
-      "github": 14
+      "github": 15
     },
     "online.useoros.mail": {
       "estimate": 6,
-      "github": 17,
+      "github": 18,
       "manager": 6
     },
     "online.useoros.maps": {
       "estimate": 6,
-      "github": 14,
-      "manager": 14
+      "github": 15,
+      "manager": 15
     },
     "online.useoros.mindmap": {
       "estimate": 6,
-      "github": 15,
+      "github": 16,
       "manager": 4
     },
     "online.useoros.mood": {
       "estimate": 6,
-      "github": 16,
+      "github": 17,
       "manager": 3
     },
     "online.useoros.music": {
       "estimate": 6,
-      "github": 15,
-      "manager": 22
+      "github": 16,
+      "manager": 23
     },
     "online.useoros.music_8096000": {
       "manager": 2
     },
     "online.useoros.notes": {
       "estimate": 6,
-      "github": 15,
-      "manager": 16
+      "github": 16,
+      "manager": 17
     },
     "online.useoros.passwords": {
       "estimate": 6,
-      "github": 14,
-      "manager": 18
+      "github": 15,
+      "manager": 19
     },
     "online.useoros.photolab": {
       "estimate": 6,
-      "github": 14
+      "github": 15
     },
     "online.useoros.podcasts": {
       "estimate": 6,
-      "github": 14,
+      "github": 15,
       "manager": 13
     },
     "online.useoros.radio": {
       "estimate": 6,
-      "github": 15,
+      "github": 16,
       "manager": 15
     },
     "online.useoros.radio_9045001": {
@@ -3376,12 +3382,12 @@
     },
     "online.useoros.reader": {
       "estimate": 6,
-      "github": 13,
+      "github": 14,
       "manager": 1
     },
     "online.useoros.scanner": {
       "estimate": 6,
-      "github": 17,
+      "github": 18,
       "manager": 2
     },
     "online.useoros.scanner_9067002": {
@@ -3389,17 +3395,17 @@
     },
     "online.useoros.slides": {
       "estimate": 6,
-      "github": 13,
+      "github": 14,
       "manager": 1
     },
     "online.useoros.spreadsheet": {
       "estimate": 6,
-      "github": 15,
+      "github": 16,
       "manager": 1
     },
     "online.useoros.stock": {
       "estimate": 6,
-      "github": 15
+      "github": 16
     },
     "online.useoros.studioremote": {
       "estimate": 15,
@@ -3408,55 +3414,55 @@
     },
     "online.useoros.time": {
       "estimate": 6,
-      "github": 15
+      "github": 16
     },
     "online.useoros.timesheet": {
       "estimate": 6,
-      "github": 15,
-      "manager": 2
+      "github": 16,
+      "manager": 3
     },
     "online.useoros.todo": {
       "estimate": 6,
-      "github": 13,
-      "manager": 17
+      "github": 14,
+      "manager": 18
     },
     "online.useoros.todo_9009001": {
       "manager": 1
     },
     "online.useoros.transfer": {
       "estimate": 6,
-      "github": 13,
+      "github": 14,
       "manager": 1
     },
     "online.useoros.twa": {
       "estimate": 120,
-      "github": 16,
-      "manager": 30
+      "github": 17,
+      "manager": 31
     },
     "online.useoros.twa_8091000": {
       "manager": 1
     },
     "online.useoros.water": {
       "estimate": 6,
-      "github": 14
+      "github": 15
     },
     "online.useoros.weather": {
       "estimate": 6,
-      "github": 13,
+      "github": 14,
       "manager": 3
     },
     "online.useoros.wiki": {
       "estimate": 6,
-      "github": 16,
+      "github": 17,
       "manager": 1
     },
     "online.useoros.workouts": {
       "estimate": 6,
-      "github": 14
+      "github": 15
     },
     "online.useoros.writer": {
       "estimate": 6,
-      "github": 13,
+      "github": 14,
       "manager": 1
     },
     "tech.noxpress.liveoperator": {
@@ -3472,12 +3478,12 @@
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
       "fdroid": 1,
-      "github": 184,
-      "manager": 6
+      "github": 185,
+      "manager": 7
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 114,
+      "github": 117,
       "manager": 5
     }
   }
