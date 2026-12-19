@@ -724,7 +724,7 @@ final class NM_Abilities {
 	 * Why a table may not be dropped, '' when it may (before the code
 	 * search). $short is the name without the site's prefix.
 	 */
-	private static function hard_refusal( string $name, array $info = null ): string {
+	private static function hard_refusal( string $name, ?array $info = null ): string {
 		global $wpdb;
 		if ( null === $info ) {
 			return 'no such table';
