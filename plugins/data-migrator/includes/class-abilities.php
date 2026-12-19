@@ -172,7 +172,7 @@ final class NM_Abilities {
 		$defs = array(
 			'backups'         => array(
 				'label'       => 'Data Migrator: backups',
-				'description' => 'Backups of this site, newest first: id, created, status, scope, note, scheduled, encrypted, size, parts (and whether each part is on this server with the recorded size), the Dropbox copy (state, upload time, folder), a manifest summary (tables with rows per table, files and bytes), core integrity, warnings. With id and verify = true, the sha256 of that backup\'s local parts is checked against the recorded one (large backups may need several calls: partial = true). Also lists the JSON exports of the hygiene abilities and a running job. Changes nothing.',
+				'description' => 'Backups of this site, newest first: id, created, status, scope, note, scheduled, encrypted, size, parts (and whether each part is on this server with the recorded size), the Dropbox copy (state, upload time, folder), a manifest summary (tables with rows per table, files and bytes), core integrity (WordPress core files against the official checksums at backup time, with the file names), warnings. With id and verify = true, the sha256 of that backup\'s local parts is checked against the recorded one (large backups may need several calls: partial = true). Also lists the JSON exports of the hygiene abilities and a running job. Changes nothing.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -234,7 +234,7 @@ final class NM_Abilities {
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
-						'tables'    => $list( 'Full table names, e.g. wp_statistics_visitor.', self::MAX_TABLES ),
+						'tables'    => $list( 'Table names, e.g. wp_statistics_visitor; a name without this site\'s table prefix (as db-health lists it under short) is read with the prefix.', self::MAX_TABLES ),
 						'prefix'    => array(
 							'type'        => 'string',
 							'pattern'     => '^[A-Za-z0-9_]{3,64}$',
@@ -363,6 +363,17 @@ final class NM_Abilities {
 			}
 		}
 		return array_slice( array_keys( $out ), 0, $max );
+	}
+
+	/** Up to 50 relative core file paths, as strings (1.5.1). */
+	private static function paths( $v ): array {
+		$out = array();
+		foreach ( array_slice( (array) $v, 0, 50 ) as $p ) {
+			if ( is_string( $p ) ) {
+				$out[] = substr( $p, 0, 255 );
+			}
+		}
+		return $out;
 	}
 
 	private static function iso( $ts ): ?string {
@@ -573,9 +584,15 @@ final class NM_Abilities {
 			'manifest'  => self::manifest_summary( $m, $local && $on_disk ),
 			'integrity' => is_array( $m['integrity'] ?? null ) ? array(
 				'status'  => (string) ( $m['integrity']['status'] ?? '' ),
+				'meaning' => 'WordPress core files (outside wp-content) checked against the official checksums of api.wordpress.org when the backup was taken: changed = core files whose content differs, missing = core files not on disk, extra = files in wp-admin/ or wp-includes/ that core does not ship. Not about the backup itself; check the files listed.',
 				'changed' => count( (array) ( $m['integrity']['changed'] ?? array() ) ),
 				'missing' => count( (array) ( $m['integrity']['missing'] ?? array() ) ),
 				'extra'   => count( (array) ( $m['integrity']['extra'] ?? array() ) ),
+				'files'   => array(
+					'changed' => self::paths( $m['integrity']['changed'] ?? array() ),
+					'missing' => self::paths( $m['integrity']['missing'] ?? array() ),
+					'extra'   => self::paths( $m['integrity']['extra'] ?? array() ),
+				),
 			) : null,
 			'warnings'  => array_slice( array_map( 'strval', (array) ( $m['warn'] ?? array() ) ), 0, 10 ),
 			'error'     => (string) ( $m['error'] ?? '' ),
@@ -727,7 +744,7 @@ final class NM_Abilities {
 	private static function hard_refusal( string $name, ?array $info = null ): string {
 		global $wpdb;
 		if ( null === $info ) {
-			return 'no such table';
+			return 'no such table (give the full name, with the table prefix ' . $wpdb->prefix . ')';
 		}
 		if ( ! empty( $info['view'] ) ) {
 			return 'a view, not a table';
@@ -745,6 +762,24 @@ final class NM_Abilities {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Full table names for the names given. A name that is not a table of
+	 * the database but is one with this site's table prefix in front (the
+	 * "short" name db-health lists, e.g. wlr_logs) becomes the full name
+	 * (1.5.1). Anything else stays as given, so the refusals still apply.
+	 */
+	private static function full_names( array $names, array $tables ): array {
+		global $wpdb;
+		$out = array();
+		foreach ( $names as $n ) {
+			if ( ! isset( $tables[ $n ] ) && isset( $tables[ $wpdb->prefix . $n ] ) ) {
+				$n = $wpdb->prefix . $n;
+			}
+			$out[ $n ] = true;
+		}
+		return array_keys( $out );
 	}
 
 	/**
@@ -1040,7 +1075,7 @@ final class NM_Abilities {
 		$dry    = self::dry( $in );
 		$end    = microtime( true ) + self::BUDGET;
 		$tables = self::tables();
-		$want   = self::strings( $in['tables'] ?? array(), self::MAX_TABLES );
+		$want   = self::full_names( self::strings( $in['tables'] ?? array(), self::MAX_TABLES ), $tables );
 		$prefix = isset( $in['prefix'] ) && is_string( $in['prefix'] ) ? $in['prefix'] : '';
 		if ( '' !== $prefix ) {
 			if ( ! preg_match( '/^[A-Za-z0-9_]{3,64}$/', $prefix ) ) {
