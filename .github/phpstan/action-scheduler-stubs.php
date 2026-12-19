@@ -25,3 +25,15 @@ function as_unschedule_all_actions( $hook, $args = array(), $group = '' ) {}
 
 /** @return int|null */
 function as_unschedule_action( $hook, $args = array(), $group = '' ) {}
+
+/** @return array<int|string, mixed> */
+function as_get_scheduled_actions( $args = array(), $return_format = 'OBJECT' ) {}
+
+/** Action statuses (the abstract store class, constants only). */
+abstract class ActionScheduler_Store {
+	const STATUS_COMPLETE = 'complete';
+	const STATUS_PENDING  = 'pending';
+	const STATUS_RUNNING  = 'in-progress';
+	const STATUS_FAILED   = 'failed';
+	const STATUS_CANCELED = 'canceled';
+}

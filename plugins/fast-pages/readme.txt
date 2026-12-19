@@ -5,7 +5,7 @@ Tags: cache, page cache, performance, minify, lazy load
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -79,6 +79,11 @@ The drop-in (only if it is ours), the `WP_CACHE` line (only if Fast Pages added 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.1.2 =
+* Fix: the preload could stay "running" at 0 pages for hours. On sites with the Action Scheduler (WooCommerce) each tick asked for the next one while it was itself still running, which the scheduler counts as already scheduled, so the job stopped after one tick. Now only a waiting tick counts, and the hourly upkeep gives a running job a missing tick.
+* Fix: purged pages waiting for a refill took the whole tick, so on a shop with many product changes the main job never moved. They now take at most half of each tick while the job runs, within the same 20 s budget.
+* A restart while the job runs (for example after a refresh) keeps its URL list instead of reading every sitemap again.
 
 = 1.1.1 =
 * Fix: with "The main product image shows at once" on and the WooCommerce gallery slider, the slider's viewport keeps the main image's shape until the slider has sized it. While it starts, flexslider widens its strip one frame before it sizes the slides, so the first image was drawn several screens tall and everything below jumped (layout shift 0.62 → 0.09 on a book page).
