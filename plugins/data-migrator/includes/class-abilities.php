@@ -41,7 +41,9 @@
  *  - Never next to another Data Migrator job; one OPTIMIZE at a time, with
  *    a size cap per table and a time budget per call.
  *  - Outputs carry names, counts and sizes, never option values, paths of
- *    the storage folder or secrets.
+ *    the storage folder, export file names or secrets. Site Bridge's file
+ *    tools never enter the storage folder (Site Bridge 1.16.0), so an
+ *    export is read only on the server, like a backup.
  *
  * Registered only on WordPress 6.9+, where the Abilities API exists.
  */
@@ -432,6 +434,15 @@ final class NM_Abilities {
 		}
 	}
 
+	/**
+	 * Short id of an export (its random part). Outputs carry only this,
+	 * never the file name or the folder: the values in an export are for
+	 * the site owner, read on the server (Bible §12).
+	 */
+	private static function export_id( string $file ): string {
+		return preg_match( '/-([a-f0-9]{8})\.php$/', $file, $m ) ? $m[1] : '';
+	}
+
 	private static function exports_list(): array {
 		$dir = NM_Storage::sub( 'exports' );
 		$out = array();
@@ -445,7 +456,7 @@ final class NM_Abilities {
 			}
 			$d     = NM_Util::read_state( (string) $f );
 			$out[] = array(
-				'file'    => $b,
+				'id'      => self::export_id( $b ),
 				'kind'    => is_array( $d ) ? (string) ( $d['kind'] ?? '' ) : '',
 				'created' => is_array( $d ) ? self::iso( $d['created'] ?? 0 ) : null,
 				'count'   => is_array( $d ) ? (int) ( $d['count'] ?? 0 ) : 0,
@@ -455,7 +466,7 @@ final class NM_Abilities {
 		usort(
 			$out,
 			static function ( $a, $b ) {
-				return strcmp( (string) $b['file'], (string) $a['file'] );
+				return strcmp( (string) $b['created'], (string) $a['created'] );
 			}
 		);
 		return $out;
@@ -1220,7 +1231,10 @@ final class NM_Abilities {
 		foreach ( array_keys( get_plugins() ) as $file ) {
 			$folder = strtolower( dirname( $file ) );
 			$folder = '.' === $folder ? strtolower( basename( $file, '.php' ) ) : $folder;
-			if ( false !== strpos( $folder, $norm ) || false !== strpos( str_replace( '-', '', $folder ), str_replace( '-', '', $norm ) ) ) {
+			$flat = str_replace( '-', '', $folder );
+			$nflt = str_replace( '-', '', $norm );
+			// Either way round: "updraft" in "updraftplus", or "jetpack_foo" for "jetpack".
+			if ( false !== strpos( $folder, $norm ) || false !== strpos( $flat, $nflt ) || ( strlen( $flat ) >= 3 && 0 === strpos( $nflt, $flat ) ) ) {
 				return 'the plugin ' . $folder . ' is installed';
 			}
 		}
@@ -1342,7 +1356,7 @@ final class NM_Abilities {
 		}
 		NM_Util::log( 'ability delete-options: ' . $deleted . ' options deleted (' . implode( ', ', $pres ) . '), export ' . $file );
 		$out['deleted'] = $deleted;
-		$out['export']  = $file;
+		$out['export']  = self::export_id( $file );
 		return $out;
 	}
 
@@ -1437,7 +1451,7 @@ final class NM_Abilities {
 		}
 		NM_Util::log( 'ability unschedule-cron: ' . $removed . ' events removed (' . implode( ', ', $go ) . '), export ' . $file );
 		$out['removed'] = $removed;
-		$out['export']  = $file;
+		$out['export']  = self::export_id( $file );
 		return $out;
 	}
 
