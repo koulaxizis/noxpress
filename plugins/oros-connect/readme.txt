@@ -5,7 +5,7 @@ Tags: oros, newsletter, signup form, woocommerce, offers
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -40,6 +40,12 @@ Every module is off after activation. A module that is off loads no code.
 * Read only, with the WooCommerce Read key orOS already has. The site answers from the plugins' own read-only abilities, from a fixed list; an ability not marked read-only is never run.
 * No customer's name, email, phone or address ever leaves the site through this module. You switch each area on or off; answers are kept for 5 minutes.
 
+**orOS Πίνακας: widgets and attention** (1.7.0, part of «Data for orOS»)
+
+* Widgets for the orOS «Πίνακας» dashboard, declared as data (orOS draws them): sales, open orders, top products, low stock, creators' payouts, consignments, shop figures and site health. A widget whose plugin is missing shows «connect / install» in orOS instead of an error.
+* «What needs attention» signals in the open Πίνακας format (now, soon, deadline, to know): orders stuck in processing, pending payment or on hold, out-of-stock and low-stock products, money owed to creators, overdue consignments and amounts to collect, WordPress / plugin / theme updates, PHP support ending, no page cache, a stuck Fast Pages preload, late WP-Cron tasks. Each rule has a switch and a threshold in WP admin.
+* An open «widget feed» with the same signals at `GET /wp-json/wc/v3/oros/feed`, for any reader of the standard, with the same key as the digest. Plain text only, https links only, and no action can make the reader write anything.
+
 **Coming next**
 
 * Stock ledger: every stock change of the shop in orOS Stock, and changes from orOS as differences.
@@ -62,7 +68,11 @@ Every module is off after activation. A module that is off loads no code.
 * `orc_text` filter ( string $text, string $key, string $lang ): change a visitor text (keys title, intro, email, name, button, note, checkbox, pop_title, pop_intro, close).
 * `orc_popup_show` filter ( bool $show ): hide the popup on a page.
 * REST `GET /wp-json/orc/v1/offers` (state=new|contact|oros|closed|all, limit, page), `GET /wp-json/orc/v1/offers/<id>` and `POST /wp-json/orc/v1/offers/<id>` ( { state, note } ), managers only.
-* REST `GET /wp-json/wc/v3/oros/digest` (areas=sales,titles,stock,splits,costs,bookstores; fresh=1) and `GET /wp-json/wc/v3/oros/status`, managers only, read only.
+* REST `GET /wp-json/wc/v3/oros/digest` (areas=sales,titles,stock,splits,costs,bookstores,dates,attention,widgets; fresh=1; lang=el|en) and `GET /wp-json/wc/v3/oros/status`, managers only, read only.
+* REST `GET /wp-json/wc/v3/oros/feed` (fresh=1, lang=el|en): the attention signals as an orOS Πίνακας widget feed `{ version: 1, producer, name, updated, ttl, items }`, managers only, read only, with an ETag.
+* `noxpress_attention_items` filter ( array $items, string $lang ): add attention signals `{ id, title, level, due?, source?, area?, amount?, link?, action?, why? }`; every item is checked against the contract.
+* `orc_php_eol` filter ( array $branch => 'YYYY-MM-DD' ): PHP security support end dates.
+* Abilities `oros-connect/attention` and `oros-connect/widgets` (read only, WordPress 6.9+).
 * `orc_newsletter_sent` action ( int $order_id, string $result ): after each checkout sign-up attempt (`ok`, `bad`, `gone`, `busy`, `off`, `error`, `network`).
 
 == Installation ==
@@ -93,6 +103,12 @@ The settings, the send log, queued sends, the last offers import and the transie
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.7.0 =
+* New: widgets and attention signals for the orOS «Πίνακας» dashboard, following its contract version 1. Two new areas in «Δεδομένα για orOS»: `attention` (signals: id, title, level now/soon/deadline/fyi, due, source, area, amount, link, action, why) and `widgets` (`{ version, list, data }`: sales, open orders, top products, low stock, payouts, consignments, shop figures, site health; `{ source_missing: true }` when the source plugin is missing). Both on by default.
+* New: thirteen attention rules, each with a switch and, where it applies, a threshold in the «Δεδομένα για orOS» tab: orders in processing (3 days), pending payment (24 hours) or on hold (3 days), out of stock, low stock, owed to creators, overdue consignments, amounts to collect, updates, PHP support end (90 days), no page cache, Fast Pages preload stuck (6 hours), WP-Cron late (2 hours).
+* New: open widget feed `GET /wp-json/wc/v3/oros/feed` (same key as the digest, ETag, 5-minute copy, `fresh=1`), abilities `oros-connect/attention` and `oros-connect/widgets`, filter `noxpress_attention_items` for other plugins (every item is checked against the contract: plain text, https links, only «open» and «url» actions).
+* The digest takes `lang=el|en` for the texts of the two new areas (default: the site language).
 
 = 1.6.0 =
 * New: area «dates» in «Δεδομένα για orOS» (`GET /wp-json/wc/v3/oros/digest?areas=dates`): `upcoming` and `past` events from Events (`events/list`, 50 and 20) and `preorders` from Pre-Orders 1.2.0+ (`pre-orders/schedule`: titles on pre-order with their release date and last pre-order day, and those released in the last year). Each slot is optional: without Events or Pre-Orders that slot is left out and named in `errors` as `dates.<slot>`. On by default, also on sites that saved the settings before; switch it off in the «Δεδομένα για orOS» tab. A venue's street address never goes out (name and city do).

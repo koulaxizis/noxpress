@@ -3,7 +3,7 @@
  * Plugin Name:          orOS Connect
  * Plugin URI:           https://noxpress.tech
  * Description:          Σύνδεση του site με το orOS (useoros.online). Modules που ενεργοποιείς ένα-ένα· το πρώτο είναι το Newsletter: φόρμα εγγραφής (μπλοκ, shortcode, widget, popup) και ατσέκαρτο κουτάκι στο ταμείο, που στέλνουν τους νέους συνδρομητές στη λίστα σου στο orOS Newsletter· και οι Προσφορές: τα αιτήματα «Ενδιαφέρομαι» του Publishing Quote γίνονται πρόχειρες προσφορές στο orOS. Δουλεύει με ή χωρίς WooCommerce.
- * Version:              1.6.0
+ * Version:              1.7.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Author:               Christos Koulaxizis
@@ -44,6 +44,10 @@
  *                     that hands orOS the shop's figures (sales, titles,
  *                     stock, splits, costs, bookstores) from the suite's
  *                     own read-only abilities; no customer data
+ *  - ORC_Pinakas    → part of "data" (1.7.0): orOS «Πίνακας» widgets and
+ *                     attention signals (contract v1), the open widget feed
+ *                     wc/v3/oros/feed, abilities oros-connect/attention and
+ *                     oros-connect/widgets, filter noxpress_attention_items
  *  - ORC_Privacy    → personal data exporter / eraser for the newsletter
  *                     consent kept with orders (1.5.0)
  *  - ORC_Admin_UI   → menu, modules, Newsletter and Offers settings, tools
@@ -76,7 +80,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ORC_VERSION', '1.6.0' );
+define( 'ORC_VERSION', '1.7.0' );
 define( 'ORC_FILE', __FILE__ );
 define( 'ORC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ORC_URL', plugin_dir_url( __FILE__ ) );
@@ -133,7 +137,9 @@ final class Oros_Connect {
 
 		if ( ORC_Settings::module( 'data' ) ) {
 			require_once ORC_PATH . 'includes/class-data.php';
+			require_once ORC_PATH . 'includes/class-pinakas.php';
 			ORC_Data::init();
+			ORC_Pinakas::init();
 		}
 
 		if ( is_admin() ) {

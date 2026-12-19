@@ -25,6 +25,10 @@
  *  - od_areas    array  area => bool for the module «Δεδομένα για orOS»
  *                       (1.4.0): which areas orOS may read (ORC_Data::areas());
  *                       all on by default, the module itself is off
+ *  - pn_rules    array  rule => bool (1.7.0): the orOS «Πίνακας» attention
+ *                       rules (ORC_Pinakas::rules()), all on by default
+ *  - pn_<rule>   int    a rule's threshold (days, hours or amount), within
+ *                       the rule's limits, else its default
  *  - t_<key>_el / t_<key>_en  visitor texts (Bible §14.17), keys in texts()
  *
  * Autoloaded: the front end reads it on every request where a form or the
@@ -41,7 +45,7 @@ final class ORC_Settings {
 	const MODULES = array( 'newsletter', 'offers', 'data' );
 
 	/** Areas of the module «Δεδομένα για orOS» (= ORC_Data::areas() keys). */
-	const AREAS = array( 'sales', 'titles', 'stock', 'splits', 'costs', 'bookstores', 'dates' );
+	const AREAS = array( 'sales', 'titles', 'stock', 'splits', 'costs', 'bookstores', 'dates', 'attention', 'widgets' );
 
 	/** @var array|null Per-request cache. */
 	private static $cache = null;
@@ -81,7 +85,13 @@ final class ORC_Settings {
 			'nl_pop_scroll' => 50,
 			'nl_pop_days'   => 30,
 			'od_areas'      => array_fill_keys( self::AREAS, true ),
+			'pn_rules'      => array_fill_keys( array_keys( self::pn_rules() ), true ),
 		);
+		foreach ( self::pn_rules() as $r => $t ) {
+			if ( null !== $t ) {
+				$d[ 'pn_' . $r ] = $t[0];
+			}
+		}
 		foreach ( self::texts() as $k => $t ) {
 			$d[ 't_' . $k . '_el' ] = $t[0];
 			$d[ 't_' . $k . '_en' ] = $t[1];
@@ -138,6 +148,16 @@ final class ORC_Settings {
 			$s['od_areas'][ $a ] = null === $areas || ! array_key_exists( $a, $areas ) ? true : ! empty( $areas[ $a ] );
 		}
 
+		// 1.7.0: Πίνακας rules (a rule newer than the saved settings starts on).
+		$s['pn_rules'] = array();
+		$rules         = isset( $raw['pn_rules'] ) && is_array( $raw['pn_rules'] ) ? $raw['pn_rules'] : null;
+		foreach ( self::pn_rules() as $r => $t ) {
+			$s['pn_rules'][ $r ] = null === $rules || ! array_key_exists( $r, $rules ) ? true : ! empty( $rules[ $r ] );
+			if ( null !== $t ) {
+				$s[ 'pn_' . $r ] = self::int_in( $raw, 'pn_' . $r, $t[1], $t[2], $t[0] );
+			}
+		}
+
 		$key         = isset( $raw['nl_key'] ) && is_string( $raw['nl_key'] ) ? trim( $raw['nl_key'] ) : '';
 		$s['nl_key'] = preg_match( '/^[A-Za-z0-9]{32}$/', $key ) ? $key : '';
 
@@ -158,9 +178,32 @@ final class ORC_Settings {
 		return $s;
 	}
 
+	/**
+	 * Πίνακας rules: key => array( default, min, max ) or null. The same
+	 * list as ORC_Pinakas::rules(), kept here so the settings load without
+	 * the module.
+	 */
+	public static function pn_rules(): array {
+		return array(
+			'order_stuck'   => array( 3, 1, 60 ),
+			'order_pending' => array( 24, 1, 720 ),
+			'order_onhold'  => array( 3, 1, 60 ),
+			'stock_out'     => null,
+			'stock_low'     => null,
+			'rs_owed'       => array( 1, 0, 100000 ),
+			'ta_overdue'    => null,
+			'ta_collect'    => null,
+			'updates'       => null,
+			'php_eol'       => array( 90, 7, 365 ),
+			'cache_off'     => null,
+			'preload_stuck' => array( 6, 1, 72 ),
+			'cron_late'     => array( 2, 1, 72 ),
+		);
+	}
+
 	/** A whole number within [min, max]; anything else → the default. */
 	private static function int_in( array $raw, string $k, int $min, int $max, int $def ): int {
-		if ( ! isset( $raw[ $k ] ) || ! is_scalar( $raw[ $k ] ) || ! preg_match( '/^\d{1,4}$/', trim( (string) $raw[ $k ] ) ) ) {
+		if ( ! isset( $raw[ $k ] ) || ! is_scalar( $raw[ $k ] ) || ! preg_match( '/^\d{1,6}$/', trim( (string) $raw[ $k ] ) ) ) {
 			return $def;
 		}
 		$v = (int) trim( (string) $raw[ $k ] );

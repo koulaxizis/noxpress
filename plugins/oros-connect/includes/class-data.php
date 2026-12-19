@@ -32,6 +32,11 @@
  *                «dates.<slot>»: source_missing; the area fails only when
  *                every slot is missing. The venue's street address is
  *                dropped by clean(); its name and city stay.
+ *  - attention   (1.7.0) the orOS «Πίνακας» signals, a list (ORC_Pinakas)
+ *  - widgets     (1.7.0) { version, list, data }: the Πίνακας widgets
+ *  The digest takes lang=el|en (1.7.0) for these two (default: site language).
+ *  GET /wp-json/wc/v3/oros/feed (1.7.0) serves attention as an open
+ *  «widget feed» (ORC_Pinakas::feed()).
  *
  * Personal data (Chris's card 3, 18/11/2026): no customer's name, email,
  * phone or address goes out of here. Every answer passes clean(): keys that
@@ -56,6 +61,9 @@ final class ORC_Data {
 	const TTL    = 300;
 	const FRESH  = 60;
 	const FORMAT = 1;
+
+	/** Areas built here, not from another plugin's ability (1.7.0, ORC_Pinakas). */
+	const INTERNAL = array( 'attention', 'widgets' );
 
 	/** Keys never sent, at any depth (secrets and personal fields). */
 	const DROP = '/(pass|secret|token|nonce|api_?key|^key$|_key$|^ck$|^cs$|email|e_mail|phone|^tel$|telephone|mobile|address|street|postcode|^zip$|billing|shipping_(first|last|addr)|first_name|last_name|^ip$|ip_address|user_agent)/i';
@@ -113,6 +121,9 @@ final class ORC_Data {
 				),
 				'preorders' => array( 'pre-orders/schedule', array(), true ),
 			),
+			// 1.7.0: orOS «Πίνακας» (contract v1), built by ORC_Pinakas.
+			'attention'  => array(),
+			'widgets'    => array(),
 		);
 	}
 
@@ -144,6 +155,12 @@ final class ORC_Data {
 					'fresh' => array(
 						'type'    => 'boolean',
 						'default' => false,
+					),
+					// 1.7.0: language of the attention and widgets texts.
+					'lang'  => array(
+						'type'    => 'string',
+						'default' => '',
+						'enum'    => array( '', 'el', 'en' ),
 					),
 				),
 			)
@@ -197,6 +214,13 @@ final class ORC_Data {
 	public static function status(): WP_REST_Response {
 		$areas = array();
 		foreach ( self::areas() as $a => $calls ) {
+			if ( in_array( $a, self::INTERNAL, true ) ) {
+				$areas[ $a ] = array(
+					'on'     => in_array( $a, self::enabled(), true ),
+					'source' => true,
+				);
+				continue;
+			}
 			$ok  = true;
 			$any = false;
 			foreach ( $calls as $c ) {
@@ -233,12 +257,14 @@ final class ORC_Data {
 		$on   = self::enabled();
 		$list = $want ? array_values( array_intersect( $on, $want ) ) : $on;
 		sort( $list );
+		$lang  = ORC_Pinakas::lang( (string) $req->get_param( 'lang' ) );
+		$fresh = (bool) $req->get_param( 'fresh' );
 
-		$key  = self::CACHE . md5( implode( ',', $list ) );
+		$key  = self::CACHE . md5( implode( ',', $list ) . '|' . $lang );
 		$hold = get_transient( $key );
 		if ( is_array( $hold ) && isset( $hold['t'], $hold['body'] ) ) {
 			$age = time() - (int) $hold['t'];
-			if ( ! $req->get_param( 'fresh' ) || $age < self::FRESH ) {
+			if ( ! $fresh || $age < self::FRESH ) {
 				self::seen( count( $list ) );
 				return self::nocache( new WP_REST_Response( $hold['body'], 200 ) );
 			}
@@ -248,6 +274,14 @@ final class ORC_Data {
 		$out    = array();
 		$errors = array();
 		foreach ( $list as $a ) {
+			if ( 'attention' === $a ) {
+				$out[ $a ] = ORC_Pinakas::attention( $lang, $fresh );
+				continue;
+			}
+			if ( 'widgets' === $a ) {
+				$out[ $a ] = ORC_Pinakas::widgets( $lang, $fresh );
+				continue;
+			}
 			$part = array();
 			foreach ( $all[ $a ] as $slot => $c ) {
 				$ab = self::ability( $c[0] );
@@ -323,6 +357,9 @@ final class ORC_Data {
 
 	/** Forgets the kept answers (after the areas change). */
 	public static function flush(): void {
+		if ( class_exists( 'ORC_Pinakas' ) ) {
+			ORC_Pinakas::forget(); // 1.7.0: also with a persistent object cache.
+		}
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- our own prefixed transients.
 		$wpdb->query(
