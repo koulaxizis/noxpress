@@ -3215,6 +3215,14 @@
     "890038045": {
       "file": "nox-nm-1.4.4/data-migrator.zip",
       "count": 3
+    },
+    "905611280": {
+      "file": "nox-sb-1.15.0/site-bridge.zip",
+      "count": 0
+    },
+    "905611598": {
+      "file": "nox-bf-1.14.0/book-feed.zip",
+      "count": 0
     }
   },
   "android": {
