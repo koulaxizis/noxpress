@@ -196,7 +196,7 @@ final class SBR_Tools {
 				'class'       => 'read',
 				'fleet'       => true,
 				'title'       => 'Site Bridge status',
-				'description' => 'This site\'s Site Bridge settings as Claude is bound by them: version, level, write window (until, minutes left), whether the Hub may open it, the run-as administrator, personal data masking, admin e-mails, IP lists (on / off and size), rate limits, log retention, whether rest_write may change widgets, the Hub it is paired with and when it last called. Changes nothing; only the owner changes these in WP admin.',
+				'description' => 'This site\'s Site Bridge settings as Claude is bound by them: version, level, write window (until, minutes left), whether the Hub may open it, the run-as administrator, personal data masking, admin e-mails, IP lists (on / off and size), rate limits, log retention, whether rest_write may change widgets, the Hub it is paired with and when it last called, the paired Android app devices (name, user, paired, last used), the active Claude connector connections (client, user, created, last used, consent end, uses) and the administrators\' application passwords (count and dates only, never names or values). Changes nothing; only the owner changes these in WP admin.',
 				'props'       => array(),
 			),
 			'audit_log'              => array(
@@ -1396,8 +1396,88 @@ final class SBR_Tools {
 				'since'     => is_array( $trust ) && ! empty( $trust['paired'] ) ? gmdate( 'c', (int) $trust['paired'] ) : null,
 				'last_call' => $seen ? gmdate( 'c', $seen ) : null,
 			),
+			// 1.15.0: who can reach this site (names and dates, never keys or IPs).
+			'devices'       => self::status_devices(),
+			'connections'   => self::status_connections(),
+			'app_passwords' => self::status_app_passwords(),
 			'owner_only'    => 'Level, write window, run-as, IP lists and pairing change only in WP admin → Noxpress → Site Bridge.',
 		);
+	}
+
+	/** Paired Android app devices (Hub): name, user, paired, last used. */
+	private static function status_devices(): array {
+		$out = array();
+		foreach ( SBR_App::devices() as $d ) {
+			if ( ! is_array( $d ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'        => (string) ( $d['id'] ?? '' ),
+				'name'      => (string) ( $d['name'] ?? '' ),
+				'user_id'   => (int) ( $d['user'] ?? 0 ),
+				'paired'    => ! empty( $d['created'] ) ? gmdate( 'c', (int) $d['created'] ) : null,
+				'last_used' => ! empty( $d['last_used'] ) ? gmdate( 'c', (int) $d['last_used'] ) : null,
+			);
+		}
+		return $out;
+	}
+
+	/** Active OAuth connections (Claude connectors): client, user, dates, uses. */
+	private static function status_connections(): array {
+		$out = array();
+		foreach ( SBR_OAuth::grants( true ) as $g ) {
+			$out[] = array(
+				'id'          => (int) $g['id'],
+				'client'      => (string) $g['client_name'],
+				'user_id'     => (int) $g['user_id'],
+				'created'     => ! empty( $g['created'] ) ? gmdate( 'c', (int) $g['created'] ) : null,
+				'last_used'   => ! empty( $g['last_used'] ) ? gmdate( 'c', (int) $g['last_used'] ) : null,
+				'consent_end' => ! empty( $g['consent_exp'] ) ? gmdate( 'c', (int) $g['consent_exp'] ) : null,
+				'uses'        => (int) $g['uses'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Application passwords of the administrators: how many and when one
+	 * was last created or used. Never names, values, hashes or IPs.
+	 */
+	private static function status_app_passwords(): array {
+		$avail = function_exists( 'wp_is_application_passwords_available' ) ? wp_is_application_passwords_available() : false;
+		$out   = array(
+			'available' => (bool) $avail,
+			'admins'    => array(),
+			'total'     => 0,
+		);
+		if ( ! class_exists( 'WP_Application_Passwords' ) ) {
+			return $out;
+		}
+		$admins = get_users(
+			array(
+				'role'   => 'administrator',
+				'fields' => array( 'ID', 'display_name' ),
+				'number' => 50,
+			)
+		);
+		foreach ( $admins as $u ) {
+			$list    = (array) WP_Application_Passwords::get_user_application_passwords( (int) $u->ID );
+			$created = 0;
+			$used    = 0;
+			foreach ( $list as $p ) {
+				$created = max( $created, (int) ( $p['created'] ?? 0 ) );
+				$used    = max( $used, (int) ( $p['last_used'] ?? 0 ) );
+			}
+			$out['total']   += count( $list );
+			$out['admins'][] = array(
+				'user_id'        => (int) $u->ID,
+				'name'           => (string) $u->display_name,
+				'count'          => count( $list ),
+				'newest_created' => $created ? gmdate( 'c', $created ) : null,
+				'last_used'      => $used ? gmdate( 'c', $used ) : null,
+			);
+		}
+		return $out;
 	}
 
 	private static function tool_audit_log( array $a ): array {

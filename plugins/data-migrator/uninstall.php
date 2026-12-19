@@ -13,8 +13,9 @@
  *    (nmt<6 hex>_…, nms<6 hex>_…, nmx<6 hex>_…). Deleting the plugin
  *    finalizes any open restore.
  *  - In the storage folder: jobs, work files, logs, unfinished uploads,
- *    and the backups (parts and metadata, by strict file name patterns),
- *    unless "Keep backups" is ticked in DM Settings. The folder itself
+ *    and the backups (parts and metadata, by strict file name patterns)
+ *    and the JSON exports of the hygiene abilities (1.5.0), unless "Keep
+ *    backups" is ticked in DM Settings. The folder itself
  *    goes only when nothing else is left in it, so a custom folder that
  *    holds other files is never emptied.
  *  - Stage folders wp-content/nm-stage-<hex>/ (restores across disks).
@@ -67,7 +68,18 @@ function nm_uninstall_storage( string $dir, bool $keep ): void {
 		}
 		@rmdir( $dir . '/backups' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 	}
-	if ( is_dir( $dir . '/backups' ) ) {
+	// 1.5.0: JSON exports of the hygiene abilities (options, cron events)
+	// hold site data like a backup and follow the same "Keep backups" choice.
+	if ( ! $keep && is_dir( $dir . '/exports' ) ) {
+		foreach ( (array) @scandir( $dir . '/exports' ) as $f ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$f = (string) $f;
+			if ( preg_match( '/^(options|cron)-\d{8}-\d{6}-[a-f0-9]{8}\.php(\.[a-f0-9]{8}\.tmp)?$/', $f ) || in_array( $f, array( 'index.php', '.htaccess', 'web.config' ), true ) ) {
+				@unlink( $dir . '/exports/' . $f ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
+			}
+		}
+		@rmdir( $dir . '/exports' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+	}
+	if ( is_dir( $dir . '/backups' ) || is_dir( $dir . '/exports' ) ) {
 		return; // Kept backups keep their protected folder.
 	}
 	// Our protection files, only when they are ours.

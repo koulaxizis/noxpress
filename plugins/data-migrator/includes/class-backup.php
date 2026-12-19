@@ -179,9 +179,11 @@ final class NM_Backup {
 			global $wpdb;
 			$all   = NM_Dumper::list_tables( $dbc );
 			$extra = array_map( 'strval', (array) ( $o['extra_tables'] ?? array() ) );
+			// 1.5.0: exactly these tables (the drop-tables ability).
+			$only = isset( $o['only_tables'] ) ? array_map( 'strval', (array) $o['only_tables'] ) : null;
 			foreach ( $all as $name => $t ) {
 				$mine = 0 === strpos( $name, $wpdb->prefix );
-				if ( ! $mine && ! in_array( $name, $extra, true ) ) {
+				if ( null !== $only ? ! in_array( $name, $only, true ) : ( ! $mine && ! in_array( $name, $extra, true ) ) ) {
 					continue;
 				}
 				if ( 'view' === $t['type'] ) {
@@ -192,6 +194,9 @@ final class NM_Backup {
 				$dbsize  += (float) $t['size'];
 			}
 			$dbc->close();
+			if ( null !== $only && ( ! $tables || count( $tables ) !== count( array_unique( $only ) ) ) ) {
+				return new WP_Error( 'tables', NM_Util::t( 'Κάποιος από τους πίνακες δεν βρέθηκε στη βάση.' ) );
+			}
 		}
 
 		$root_dirs = array();
@@ -1000,6 +1005,9 @@ final class NM_Backup {
 			'groups'    => $job['groups'],
 			'files'     => (int) $job['stats']['files'],
 			'tables'    => count( (array) $job['tables'] ),
+			// 1.5.0: rows per table and file bytes, for the backups ability.
+			'rows'      => (array) ( $job['dbinfo']['rows'] ?? array() ),
+			'bytes'     => (int) $job['stats']['bytes'],
 			'wp'        => get_bloginfo( 'version' ),
 			'flags'     => $job['flags'],
 			'warn'      => array_slice( (array) $job['warn'], 0, 50 ),

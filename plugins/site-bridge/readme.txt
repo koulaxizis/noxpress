@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.15.0
+Stable tag: 1.16.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -102,6 +102,11 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.16.0 =
+* `bridge_status` now lists who can reach the site: the paired Android app devices (name, user, paired, last used), the active Claude connector connections (client, user, created, last used, consent end, uses) and the administrators' application passwords (count and dates only, never names, values or IPs).
+* Database hygiene and backup checks for an AI come from Data Migrator 1.5.0 abilities (`data-migrator/backups`, `db-health`, `drop-tables`, `delete-options`, `unschedule-cron`, `optimize-tables`), run through `ability_run` with the usual levels and write window.
+* The file tools (`files_list`, `files_read`, `files_search`, `upload_read`) never enter Data Migrator's storage folder (`noxpress-data-migrator-…`) or its restore stage folders (`nm-stage-…`), wherever they sit, so its backups, jobs, logs and exports stay off-limits like other backup folders.
 
 = 1.15.0 =
 * New: ability `site-bridge/expiry-check` (read only, runs with `ability_run` at level read): when the site's TLS certificate expires, read by the server from its own host and port (issuer, names, whether it is trusted and covers the host), and when its domain registration expires, from the registry's RDAP service named in IANA's list (registrar and status, no contacts). Nothing comes from the input but `fresh`; the RDAP answer is kept 12 hours. A registry without RDAP (e.g. .gr) is reported as such.
