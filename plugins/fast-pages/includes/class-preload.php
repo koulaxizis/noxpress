@@ -21,6 +21,14 @@
  * it count as old here, so visitors keep the fast copy while the job
  * replaces it. The first request of each job also notes the host cache
  * headers of the home page (state 'host'), shown on the settings page.
+ *
+ * 1.1.2: the job no longer stalls. On the Action Scheduler the tick asked
+ * for its next run while it was itself still "in progress", which
+ * as_has_scheduled_action() counts as scheduled, so the chain stopped after
+ * one tick and a job stayed "running" for ever. Now only a pending tick
+ * counts, the purged pages take at most half of each tick, and the hourly
+ * upkeep schedules a missing tick for a running job. A restart while the job
+ * runs keeps its URL list (pages refilled after the refresh are skipped).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -91,20 +99,26 @@ final class FPG_Preload {
 	 * Start / stop
 	 * =================================================================== */
 
-	/** Starts a full preload (the list is built on the first tick). */
+	/**
+	 * Starts a full preload (the list is built on the first tick). A job
+	 * that is already running starts over with the list it has (1.1.2), so
+	 * frequent refreshes do not read the sitemaps again each time.
+	 */
 	public static function start(): bool {
 		if ( ! FPG_Setup::ready() ) {
 			return false;
 		}
+		$old  = self::job();
+		$keep = 'running' === $old['state'] && $old['urls'];
 		self::save_job(
 			array(
 				'state'   => 'running',
-				'urls'    => array(),
+				'urls'    => $keep ? $old['urls'] : array(),
 				'pos'     => 0,
 				'done'    => 0,
 				'skipped' => 0,
 				'errors'  => 0,
-				'source'  => '',
+				'source'  => $keep ? $old['source'] : '',
 				'started' => time(),
 				'ended'   => 0,
 			)
@@ -151,8 +165,8 @@ final class FPG_Preload {
 	 * =================================================================== */
 
 	private static function schedule( int $in ): void {
-		if ( function_exists( 'as_schedule_single_action' ) && function_exists( 'as_has_scheduled_action' ) ) {
-			if ( ! as_has_scheduled_action( self::TICK, array(), self::GROUP ) ) {
+		if ( self::uses_as() ) {
+			if ( ! self::tick_pending() ) {
 				as_schedule_single_action( time() + $in, self::TICK, array(), self::GROUP );
 			}
 			return;
@@ -160,6 +174,31 @@ final class FPG_Preload {
 		if ( ! wp_next_scheduled( self::TICK ) ) {
 			wp_schedule_single_event( time() + $in, self::TICK );
 		}
+	}
+
+	private static function uses_as(): bool {
+		return function_exists( 'as_schedule_single_action' ) && function_exists( 'as_get_scheduled_actions' ) && class_exists( 'ActionScheduler_Store' );
+	}
+
+	/**
+	 * A tick waits to run (1.1.2). Only pending actions count: the tick that
+	 * is running now must still be able to schedule the next one.
+	 */
+	private static function tick_pending(): bool {
+		if ( self::uses_as() ) {
+			$ids = as_get_scheduled_actions(
+				array(
+					'hook'     => self::TICK,
+					'group'    => self::GROUP,
+					'status'   => ActionScheduler_Store::STATUS_PENDING,
+					'per_page' => 1,
+					'orderby'  => 'none',
+				),
+				'ids'
+			);
+			return ! empty( $ids );
+		}
+		return (bool) wp_next_scheduled( self::TICK );
 	}
 
 	private static function unschedule(): void {
@@ -197,6 +236,8 @@ final class FPG_Preload {
 		$every = $life > 0 ? $life : DAY_IN_SECONDS;
 		if ( 'running' !== $j['state'] && $j['started'] + $every <= time() + 300 ) {
 			self::start();
+		} elseif ( 'running' === $j['state'] || self::urgent_list() ) {
+			self::schedule( 5 ); // Watchdog (1.1.2): a running job always has a next tick.
 		}
 	}
 
@@ -210,14 +251,22 @@ final class FPG_Preload {
 			return;
 		}
 		$start  = time();
-		$rate   = (int) $s['rate'];
+		$rate   = max( 1, (int) $s['rate'] );
 		$fetch  = 0;
+		$j      = self::job();
 		$urgent = self::urgent_list();
 		if ( $urgent ) {
-			$take = array_splice( $urgent, 0, $rate );
+			// 1.1.2: while the job runs, purged pages take at most half of the
+			// tick, so a steady stream of purges cannot hold the job at 0.
+			$take = array_splice( $urgent, 0, 'running' === $j['state'] ? (int) ceil( $rate / 2 ) : $rate );
 			update_option( self::URGENT, $urgent, false );
-			foreach ( $take as $u ) {
-				$fetch += self::warm( $u, $s['mobile'] ) ? 1 : 0;
+			foreach ( $take as $i => $u ) {
+				if ( time() - $start >= self::BUDGET ) {
+					update_option( self::URGENT, array_merge( array_slice( $take, $i ), $urgent ), false );
+					break;
+				}
+				++$fetch;
+				self::warm( $u, $s['mobile'] );
 			}
 		}
 
