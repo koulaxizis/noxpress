@@ -1,6 +1,6 @@
 {
-  "display": 2621,
-  "total": 2621,
+  "display": 2623,
+  "total": 2623,
   "offset": 5,
   "updated": "2026-12-19",
   "assets": {
@@ -3239,12 +3239,16 @@
     "907019790": {
       "file": "nox-nm-1.5.1/data-migrator.zip",
       "count": 2
+    },
+    "907131599": {
+      "file": "nox-oc-1.7.0/oros-connect.zip",
+      "count": 2
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 552,
+      "github": 553,
       "manager": 15
     },
     "net.glarolykoi.android": {
