@@ -1,6 +1,6 @@
 {
-  "display": 2605,
-  "total": 2605,
+  "display": 2608,
+  "total": 2608,
   "offset": 5,
   "updated": "2026-12-19",
   "assets": {
@@ -3218,21 +3218,29 @@
     },
     "905611280": {
       "file": "nox-sb-1.15.0/site-bridge.zip",
-      "count": 0
+      "count": 1
     },
     "905611598": {
       "file": "nox-bf-1.14.0/book-feed.zip",
-      "count": 0
+      "count": 1
     },
     "905620598": {
       "file": "nox-fp-1.1.2/fast-pages.zip",
+      "count": 1
+    },
+    "905656668": {
+      "file": "nox-sb-1.16.0/site-bridge.zip",
+      "count": 0
+    },
+    "905657094": {
+      "file": "nox-nm-1.5.0/data-migrator.zip",
       "count": 0
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 550,
+      "github": 552,
       "manager": 15
     },
     "net.glarolykoi.android": {
