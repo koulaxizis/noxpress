@@ -5,7 +5,7 @@ Tags: backup, restore, migration, clone, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -128,6 +128,10 @@ Settings, jobs, work files, logs and any undo data are deleted, and so is the st
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.5.1 =
+* `data-migrator/drop-tables` also takes a table name without the site's table prefix (the `short` name `db-health` lists) and reads it with the prefix. Before, such names were all refused as "no such table". A name that is still not a table now says to give the full name.
+* `data-migrator/backups`: the core integrity entry now lists the file names (up to 50 each) next to the counts and says what it means: WordPress core files checked against the official checksums when the backup was taken, not the backup's own files.
 
 = 1.5.0 =
 * New abilities (WordPress 6.9+, `manage_options`), e.g. for Site Bridge's `ability_run`: `data-migrator/backups` (backups with status, parts on disk, Dropbox copy and upload time, tables with rows, files, integrity; optional sha256 check; exports), `data-migrator/db-health` (table sizes and free space, tables no installed code uses, autoload size and top options, option counts by prefix, cron hooks nothing listens to), `data-migrator/drop-tables`, `data-migrator/delete-options`, `data-migrator/unschedule-cron` and `data-migrator/optimize-tables`.
