@@ -205,7 +205,7 @@ final class SBR_Abilities {
 			'peer_name'         => $host,
 			'SNI_enabled'       => true,
 		);
-		$ca  = ABSPATH . WPINC . '/certificates/ca-bundle.crt';
+		$ca  = ABSPATH . 'wp-includes/certificates/ca-bundle.crt';
 		if ( $verify && is_readable( $ca ) ) {
 			$ssl['cafile'] = $ca;
 		}
