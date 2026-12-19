@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.14.1
+Stable tag: 1.15.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -102,6 +102,9 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.15.0 =
+* New: ability `site-bridge/expiry-check` (read only, runs with `ability_run` at level read): when the site's TLS certificate expires, read by the server from its own host and port (issuer, names, whether it is trusted and covers the host), and when its domain registration expires, from the registry's RDAP service named in IANA's list (registrar and status, no contacts). Nothing comes from the input but `fresh`; the RDAP answer is kept 12 hours. A registry without RDAP (e.g. .gr) is reported as such.
 
 = 1.14.1 =
 * Security hardening (NXS-36): the checks added in 1.13.11 and 1.14.0 hold in more request shapes (meta wherever a request carries it, subqueries and DESCRIBE in `db_select`, column names in any case, long value lists, redirects and the site's own address during a call), and plain-text option values get the value-based masks.
