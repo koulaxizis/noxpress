@@ -484,6 +484,8 @@ final class ORC_Admin_UI {
 			'costs'      => 'production-ledger/report',
 			'bookstores' => 'trade-accounts/consignment-summary',
 			'dates'      => array( 'events/list', 'pre-orders/schedule' ),
+			'attention'  => array(),
+			'widgets'    => array(),
 		);
 		?>
 		<h2 class="orc-h2"><?php esc_html_e( 'Πώς δουλεύει', 'oros-connect' ); ?></h2>
@@ -502,13 +504,30 @@ final class ORC_Admin_UI {
 			<div class="orc-zone">
 				<?php
 				foreach ( ORC_Settings::AREAS as $a ) {
-					$ok = false;
+					$ok = ! $sources[ $a ]; // 1.7.0: built by orOS Connect itself.
 					foreach ( (array) $sources[ $a ] as $src ) {
 						$ok = $ok || ( function_exists( 'wp_has_ability' ) ? wp_has_ability( $src ) : ( function_exists( 'wp_get_ability' ) && wp_get_ability( $src ) ) );
 					}
 					$lab  = $labels[ $a ];
 					$lab .= $ok ? '' : ' — ' . __( 'το plugin που το δίνει δεν είναι ενεργό', 'oros-connect' );
 					self::checkbox( 'orc_od_' . $a, ! empty( $s['od_areas'][ $a ] ), $lab );
+				}
+				?>
+			</div>
+
+			<h2 class="orc-h2"><?php esc_html_e( 'Πίνακας orOS: τι θέλει προσοχή', 'oros-connect' ); ?></h2>
+			<div class="orc-zone">
+				<p class="description"><?php esc_html_e( 'Κανόνες που φτιάχνουν τα σήματα «Προσοχή» για τον Πίνακα του orOS και για το widget feed. Ισχύουν όταν η περιοχή «Τι θέλει προσοχή» είναι ανοιχτή.', 'oros-connect' ); ?></p>
+				<?php
+				$rl = self::rule_labels();
+				foreach ( ORC_Settings::pn_rules() as $r => $t ) {
+					$on = ! empty( $s['pn_rules'][ $r ] );
+					echo '<p class="orc-rule">';
+					echo '<label><input type="checkbox" name="orc_pn_' . esc_attr( $r ) . '" value="1"' . checked( $on, true, false ) . ' /> ' . esc_html( $rl[ $r ][0] ) . '</label>';
+					if ( null !== $t ) {
+						echo ' <input type="number" class="small-text" name="orc_pnt_' . esc_attr( $r ) . '" value="' . esc_attr( (string) $s[ 'pn_' . $r ] ) . '" min="' . esc_attr( (string) $t[1] ) . '" max="' . esc_attr( (string) $t[2] ) . '" step="1" /> ' . esc_html( $rl[ $r ][1] );
+					}
+					echo '</p>';
 				}
 				?>
 			</div>
@@ -519,6 +538,8 @@ final class ORC_Admin_UI {
 		<div class="orc-zone">
 			<span class="orc-label"><?php esc_html_e( 'Διεύθυνση του site', 'oros-connect' ); ?></span>
 			<code class="orc-wide"><?php echo esc_html( rest_url( 'wc/v3/oros/digest' ) ); ?></code>
+			<span class="orc-label orc-mt-8"><?php esc_html_e( 'Widget feed (ανοιχτό πρότυπο του Πίνακα, ίδιο κλειδί)', 'oros-connect' ); ?></span>
+			<code class="orc-wide"><?php echo esc_html( rest_url( 'wc/v3/oros/feed' ) ); ?></code>
 			<p class="description orc-mt-8"><?php esc_html_e( 'Το orOS χρησιμοποιεί το κλειδί WooCommerce REST «Ανάγνωση» που ήδη έχει για το κατάστημα (Ρυθμίσεις › Συνδεδεμένες υπηρεσίες). Δεν χρειάζεται κλειδί με εγγραφή.', 'oros-connect' ); ?>
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=keys' ) ); ?>"><?php esc_html_e( 'Κλειδιά REST', 'oros-connect' ); ?></a></p>
 			<?php
@@ -544,6 +565,27 @@ final class ORC_Admin_UI {
 			'costs'      => __( 'Κόστη και αποτέλεσμα', 'oros-connect' ),
 			'bookstores' => __( 'Βιβλιοπωλεία και παρακαταθήκες', 'oros-connect' ),
 			'dates'      => __( 'Ημερομηνίες: εκδηλώσεις και κυκλοφορίες προπαραγγελιών', 'oros-connect' ),
+			'attention'  => __( 'Τι θέλει προσοχή (σήματα για τον Πίνακα του orOS)', 'oros-connect' ),
+			'widgets'    => __( 'Widgets για τον Πίνακα του orOS', 'oros-connect' ),
+		);
+	}
+
+	/** Πίνακας rules: key => array( label, unit of the threshold ). */
+	private static function rule_labels(): array {
+		return array(
+			'order_stuck'   => array( __( 'Παραγγελία σε επεξεργασία πάνω από', 'oros-connect' ), __( 'ημέρες', 'oros-connect' ) ),
+			'order_pending' => array( __( 'Παραγγελία σε αναμονή πληρωμής πάνω από', 'oros-connect' ), __( 'ώρες', 'oros-connect' ) ),
+			'order_onhold'  => array( __( 'Παραγγελία σε αναμονή πάνω από', 'oros-connect' ), __( 'ημέρες', 'oros-connect' ) ),
+			'stock_out'     => array( __( 'Εξαντλημένα προϊόντα', 'oros-connect' ), '' ),
+			'stock_low'     => array( __( 'Χαμηλό απόθεμα (όριο του Store Pulse)', 'oros-connect' ), '' ),
+			'rs_owed'       => array( __( 'Οφειλές σε δημιουργούς (Revenue Splitter) από', 'oros-connect' ), __( 'σε νόμισμα του καταστήματος', 'oros-connect' ) ),
+			'ta_overdue'    => array( __( 'Παρακαταθήκες που έληξαν (Trade Accounts)', 'oros-connect' ), '' ),
+			'ta_collect'    => array( __( 'Ποσά προς είσπραξη από βιβλιοπωλεία', 'oros-connect' ), '' ),
+			'updates'       => array( __( 'Ενημερώσεις WordPress, plugins και θεμάτων', 'oros-connect' ), '' ),
+			'php_eol'       => array( __( 'Λήξη υποστήριξης της PHP σε λιγότερο από', 'oros-connect' ), __( 'ημέρες', 'oros-connect' ) ),
+			'cache_off'     => array( __( 'Χωρίς cache σελίδων', 'oros-connect' ), '' ),
+			'preload_stuck' => array( __( 'Preload του Fast Pages που τρέχει πάνω από', 'oros-connect' ), __( 'ώρες', 'oros-connect' ) ),
+			'cron_late'     => array( __( 'Καθυστερημένες εργασίες WP-Cron πάνω από', 'oros-connect' ), __( 'ώρες', 'oros-connect' ) ),
 		);
 	}
 
@@ -646,6 +688,13 @@ final class ORC_Admin_UI {
 				$s['od_areas'] = array();
 				foreach ( ORC_Settings::AREAS as $a ) {
 					$s['od_areas'][ $a ] = '1' === self::post( 'orc_od_' . $a );
+				}
+				$s['pn_rules'] = array();
+				foreach ( ORC_Settings::pn_rules() as $r => $t ) {
+					$s['pn_rules'][ $r ] = '1' === self::post( 'orc_pn_' . $r );
+					if ( null !== $t ) {
+						$s[ 'pn_' . $r ] = trim( self::post( 'orc_pnt_' . $r ) );
+					}
 				}
 				ORC_Settings::save( $s );
 				if ( class_exists( 'ORC_Data' ) ) {

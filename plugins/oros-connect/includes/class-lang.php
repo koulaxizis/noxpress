@@ -206,6 +206,28 @@ final class ORC_Lang {
 		'Κείμενο συναίνεσης' => 'Consent text',
 		'Στάλθηκε στο orOS Newsletter' => 'Sent to orOS Newsletter',
 		'Συναίνεση' => 'Consent',
+		// 1.7.0: orOS Πίνακας.
+		'Πίνακας orOS: τι θέλει προσοχή' => 'orOS Πίνακας: what needs attention',
+		'Κανόνες που φτιάχνουν τα σήματα «Προσοχή» για τον Πίνακα του orOS και για το widget feed. Ισχύουν όταν η περιοχή «Τι θέλει προσοχή» είναι ανοιχτή.' => 'Rules that make the «Attention» signals for the orOS Πίνακας and the widget feed. They apply when the area «What needs attention» is on.',
+		'Widget feed (ανοιχτό πρότυπο του Πίνακα, ίδιο κλειδί)' => 'Widget feed (open Πίνακας standard, same key)',
+		'Τι θέλει προσοχή (σήματα για τον Πίνακα του orOS)' => 'What needs attention (signals for the orOS Πίνακας)',
+		'Widgets για τον Πίνακα του orOS' => 'Widgets for the orOS Πίνακας',
+		'Παραγγελία σε επεξεργασία πάνω από' => 'Order processing for more than',
+		'ημέρες' => 'days',
+		'Παραγγελία σε αναμονή πληρωμής πάνω από' => 'Order pending payment for more than',
+		'ώρες' => 'hours',
+		'Παραγγελία σε αναμονή πάνω από' => 'Order on hold for more than',
+		'Εξαντλημένα προϊόντα' => 'Products out of stock',
+		'Χαμηλό απόθεμα (όριο του Store Pulse)' => 'Low stock (Store Pulse threshold)',
+		'Οφειλές σε δημιουργούς (Revenue Splitter) από' => 'Owed to creators (Revenue Splitter) from',
+		'σε νόμισμα του καταστήματος' => 'in the shop\'s currency',
+		'Παρακαταθήκες που έληξαν (Trade Accounts)' => 'Consignments past their date (Trade Accounts)',
+		'Ποσά προς είσπραξη από βιβλιοπωλεία' => 'Amounts to collect from bookstores',
+		'Ενημερώσεις WordPress, plugins και θεμάτων' => 'WordPress, plugin and theme updates',
+		'Λήξη υποστήριξης της PHP σε λιγότερο από' => 'PHP support ending in less than',
+		'Χωρίς cache σελίδων' => 'No page cache',
+		'Preload του Fast Pages που τρέχει πάνω από' => 'Fast Pages preload running for more than',
+		'Καθυστερημένες εργασίες WP-Cron πάνω από' => 'WP-Cron tasks late by more than',
 	);
 
 	public static function init(): void {
