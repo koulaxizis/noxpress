@@ -33,6 +33,13 @@
  *                           errors, titles gone, the last finished run
  *                           (read; the app's notifications)
  *
+ * For health checks (1.14.0):
+ *
+ *  book-feed/price-audit    imported products whose regular price is below
+ *                           the catalogue's price (_bkf_feed_price): count,
+ *                           ids and the first rows (read; one SQL query,
+ *                           because db tools may not compare meta values)
+ *
  * Nothing here returns the feed's password or account. Registered only on
  * WordPress 6.9+, where the Abilities API exists.
  */
@@ -295,6 +302,28 @@ final class BKF_Abilities {
 				'ann'         => array( true, false, true ),
 				'run'         => array( __CLASS__, 'notices' ),
 			),
+			'price-audit'  => array(
+				'label'       => 'Book Feed: prices below the catalogue',
+				'description' => 'Products imported by Book Feed whose regular price is lower than the catalogue\'s price (_bkf_feed_price), for a health check: "count", "ids" (up to "limit", default 1000) and the first 50 rows (id, title, status, regular price, sale price, catalogue price, publisher\'s price, linked). "checked" counts the products that have both prices. Status "publish" (default) or "any" (also drafts, pending, private and scheduled). Changes nothing.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'status' => array(
+							'type' => 'string',
+							'enum' => array( 'publish', 'any' ),
+						),
+						'limit'  => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+							'maximum' => 5000,
+						),
+					),
+					'additionalProperties' => false,
+					'default'              => array(),
+				),
+				'ann'         => array( true, false, true ),
+				'run'         => array( __CLASS__, 'price_audit' ),
+			),
 		);
 		foreach ( $defs as $name => $d ) {
 			wp_register_ability(
@@ -406,6 +435,73 @@ final class BKF_Abilities {
 			'page'            => BKF_Pub_Price::link( $r ),
 			'cover'           => BKF_Pub_Price::cover( $r ),
 			'saved_page'      => $r['pub_url'],
+		);
+	}
+
+	/**
+	 * Imported products whose _regular_price is below _bkf_feed_price (1.14.0).
+	 * Read only. Both prices are compared as numbers in SQL; empty values
+	 * are left out, and a difference under half a cent does not count.
+	 */
+	public static function price_audit( $in = null ): array {
+		global $wpdb;
+		$in       = is_array( $in ) ? $in : array();
+		$any      = isset( $in['status'] ) && 'any' === $in['status'];
+		$limit    = isset( $in['limit'] ) ? max( 1, min( 5000, (int) $in['limit'] ) ) : 1000;
+		$statuses = $any ? array( 'publish', 'draft', 'pending', 'private', 'future' ) : array( 'publish' );
+		$in_sql   = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+		$base     = "FROM {$wpdb->posts} p
+			JOIN {$wpdb->postmeta} s ON s.post_id = p.ID AND s.meta_key = '_bkf_source'
+			JOIN {$wpdb->postmeta} f ON f.post_id = p.ID AND f.meta_key = '_bkf_feed_price' AND f.meta_value <> ''
+			JOIN {$wpdb->postmeta} r ON r.post_id = p.ID AND r.meta_key = '_regular_price' AND r.meta_value <> ''
+			WHERE p.post_type = 'product' AND p.post_status IN ( {$in_sql} )";
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$checked = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT( DISTINCT p.ID ) {$base}", $statuses ) );
+		$rows    = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID AS id, MIN( r.meta_value ) AS reg, MIN( f.meta_value ) AS feed {$base}
+				AND CAST( r.meta_value AS DECIMAL( 12, 4 ) ) < CAST( f.meta_value AS DECIMAL( 12, 4 ) ) - 0.005
+				GROUP BY p.ID ORDER BY p.ID ASC",
+				$statuses
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		$ids   = array();
+		$items = array();
+		$found = 0;
+		foreach ( (array) $rows as $row ) {
+			$pid = (int) $row['id'];
+			// The same comparison in PHP, so a value SQL cast oddly is not reported.
+			if ( ! is_numeric( $row['reg'] ) || ! is_numeric( $row['feed'] ) || (float) $row['reg'] >= (float) $row['feed'] - 0.005 ) {
+				continue;
+			}
+			++$found;
+			if ( count( $ids ) < $limit ) {
+				$ids[] = $pid;
+			}
+			if ( count( $items ) < 50 ) {
+				$pub     = (string) get_post_meta( $pid, '_bkf_pub_price', true );
+				$sale    = (string) get_post_meta( $pid, '_sale_price', true );
+				$items[] = array(
+					'id'              => $pid,
+					'title'           => get_the_title( $pid ),
+					'status'          => (string) get_post_status( $pid ),
+					'regular_price'   => (float) $row['reg'],
+					'sale_price'      => is_numeric( $sale ) ? (float) $sale : null,
+					'feed_price'      => (float) $row['feed'],
+					'publisher_price' => is_numeric( $pub ) ? (float) $pub : null,
+					'linked'          => '1' === (string) get_post_meta( $pid, '_bkf_linked', true ),
+				);
+			}
+		}
+		return array(
+			'status'    => $any ? 'any' : 'publish',
+			'checked'   => $checked,
+			'count'     => $found,
+			'ids'       => $ids,
+			'truncated' => $found > count( $ids ),
+			'items'     => $items,
 		);
 	}
 
