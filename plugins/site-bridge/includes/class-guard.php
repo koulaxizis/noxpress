@@ -891,7 +891,7 @@ final class SBR_Guard {
 
 	/** Folder names never entered (any level). */
 	private static function blocked_dir( string $seg ): bool {
-		return (bool) preg_match( '/^(\.git|\.svn|blogs\.dir|database|updraft|ai1wm-backups|backups?-dup.*|wpvividbackups|backwpup.*|backup.*|wp-staging.*|.*-backups?)$/i', $seg );
+		return (bool) preg_match( '/^(\.git|\.svn|blogs\.dir|database|updraft|ai1wm-backups|backups?-dup.*|wpvividbackups|backwpup.*|backup.*|wp-staging.*|.*-backups?|noxpress-data-migrator-.*|nm-stage-.*)$/i', $seg );
 	}
 
 	/**

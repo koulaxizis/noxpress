@@ -118,10 +118,10 @@ final class NM_Storage {
 		}
 	}
 
-	/** A sub folder (backups, jobs, work, logs, incoming), created and protected. */
+	/** A sub folder (backups, jobs, work, logs, incoming, exports), created and protected. */
 	public static function sub( string $name ): string {
 		$base = self::dir();
-		if ( '' === $base || ! in_array( $name, array( 'backups', 'jobs', 'work', 'logs', 'incoming' ), true ) ) {
+		if ( '' === $base || ! in_array( $name, array( 'backups', 'jobs', 'work', 'logs', 'incoming', 'exports' ), true ) ) {
 			return '';
 		}
 		$d = $base . '/' . $name;

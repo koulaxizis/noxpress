@@ -3,7 +3,7 @@
  * Plugin Name:          Data Migrator
  * Plugin URI:           https://noxpress.tech
  * Description:          Πλήρες αντίγραφο ασφαλείας του WordPress / WooCommerce site (βάση, uploads, θέματα, plugins, core) και επαναφορά στον ίδιο ή σε άλλον server, με αλλαγή domain χωρίς χειροκίνητες διορθώσεις. Ανάλυση πριν την επαναφορά, αναίρεση με ένα κλικ, installer για άδειο server, WP-CLI, προαιρετικά αντίγραφα στο Dropbox σου. Χωρίς εξωτερικές υπηρεσίες, εκτός αν συνδέσεις προαιρετικά Dropbox.
- * Version:              1.4.4
+ * Version:              1.5.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Author:               Christos Koulaxizis
@@ -76,7 +76,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NM_VERSION', '1.4.4' );
+define( 'NM_VERSION', '1.5.0' );
 define( 'NM_FILE', __FILE__ );
 define( 'NM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'NM_URL', plugin_dir_url( __FILE__ ) );
@@ -104,6 +104,7 @@ require_once NM_PATH . 'includes/class-schedule.php';
 require_once NM_PATH . 'includes/class-restore-prep.php';
 require_once NM_PATH . 'includes/class-post-restore.php';
 require_once NM_PATH . 'includes/class-installer.php';
+require_once NM_PATH . 'includes/class-abilities.php';
 
 final class Data_Migrator {
 
@@ -124,6 +125,7 @@ final class Data_Migrator {
 
 		NM_Post_Restore::init();
 		NM_Schedule::init();
+		NM_Abilities::init();
 
 		if ( is_admin() ) {
 			require_once NM_PATH . 'includes/class-admin-ui.php';

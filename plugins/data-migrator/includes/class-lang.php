@@ -26,6 +26,7 @@ final class NM_Lang {
 		// @dict-start
 		'Το Data Migrator δεν υποστηρίζει ακόμα multisite και σε αυτό το δίκτυο δεν κάνει τίποτα.' => 'Data Migrator does not support multisite yet and does nothing on this network.',
 		'Δεν έγινε σύνδεση με τη βάση δεδομένων.' => 'Could not connect to the database.',
+		'Κάποιος από τους πίνακες δεν βρέθηκε στη βάση.' => 'One of the tables was not found in the database.',
 		'Άλλο αίτημα δουλεύει ήδη σε αυτή την εργασία…' => 'Another request is already working on this job…',
 		'Αποσυμπίεση αρχείων' => 'Extracting files',
 		'Εισαγωγή βάσης σε προσωρινούς πίνακες' => 'Importing the database into temporary tables',
