@@ -19,6 +19,7 @@
  *  - cart_dot        colour dot next to the colour in the cart / mini-cart
  *  - shop            { enabled, attr, position, limit, size, swap_image, preselect }
  *  - attrs           taxonomy => { type, shape, size }
+ *  - pf              Printful size guide (1.2.0): { button, note, greek, color, page }
  *  - lang, t_*       visitor texts (Bible §14.17)
  *  - delete_data     delete term colours / images and product overrides on uninstall
  *
@@ -44,6 +45,8 @@ final class VPK_Settings {
 		't_close'   => 40,
 		't_unavail' => 60,
 		't_oos'     => 60,
+		't_pf_note' => 200,
+		't_pf_line' => 200,
 	);
 
 	/** @var array|null Per-request caches. */
@@ -80,6 +83,13 @@ final class VPK_Settings {
 				'preselect'  => true,
 			),
 			'attrs'          => array(),
+			'pf'             => array(
+				'button' => true,
+				'note'   => true,
+				'greek'  => true,
+				'color'  => '',
+				'page'   => 0,
+			),
 			'lang'           => 'auto',
 			't_guide'        => array(
 				'el' => 'Οδηγός μεγεθών',
@@ -100,6 +110,14 @@ final class VPK_Settings {
 			't_oos'          => array(
 				'el' => 'Εξαντλημένο',
 				'en' => 'Out of stock',
+			),
+			't_pf_note'      => array(
+				'el' => 'Δείτε τις διαστάσεις σε εκατοστά πριν διαλέξετε μέγεθος.',
+				'en' => 'Check the measurements in centimetres before you choose a size.',
+			),
+			't_pf_line'      => array(
+				'el' => 'Οδηγός μεγεθών: όλοι οι πίνακες μεγεθών του καταστήματος.',
+				'en' => 'Size guide: every size chart of the shop.',
 			),
 			'delete_data'    => false,
 		);
@@ -156,6 +174,16 @@ final class VPK_Settings {
 			'size'       => self::int( $shop, 'size', 14, 48, $d['shop']['size'] ),
 			'swap_image' => isset( $shop['swap_image'] ) ? (bool) $shop['swap_image'] : $d['shop']['swap_image'],
 			'preselect'  => isset( $shop['preselect'] ) ? (bool) $shop['preselect'] : $d['shop']['preselect'],
+		);
+
+		$pf      = isset( $raw['pf'] ) && is_array( $raw['pf'] ) ? $raw['pf'] : array();
+		$pf_page = isset( $pf['page'] ) && is_numeric( $pf['page'] ) ? (int) $pf['page'] : 0;
+		$s['pf'] = array(
+			'button' => isset( $pf['button'] ) ? (bool) $pf['button'] : $d['pf']['button'],
+			'note'   => isset( $pf['note'] ) ? (bool) $pf['note'] : $d['pf']['note'],
+			'greek'  => isset( $pf['greek'] ) ? (bool) $pf['greek'] : $d['pf']['greek'],
+			'color'  => isset( $pf['color'] ) ? self::hex( $pf['color'] ) : '',
+			'page'   => $pf_page > 0 ? $pf_page : 0,
 		);
 
 		$s['attrs'] = array();
@@ -440,7 +468,7 @@ final class VPK_Settings {
 		 * Filters a visitor text of Variation Picker (e.g. for WPML).
 		 *
 		 * @param string $text Text.
-		 * @param string $key  Text key (t_guide, t_low, t_close, t_unavail, t_oos).
+		 * @param string $key  Text key (t_guide, t_low, t_close, t_unavail, t_oos, t_pf_note, t_pf_line).
 		 * @param string $lang 'el' | 'en'.
 		 */
 		return (string) apply_filters( 'vpk_text', $text, $key, $lang );

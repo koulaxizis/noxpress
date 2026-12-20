@@ -486,6 +486,48 @@ final class VPK_Admin_UI {
 			<p class="vpk-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση', 'variation-picker' ); ?></button></p>
 		</form>
 		<?php
+		self::render_printful();
+	}
+
+	/** Printful size guides (1.2.0): button, Greek modal texts, page line. */
+	private static function render_printful(): void {
+		$pf    = VPK_Settings::get()['pf'];
+		$pages = wp_dropdown_pages(
+			array(
+				'name'              => 'vpk_pf_page',
+				'id'                => 'vpk_pf_page',
+				'echo'              => 0,
+				'selected'          => (int) $pf['page'],
+				'show_option_none'  => __( '— Καμία (χωρίς γραμμή) —', 'variation-picker' ),
+				'option_none_value' => '0',
+				'post_status'       => 'publish,draft,private',
+			)
+		);
+		$st    = $pf['page'] ? get_post_status( (int) $pf['page'] ) : '';
+		?>
+		<form method="post">
+			<?php self::nonce_field(); ?>
+			<input type="hidden" name="vpk_action" value="save_printful" />
+			<h2 class="vpk-h2"><?php esc_html_e( 'Οδηγοί μεγεθών του Printful', 'variation-picker' ); ?></h2>
+			<div class="vpk-zone">
+				<p class="description"><?php esc_html_e( 'Για προϊόντα με οδηγό μεγεθών από το plugin του Printful. Το κουμπί μπαίνει κάτω από τις επιλογές και ανοίγει το παράθυρο του Printful· ο μικρός σύνδεσμος του Printful κρύβεται μόνο όταν το κουμπί δουλεύει. Προϊόντα με δικό τους οδηγό του Variation Picker κρατούν εκείνον.', 'variation-picker' ); ?></p>
+				<?php
+				// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in check().
+				echo self::check( 'vpk_pf_button', $pf['button'], __( 'Κουμπί «Οδηγός μεγεθών» στα προϊόντα με οδηγό του Printful', 'variation-picker' ) );
+				echo self::check( 'vpk_pf_note', $pf['note'], __( 'Σύντομη σημείωση κάτω από το κουμπί', 'variation-picker' ) );
+				echo self::check( 'vpk_pf_greek', $pf['greek'], __( 'Ελληνικά κείμενα στο παράθυρο του Printful', 'variation-picker' ) );
+				// phpcs:enable
+				?>
+				<p class="vpk-field"><span><?php esc_html_e( 'Χρώμα κουμπιού', 'variation-picker' ); ?></span><input type="text" name="vpk_pf_color" value="<?php echo esc_attr( $pf['color'] ); ?>" placeholder="#7f1734" maxlength="7" size="9" pattern="#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?" class="code" /> <span class="vpk-hint"><?php esc_html_e( 'Κενό = το «Χρώμα επιλεγμένου» των γενικών ρυθμίσεων.', 'variation-picker' ); ?></span></p>
+				<p class="vpk-field"><span><?php esc_html_e( 'Σελίδα με όλους τους οδηγούς', 'variation-picker' ); ?></span><?php echo $pages; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core markup. ?></p>
+				<p class="description"><?php esc_html_e( 'Μια γραμμή με σύνδεσμο προς αυτή τη σελίδα μπαίνει κάτω από τη σύντομη περιγραφή των προϊόντων με οδηγό του Printful, μόνο όσο η σελίδα είναι δημοσιευμένη. Τα κείμενα αλλάζουν στην καρτέλα «Κείμενα».', 'variation-picker' ); ?></p>
+				<?php if ( $pf['page'] && 'publish' !== $st ) : ?>
+					<p class="vpk-hint"><?php esc_html_e( 'Η σελίδα δεν είναι δημοσιευμένη ακόμα: η γραμμή δεν φαίνεται.', 'variation-picker' ); ?></p>
+				<?php endif; ?>
+			</div>
+			<p class="vpk-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση', 'variation-picker' ); ?></button></p>
+		</form>
+		<?php
 	}
 
 	/**
@@ -578,6 +620,8 @@ final class VPK_Admin_UI {
 			't_close'   => __( 'Κλείσιμο του οδηγού (για screen readers)', 'variation-picker' ),
 			't_unavail' => __( 'Συνδυασμός που δεν υπάρχει (tooltip)', 'variation-picker' ),
 			't_oos'     => __( 'Εκτός αποθέματος (tooltip)', 'variation-picker' ),
+			't_pf_note' => __( 'Σημείωση κάτω από το κουμπί του Printful', 'variation-picker' ),
+			't_pf_line' => __( 'Γραμμή προς τη σελίδα των οδηγών (Printful)', 'variation-picker' ),
 		);
 		?>
 		<form method="post">
@@ -731,6 +775,10 @@ final class VPK_Admin_UI {
 			case 'save_guides':
 				self::redirect( 'guides', self::do_save_guides() );
 				break;
+			case 'save_printful':
+				self::do_save_printful();
+				self::redirect( 'guides', $saved );
+				break;
 			case 'save_texts':
 				self::do_save_texts();
 				self::redirect( 'texts', $saved );
@@ -879,6 +927,18 @@ final class VPK_Admin_UI {
 			$msgs[] = self::msg( 'warning', __( 'Ένας οδηγός χωρίς ελληνικό τίτλο δεν αποθηκεύτηκε.', 'variation-picker' ) );
 		}
 		return $msgs;
+	}
+
+	private static function do_save_printful(): void {
+		$s       = VPK_Settings::get();
+		$s['pf'] = array(
+			'button' => '1' === self::post( 'vpk_pf_button' ),
+			'note'   => '1' === self::post( 'vpk_pf_note' ),
+			'greek'  => '1' === self::post( 'vpk_pf_greek' ),
+			'color'  => self::post( 'vpk_pf_color' ),
+			'page'   => absint( self::post( 'vpk_pf_page' ) ),
+		);
+		VPK_Settings::save( $s );
 	}
 
 	private static function do_save_texts(): void {

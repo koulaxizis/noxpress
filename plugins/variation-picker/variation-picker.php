@@ -3,7 +3,7 @@
  * Plugin Name:          Variation Picker
  * Plugin URI:           https://noxpress.tech
  * Description:          Swatches για τις παραλλαγές του WooCommerce: κουμπιά, χρώματα (και δίχρωμα), εικόνες, εικόνα της παραλλαγής, λίστα ή dropdown ανά χαρακτηριστικό. Δείχνει ποιοι συνδυασμοί λείπουν, «Χρώμα: Μαύρο», τιμή και απόθεμα στο tooltip, οδηγό μεγεθών, swatches στις κάρτες του καταστήματος και εισαγωγή από άλλα swatches plugins.
- * Version:              1.1.9
+ * Version:              1.2.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -34,6 +34,8 @@
  *  - VPK_Front       → product page swatches, assets, cart colour dot
  *  - VPK_Loop        → swatches on shop cards
  *  - VPK_Guide       → size guide button and dialog
+ *  - VPK_Printful    → button, Greek modal texts and page line for Printful's
+ *                      own size guides (pf_advanced_size_chart)
  *  - VPK_Compat      → other swatches plugins: detection and import
  *  - VPK_Admin_Terms → fields on WooCommerce's attribute, term and product
  *                      screens
@@ -49,6 +51,10 @@
  * callback is wrapped and falls back to WooCommerce's output.
  *
  * Cooperation (Bible §6): fires nothing (it changes no product data).
+ * Printful (VPK_Printful, Bible §14.17 "another plugin's interface"): reads
+ * Printful's size guide meta, calls its modal and gives its modal texts in
+ * Greek (gettext_printful, exact msgids); Printful's files and data are not
+ * changed, and its link stays when our script cannot confirm its modal.
  * Filter for others: vpk_text. Public API: vpk_get_term_swatch().
  *
  * Deviations from the Bible (with reason):
@@ -70,7 +76,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VPK_VERSION', '1.1.9' );
+define( 'VPK_VERSION', '1.2.0' );
 define( 'VPK_FILE', __FILE__ );
 define( 'VPK_PATH', plugin_dir_path( __FILE__ ) );
 define( 'VPK_URL', plugin_dir_url( __FILE__ ) );
@@ -126,6 +132,7 @@ final class Variation_Picker {
 		require_once VPK_PATH . 'includes/class-swatch.php';
 		require_once VPK_PATH . 'includes/class-map.php';
 		require_once VPK_PATH . 'includes/class-guide.php';
+		require_once VPK_PATH . 'includes/class-printful.php';
 		require_once VPK_PATH . 'includes/class-front.php';
 		require_once VPK_PATH . 'includes/class-loop.php';
 
@@ -136,6 +143,7 @@ final class Variation_Picker {
 		if ( ! self::killed() ) {
 			VPK_Front::init();
 			VPK_Loop::init();
+			VPK_Printful::init();
 		}
 
 		if ( is_admin() ) {
