@@ -5,7 +5,7 @@ Tags: oros, newsletter, signup form, woocommerce, offers
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -103,6 +103,10 @@ The settings, the send log, queued sends, the last offers import and the transie
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.7.1 =
+* Attention rule «on hold»: leaves out the settlement orders of Trade Accounts consignments, which stay on hold on purpose until the bookstore pays (the consignment rules already show them). A switch under the rule, on by default; filter `orc_onhold_skip` for other plugins' orders.
+* Attention rule «owed to creators» and the payouts widget: a new field names the Revenue Splitter beneficiaries that are the shop itself, which no longer count as owed. Creators who owe the shop (negative balances) are no longer dropped: they get their own item, `orc-rs-owed-to-us` (fyi, money). The `why` of both says the period («since 01/09/2026, before payments not yet recorded»).
 
 = 1.7.0 =
 * New: widgets and attention signals for the orOS «Πίνακας» dashboard, following its contract version 1. Two new areas in «Δεδομένα για orOS»: `attention` (signals: id, title, level now/soon/deadline/fyi, due, source, area, amount, link, action, why) and `widgets` (`{ version, list, data }`: sales, open orders, top products, low stock, payouts, consignments, shop figures, site health; `{ source_missing: true }` when the source plugin is missing). Both on by default.

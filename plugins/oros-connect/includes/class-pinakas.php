@@ -63,9 +63,13 @@ final class ORC_Pinakas {
 	 *  order_stuck    processing for more than N days        → now
 	 *  order_pending  pending payment for more than N hours  → soon
 	 *  order_onhold   on hold for more than N days           → soon
+ *                 (1.7.1: without Trade Accounts settlement orders, setting
+ *                 pn_skip_consign, filter orc_onhold_skip)
 	 *  stock_out      products out of stock                  → soon
 	 *  stock_low      products with low stock (Store Pulse)  → fyi
 	 *  rs_owed        owed to creators, at least N (currency) → deadline, end of month
+ *                 (1.7.1: without the shop's own beneficiaries, pn_rs_own;
+ *                 creators who owe the shop → orc-rs-owed-to-us, fyi)
 	 *  ta_overdue     consignments past their date           → soon
 	 *  ta_collect     sold copies not yet collected          → fyi
 	 *  updates        plugin / theme / WordPress updates     → fyi (WordPress: soon)
@@ -425,12 +429,13 @@ final class ORC_Pinakas {
 			return array();
 		}
 		$cut    = time() - $n * $unit;
+		$skip   = 'onhold' === $tag && ! empty( ORC_Settings::get()['pn_skip_consign'] );
 		$orders = wc_get_orders(
 			array(
 				'status'       => array( $status ),
 				'type'         => 'shop_order',
 				'date_created' => '<' . $cut,
-				'limit'        => self::PER_RULE,
+				'limit'        => $skip ? 4 * self::PER_RULE : self::PER_RULE,
 				'orderby'      => 'date',
 				'order'        => 'ASC',
 			)
@@ -444,6 +449,12 @@ final class ORC_Pinakas {
 		foreach ( (array) $orders as $o ) {
 			if ( ! $o instanceof WC_Order ) {
 				continue;
+			}
+			if ( $skip && self::consignment_order( $o ) ) {
+				continue;
+			}
+			if ( count( $items ) >= self::PER_RULE ) {
+				break;
 			}
 			$created = $o->get_date_created();
 			$age     = $created ? max( 0, time() - $created->getTimestamp() ) : 0;
@@ -470,6 +481,48 @@ final class ORC_Pinakas {
 			);
 		}
 		return $items;
+	}
+
+	/**
+	 * An order that is on hold on purpose (1.7.1): the settlement order of
+	 * a Trade Accounts consignment (meta _tra_consignment or
+	 * _tra_consignment_pay), which the consignment rules already cover.
+	 * Filter orc_onhold_skip lets other plugins name theirs.
+	 */
+	private static function consignment_order( WC_Order $o ): bool {
+		$skip = (int) $o->get_meta( '_tra_consignment' ) > 0 || (int) $o->get_meta( '_tra_consignment_pay' ) > 0;
+		/**
+		 * Whether the on-hold rule leaves this order out.
+		 *
+		 * @param bool     $skip  True for Trade Accounts settlement orders.
+		 * @param WC_Order $order The order.
+		 */
+		return (bool) apply_filters( 'orc_onhold_skip', $skip, $o );
+	}
+
+	/** Lower-case names of the shop's own beneficiaries (setting pn_rs_own). */
+	private static function own_beneficiaries(): array {
+		$out = array();
+		foreach ( explode( ',', (string) ORC_Settings::get()['pn_rs_own'] ) as $n ) {
+			$n = mb_strtolower( trim( $n ) );
+			if ( '' !== $n ) {
+				$out[ $n ] = true;
+			}
+		}
+		return $out;
+	}
+
+	private static function is_own( string $name, array $own ): bool {
+		return isset( $own[ mb_strtolower( trim( $name ) ) ] );
+	}
+
+	/** «since DD/MM/YYYY» of Revenue Splitter's sales start, or ''. */
+	private static function since_text( $since, string $lang ): string {
+		$ts = is_string( $since ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $since ) ? strtotime( $since . ' 12:00:00' ) : false;
+		if ( ! $ts ) {
+			return self::t( 'από την αρχή της καταγραφής', 'since records began', $lang );
+		}
+		return sprintf( self::t( 'από %s', 'since %s', $lang ), wp_date( 'el' === $lang ? 'd/m/Y' : 'Y-m-d', $ts ) );
 	}
 
 	private static function rule_stock_out( string $lang ): array {
@@ -514,21 +567,31 @@ final class ORC_Pinakas {
 		if ( ! is_array( $b ) || empty( $b['beneficiaries'] ) ) {
 			return array();
 		}
-		$sum = 0.0;
-		$n   = 0;
+		// 1.7.1: the shop's own beneficiary is not a creator, and a creator
+		// who owes the shop is a separate item.
+		$own  = self::own_beneficiaries();
+		$sum  = 0.0;
+		$n    = 0;
+		$back = 0.0;
+		$nb   = 0;
 		foreach ( (array) $b['beneficiaries'] as $r ) {
-			$rem = isset( $r['remaining'] ) ? (float) $r['remaining'] : 0.0;
+			if ( self::is_own( (string) ( $r['name'] ?? '' ), $own ) ) {
+				continue;
+			}
+			$rem = isset( $r['remaining'] ) ? round( (float) $r['remaining'], 2 ) : 0.0;
 			if ( $rem >= 0.01 ) {
 				$sum += $rem;
 				++$n;
+			} elseif ( $rem <= -0.01 ) {
+				$back += -$rem;
+				++$nb;
 			}
 		}
-		$min = (float) self::threshold( 'rs_owed' );
-		if ( $n < 1 || $sum < max( 0.01, $min ) ) {
-			return array();
-		}
-		return array(
-			array(
+		$since = self::since_text( $b['sales_since'] ?? '', $lang );
+		$items = array();
+		$min   = (float) self::threshold( 'rs_owed' );
+		if ( $n > 0 && $sum >= max( 0.01, $min ) ) {
+			$items[] = array(
 				'id'     => 'orc-rs-owed',
 				'title'  => sprintf( self::t( 'Οφειλές σε δημιουργούς: %d δικαιούχοι', 'Owed to creators: %d beneficiaries', $lang ), $n ),
 				'level'  => 'deadline',
@@ -537,9 +600,22 @@ final class ORC_Pinakas {
 				'area'   => 'money',
 				'amount' => self::money_amount( $sum ),
 				'link'   => self::admin( 'admin.php?page=revenue-splitter' ),
-				'why'    => self::t( 'Υπόλοιπα μετά τις πληρωμές· η εξόφληση γίνεται στο κλείσιμο του μήνα', 'Balances after payments; settle them at month end', $lang ),
-			),
-		);
+				'why'    => sprintf( self::t( 'Υπόλοιπα %s, πριν από πληρωμές που δεν έχουν καταχωριστεί· η εξόφληση γίνεται στο κλείσιμο του μήνα', 'Balances %s, before payments not yet recorded; settle them at month end', $lang ), $since ),
+			);
+		}
+		if ( $nb > 0 ) {
+			$items[] = array(
+				'id'     => 'orc-rs-owed-to-us',
+				'title'  => sprintf( self::t( 'Δημιουργοί που μας οφείλουν: %d', 'Creators who owe us: %d', $lang ), $nb ),
+				'level'  => 'fyi',
+				'source' => 'Revenue Splitter',
+				'area'   => 'money',
+				'amount' => self::money_amount( $back ),
+				'link'   => self::admin( 'admin.php?page=revenue-splitter' ),
+				'why'    => sprintf( self::t( 'Αρνητικά υπόλοιπα %s (κρατήσεις ή αγορές πάνω από τα μερίσματα)', 'Negative balances %s (deductions or purchases above their shares)', $lang ), $since ),
+			);
+		}
+		return $items;
 	}
 
 	private static function rule_ta_overdue( string $lang ): array {
@@ -903,7 +979,11 @@ final class ORC_Pinakas {
 		}
 		$rows = array();
 		$all  = 0;
+		$own  = self::own_beneficiaries();
 		foreach ( (array) $b['beneficiaries'] as $r ) {
+			if ( self::is_own( (string) ( $r['name'] ?? '' ), $own ) ) {
+				continue; // 1.7.1: the shop itself.
+			}
 			$rem = round( (float) ( $r['remaining'] ?? 0 ), 2 );
 			if ( abs( $rem ) < 0.01 ) {
 				continue;

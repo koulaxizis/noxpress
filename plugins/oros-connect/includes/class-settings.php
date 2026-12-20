@@ -29,6 +29,11 @@
  *                       rules (ORC_Pinakas::rules()), all on by default
  *  - pn_<rule>   int    a rule's threshold (days, hours or amount), within
  *                       the rule's limits, else its default
+ *  - pn_skip_consign bool  (1.7.1) order_onhold leaves out the settlement
+ *                       orders of Trade Accounts consignments, which stay on
+ *                       hold on purpose until the bookstore pays (on)
+ *  - pn_rs_own   string (1.7.1) Revenue Splitter beneficiaries that are the
+ *                       shop itself, comma-separated: not owed to creators
  *  - t_<key>_el / t_<key>_en  visitor texts (Bible §14.17), keys in texts()
  *
  * Autoloaded: the front end reads it on every request where a form or the
@@ -86,6 +91,8 @@ final class ORC_Settings {
 			'nl_pop_days'   => 30,
 			'od_areas'      => array_fill_keys( self::AREAS, true ),
 			'pn_rules'      => array_fill_keys( array_keys( self::pn_rules() ), true ),
+			'pn_skip_consign' => true,
+			'pn_rs_own'       => '',
 		);
 		foreach ( self::pn_rules() as $r => $t ) {
 			if ( null !== $t ) {
@@ -157,6 +164,11 @@ final class ORC_Settings {
 				$s[ 'pn_' . $r ] = self::int_in( $raw, 'pn_' . $r, $t[1], $t[2], $t[0] );
 			}
 		}
+
+		// 1.7.1: settings saved before it have no such key: on.
+		$s['pn_skip_consign'] = array_key_exists( 'pn_skip_consign', $raw ) ? ! empty( $raw['pn_skip_consign'] ) : true;
+		$own                  = isset( $raw['pn_rs_own'] ) && is_string( $raw['pn_rs_own'] ) ? sanitize_text_field( $raw['pn_rs_own'] ) : '';
+		$s['pn_rs_own']       = mb_substr( trim( $own ), 0, 200 );
 
 		$key         = isset( $raw['nl_key'] ) && is_string( $raw['nl_key'] ) ? trim( $raw['nl_key'] ) : '';
 		$s['nl_key'] = preg_match( '/^[A-Za-z0-9]{32}$/', $key ) ? $key : '';
