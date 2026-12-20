@@ -528,6 +528,12 @@ final class ORC_Admin_UI {
 						echo ' <input type="number" class="small-text" name="orc_pnt_' . esc_attr( $r ) . '" value="' . esc_attr( (string) $s[ 'pn_' . $r ] ) . '" min="' . esc_attr( (string) $t[1] ) . '" max="' . esc_attr( (string) $t[2] ) . '" step="1" /> ' . esc_html( $rl[ $r ][1] );
 					}
 					echo '</p>';
+					// 1.7.1: the options of two rules.
+					if ( 'order_onhold' === $r ) {
+						echo '<p class="orc-rule orc-rule-sub"><label><input type="checkbox" name="orc_pn_skip_consign" value="1"' . checked( ! empty( $s['pn_skip_consign'] ), true, false ) . ' /> ' . esc_html__( 'Χωρίς τις παραγγελίες εκκαθάρισης παρακαταθηκών (Trade Accounts): μένουν σε αναμονή μέχρι να πληρώσει το βιβλιοπωλείο και τις δείχνουν οι κανόνες των παρακαταθηκών.', 'oros-connect' ) . '</label></p>';
+					} elseif ( 'rs_owed' === $r ) {
+						echo '<p class="orc-rule orc-rule-sub"><label>' . esc_html__( 'Δικαιούχοι που είναι το ίδιο το κατάστημα (δεν μετρούν ως οφειλή, χωρισμένοι με κόμμα):', 'oros-connect' ) . ' <input type="text" class="regular-text" name="orc_pn_rs_own" maxlength="200" value="' . esc_attr( (string) $s['pn_rs_own'] ) . '" /></label></p>';
+					}
 				}
 				?>
 			</div>
@@ -696,6 +702,8 @@ final class ORC_Admin_UI {
 						$s[ 'pn_' . $r ] = trim( self::post( 'orc_pnt_' . $r ) );
 					}
 				}
+				$s['pn_skip_consign'] = '1' === self::post( 'orc_pn_skip_consign' );
+				$s['pn_rs_own']       = self::post( 'orc_pn_rs_own' );
 				ORC_Settings::save( $s );
 				if ( class_exists( 'ORC_Data' ) ) {
 					ORC_Data::flush();

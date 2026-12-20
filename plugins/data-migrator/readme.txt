@@ -5,7 +5,7 @@ Tags: backup, restore, migration, clone, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.6.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -128,6 +128,13 @@ Settings, jobs, work files, logs and any undo data are deleted, and so is the st
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.6.0 =
+* `data-migrator/db-health`: a table counts as used only when a code file (php, inc, sql) of an active plugin, mu-plugin or theme names it. A data file such as a JSON list of other plugins' tables (WP-Optimize's plugin.json) no longer marks hundreds of tables "in_use". A table that only an inactive plugin or theme names gets the new verdict `named_by_inactive`, with the file; `drop-tables` drops it only with `allow_inactive: true`.
+* A plugin table whose name merely ends in `_posts`, `_users`, `_terms`, … (aioseo_posts, mailpoet_newsletter_posts) is no longer refused as "a core table with another prefix". That refusal now needs a real second WordPress install or network site: a table with the same prefix and `options` or `posts`.
+* `data-migrator/drop-tables`: the backup made before a drop follows the Dropbox destination of a manual backup when Dropbox is connected, or the new `dest` (local, both, remote), and is encrypted like any copy for Dropbox. The archive is finished before the drop; the upload goes on in the background, and with `remote` the local copy is deleted once Dropbox has it, verified.
+* New ability `data-migrator/backup-upload`: sends an existing backup to Dropbox, and with `remove_local` deletes its local parts once Dropbox has them all, verified. An unencrypted backup is refused while Dropbox copies are encrypted.
+* New ability `data-migrator/schedules`: lists, adds, changes and deletes scheduled backups (database only or full, daily/weekly/monthly, keep, Dropbox destination), dry run by default. `data-migrator/backups` lists the schedules too.
 
 = 1.5.1 =
 * `data-migrator/drop-tables` also takes a table name without the site's table prefix (the `short` name `db-health` lists) and reads it with the prefix. Before, such names were all refused as "no such table". A name that is still not a table now says to give the full name.

@@ -514,7 +514,11 @@ final class NM_Remote {
 		return ! empty( $m['enc'] ) || empty( NM_Dropbox::get()['encrypt'] );
 	}
 
-	public static function push_start( string $id ) {
+	/**
+	 * @param string $dest both (keep the local parts) or remote (1.6.0:
+	 *                     delete them once Dropbox has every part, verified).
+	 */
+	public static function push_start( string $id, string $dest = 'both' ) {
 		$m = NM_Storage::meta( $id );
 		if ( ! $m || 'done' !== ( $m['status'] ?? '' ) || ! self::has_local( $m ) ) {
 			return new WP_Error( 'gone', NM_Util::t( 'Το αντίγραφο δεν βρέθηκε.' ) );
@@ -541,7 +545,7 @@ final class NM_Remote {
 			'user'    => get_current_user_id(),
 			'status'  => 'running',
 			'phase'   => 'upload',
-			'dest'    => 'both',
+			'dest'    => 'remote' === $dest ? 'remote' : 'both',
 			'ss'      => array(),
 			'warn'    => array(),
 		);

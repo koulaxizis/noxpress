@@ -432,6 +432,35 @@ final class NM_Schedule {
 	}
 
 	/**
+	 * Carry on a job that an ability started (1.6.0: the upload of a backup
+	 * made before a drop, or a push to Dropbox) in the background, through
+	 * the same chain of short requests as a scheduled backup. Only when no
+	 * scheduled job is in that chain; the caller has checked that no other
+	 * job runs. Its end sends no email (it has no schedule).
+	 */
+	public static function adopt( string $job_id ): bool {
+		$cur = self::job();
+		if ( $cur && 'running' === ( $cur['status'] ?? '' ) ) {
+			return false;
+		}
+		$job = NM_Storage::job( $job_id );
+		if ( ! $job || 'running' !== ( $job['status'] ?? '' ) || ! in_array( $job['type'] ?? '', array( 'backup', 'push' ), true ) ) {
+			return false;
+		}
+		self::set_state(
+			array(
+				'sched_job'   => $job_id,
+				'sched_token' => NM_Util::hex( 16 ),
+				'sched_stall' => 0,
+			)
+		);
+		NM_Util::log( 'background: job ' . $job_id . ' goes on in the background' );
+		self::at( self::STEP, time() + 60 );
+		self::kick();
+		return true;
+	}
+
+	/**
 	 * One background step of the scheduled job (loopback or event).
 	 * The job's own lock keeps two requests from working at once.
 	 */
@@ -451,8 +480,13 @@ final class NM_Schedule {
 
 		$st    = self::state();
 		$stall = (int) ( $st['sched_stall'] ?? 0 );
+		$push = 'push' === ( $job['type'] ?? '' );
 		if ( $stall >= self::STALL_MAX || time() - (int) $job['created'] > 12 * HOUR_IN_SECONDS ) {
-			NM_Backup::cancel( (string) $job['id'], NM_Util::t( 'Η εργασία σταμάτησε να προχωρά και ακυρώθηκε.' ) );
+			if ( $push ) {
+				NM_Remote::cancel( (string) $job['id'] );
+			} else {
+				NM_Backup::cancel( (string) $job['id'], NM_Util::t( 'Η εργασία σταμάτησε να προχωρά και ακυρώθηκε.' ) );
+			}
 			self::finish_job( (array) NM_Storage::job( (string) $job['id'] ) );
 			return;
 		}
@@ -460,7 +494,7 @@ final class NM_Schedule {
 		self::set_state( array( 'sched_stall' => $stall + 1 ) );
 
 		NM_Util::$cap = self::STEP_CAP;
-		$p            = NM_Backup::step( (string) $job['id'] );
+		$p            = $push ? NM_Remote::step( (string) $job['id'] ) : NM_Backup::step( (string) $job['id'] );
 		NM_Util::$cap = 0.0;
 
 		if ( 'busy' === $p['status'] ) {

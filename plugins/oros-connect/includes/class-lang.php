@@ -217,6 +217,8 @@ final class ORC_Lang {
 		'Παραγγελία σε αναμονή πληρωμής πάνω από' => 'Order pending payment for more than',
 		'ώρες' => 'hours',
 		'Παραγγελία σε αναμονή πάνω από' => 'Order on hold for more than',
+		'Χωρίς τις παραγγελίες εκκαθάρισης παρακαταθηκών (Trade Accounts): μένουν σε αναμονή μέχρι να πληρώσει το βιβλιοπωλείο και τις δείχνουν οι κανόνες των παρακαταθηκών.' => 'Without the settlement orders of consignments (Trade Accounts): they stay on hold until the bookstore pays, and the consignment rules show them.',
+		'Δικαιούχοι που είναι το ίδιο το κατάστημα (δεν μετρούν ως οφειλή, χωρισμένοι με κόμμα):' => 'Beneficiaries that are the shop itself (not counted as owed, comma-separated):',
 		'Εξαντλημένα προϊόντα' => 'Products out of stock',
 		'Χαμηλό απόθεμα (όριο του Store Pulse)' => 'Low stock (Store Pulse threshold)',
 		'Οφειλές σε δημιουργούς (Revenue Splitter) από' => 'Owed to creators (Revenue Splitter) from',

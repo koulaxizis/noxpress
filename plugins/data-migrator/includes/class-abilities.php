@@ -22,6 +22,19 @@
  *  data-migrator/unschedule-cron removes WP-Cron hooks that nothing listens
  *                                to, after a JSON export
  *  data-migrator/optimize-tables OPTIMIZE TABLE for tables with free space
+ *  data-migrator/backup-upload   sends an existing backup to Dropbox, and
+ *                                optionally deletes its local parts once
+ *                                Dropbox has them, verified (1.6.0)
+ *  data-migrator/schedules       lists, adds, changes or deletes scheduled
+ *                                backups (1.6.0)
+ *
+ * 1.6.0: db-health counts only code files (php, inc, sql) and only active
+ * plugins and themes as a use; a table named only by an inactive one is
+ * "named_by_inactive", which drop-tables accepts with allow_inactive. A
+ * core table name after another prefix is refused only when that prefix
+ * has its own options or posts table. The backup before a drop follows
+ * the Dropbox destination and encryption of a manual backup (or dest);
+ * its upload goes on in the background.
  *
  * Production safety (Chris: «Μεγάλη προσοχή να μην πέσει production site»):
  *  - Every write ability defaults to dry_run = true: it says what it would
@@ -172,7 +185,7 @@ final class NM_Abilities {
 		$defs = array(
 			'backups'         => array(
 				'label'       => 'Data Migrator: backups',
-				'description' => 'Backups of this site, newest first: id, created, status, scope, note, scheduled, encrypted, size, parts (and whether each part is on this server with the recorded size), the Dropbox copy (state, upload time, folder), a manifest summary (tables with rows per table, files and bytes), core integrity (WordPress core files against the official checksums at backup time, with the file names), warnings. With id and verify = true, the sha256 of that backup\'s local parts is checked against the recorded one (large backups may need several calls: partial = true). Also lists the JSON exports of the hygiene abilities and a running job. Changes nothing.',
+				'description' => 'Backups of this site, newest first: id, created, status, scope, note, scheduled, encrypted, size, parts (and whether each part is on this server with the recorded size), the Dropbox copy (state, upload time, folder), a manifest summary (tables with rows per table, files and bytes), core integrity (WordPress core files against the official checksums at backup time, with the file names), warnings. With id and verify = true, the sha256 of that backup\'s local parts is checked against the recorded one (large backups may need several calls: partial = true). Also lists the scheduled backups (1.6.0), the JSON exports of the hygiene abilities and a running job. Changes nothing.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -200,7 +213,7 @@ final class NM_Abilities {
 			),
 			'db-health'       => array(
 				'label'       => 'Data Migrator: database health',
-				'description' => 'Database hygiene report: every table of this site with rows, size and free space (data_free); tables that are not WordPress core with their likely owner and a verdict (in_use: an installed plugin, mu-plugin or theme file names it; unused: nothing installed names it, a candidate for drop-tables; unknown: the search did not finish); tables with more free space than min_free_mb (candidates for optimize-tables); autoloaded options: count, total bytes and the top N names with bytes (no values); option counts and bytes for the given prefixes; WP-Cron hooks that nothing listens to (candidates for unschedule-cron). Changes nothing.',
+				'description' => 'Database hygiene report: every table of this site with rows, size and free space (data_free); tables that are not WordPress core with their likely owner and a verdict (in_use: a code file of an active plugin, mu-plugin or theme names it; named_by_inactive: only an inactive plugin or theme names it; unused: nothing installed names it, a candidate for drop-tables; unknown: the search did not finish; refused: a view or a core table of another install); tables with more free space than min_free_mb (candidates for optimize-tables); autoloaded options: count, total bytes and the top N names with bytes (no values); option counts and bytes for the given prefixes; WP-Cron hooks that nothing listens to (candidates for unschedule-cron). Changes nothing.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -230,21 +243,31 @@ final class NM_Abilities {
 			),
 			'drop-tables'     => array(
 				'label'       => 'Data Migrator: drop unused tables',
-				'description' => 'Drops tables of this site that no installed plugin, mu-plugin or theme uses (verdict "unused" in db-health), named exactly or by a prefix after the table prefix (e.g. "statistics_"). dry_run (default true) lists tables, rows and sizes and the refusals. The real run first makes a Data Migrator backup of exactly those tables (restorable from Data Migrator → Backups) or uses backup_id, a finished database backup of the last 24 hours that holds them, and drops nothing without it. WordPress core tables, tables of another prefix and tables in use or unknown are refused. Cannot be undone except by restoring the backup.',
+				'description' => 'Drops tables of this site that no active plugin, mu-plugin or theme uses (verdict "unused" in db-health; "named_by_inactive" too with allow_inactive = true), named exactly or by a prefix after the table prefix (e.g. "statistics_"). dry_run (default true) lists tables, rows and sizes and the refusals. The real run first makes a Data Migrator backup of exactly those tables (restorable from Data Migrator → Backups; to Dropbox and encrypted as a manual backup, see dest) or uses backup_id, a finished database backup of the last 24 hours that holds them, and drops nothing without it. WordPress core tables, tables of another prefix and tables in use or unknown are refused. Cannot be undone except by restoring the backup.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
-						'tables'    => $list( 'Table names, e.g. wp_statistics_visitor; a name without this site\'s table prefix (as db-health lists it under short) is read with the prefix.', self::MAX_TABLES ),
-						'prefix'    => array(
+						'tables'         => $list( 'Table names, e.g. wp_statistics_visitor; a name without this site\'s table prefix (as db-health lists it under short) is read with the prefix.', self::MAX_TABLES ),
+						'prefix'         => array(
 							'type'        => 'string',
 							'pattern'     => '^[A-Za-z0-9_]{3,64}$',
 							'description' => 'Every table whose name, after this site\'s table prefix, starts with this.',
 						),
-						'backup_id' => array(
+						'allow_inactive' => array(
+							'type'        => 'boolean',
+							'default'     => false,
+							'description' => 'Also drop tables that only an inactive plugin or theme names (verdict named_by_inactive).',
+						),
+						'dest'           => array(
+							'type'        => 'string',
+							'enum'        => array( 'local', 'both', 'remote' ),
+							'description' => 'Where the backup before the drop goes: local (this server), both, or remote (Dropbox only; the local copy is deleted once Dropbox has it, verified). Default: as a manual backup (Data Migrator → Settings → Dropbox) when Dropbox is connected, else local. A Dropbox copy is encrypted when "encrypt the copies in Dropbox" is on.',
+						),
+						'backup_id'      => array(
 							'type'    => 'string',
 							'pattern' => '^[a-f0-9]{32}$',
 						),
-						'dry_run'   => $dry,
+						'dry_run'        => $dry,
 					),
 					'additionalProperties' => false,
 				),
@@ -310,6 +333,88 @@ final class NM_Abilities {
 				),
 				'ann'         => array( false, false, true ),
 				'run'         => array( __CLASS__, 'optimize_tables' ),
+			),
+			'backup-upload'   => array(
+				'label'       => 'Data Migrator: send a backup to Dropbox',
+				'description' => 'Sends a finished backup of this server to Dropbox (the folder set in Data Migrator), checked part by part against Dropbox\'s content hash. With remove_local = true the local parts are deleted once Dropbox has all of them, verified (also for a backup already in Dropbox). An unencrypted backup is refused while "encrypt the copies in Dropbox" is on. dry_run (default true) says what would happen. The upload runs a few seconds in this call and then goes on in the background; call again with dry_run = true to see its state.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'id'           => array(
+							'type'    => 'string',
+							'pattern' => '^[a-f0-9]{32}$',
+						),
+						'remove_local' => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+						'dry_run'      => $dry,
+					),
+					'required'             => array( 'id' ),
+					'additionalProperties' => false,
+				),
+				'ann'         => array( false, true, false ),
+				'run'         => array( __CLASS__, 'backup_upload' ),
+			),
+			'schedules'       => array(
+				'label'       => 'Data Migrator: scheduled backups',
+				'description' => 'Scheduled backups (at most 3): action list (default) shows them with their next and last run; add, update and delete change them, with dry_run (default true) showing the result first. scope full or db (database only); freq daily, weekly (dow 1 = Monday … 7) or monthly (dom 1-28); time HH:MM in the site\'s time zone; keep = how many stay on this server (1-60); dest local, both, or remote (Dropbox only: written here, uploaded, verified, then the local copy is deleted); rkeep = how many stay in Dropbox (0 = as keep). Dropbox copies are encrypted when "encrypt the copies in Dropbox" is on (see encrypted). Deleting a schedule keeps its backups.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'action'  => array(
+							'type'    => 'string',
+							'enum'    => array( 'list', 'add', 'update', 'delete' ),
+							'default' => 'list',
+						),
+						'id'      => array(
+							'type'    => 'string',
+							'pattern' => '^[a-f0-9]{8}$',
+						),
+						'on'      => array( 'type' => 'boolean' ),
+						'scope'   => array(
+							'type' => 'string',
+							'enum' => array( 'full', 'db' ),
+						),
+						'freq'    => array(
+							'type' => 'string',
+							'enum' => array( 'daily', 'weekly', 'monthly' ),
+						),
+						'time'    => array(
+							'type'    => 'string',
+							'pattern' => '^([01][0-9]|2[0-3]):[0-5][0-9]$',
+						),
+						'dow'     => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+							'maximum' => 7,
+						),
+						'dom'     => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+							'maximum' => 28,
+						),
+						'keep'    => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+							'maximum' => 60,
+						),
+						'dest'    => array(
+							'type' => 'string',
+							'enum' => array( 'local', 'both', 'remote' ),
+						),
+						'rkeep'   => array(
+							'type'    => 'integer',
+							'minimum' => 0,
+							'maximum' => 60,
+						),
+						'dry_run' => $dry,
+					),
+					'additionalProperties' => false,
+					'default'              => array(),
+				),
+				'ann'         => array( false, true, false ),
+				'run'         => array( __CLASS__, 'schedules' ),
 			),
 		);
 		foreach ( $defs as $name => $d ) {
@@ -536,9 +641,10 @@ final class NM_Abilities {
 				'phase'   => (string) ( $run['phase'] ?? '' ),
 				'started' => self::iso( $run['created'] ?? 0 ),
 			) : null,
-			'total'   => count( $all ),
-			'backups' => $rows,
-			'exports' => self::exports_list(),
+			'total'     => count( $all ),
+			'backups'   => $rows,
+			'schedules' => self::schedule_rows(),
+			'exports'   => self::exports_list(),
 		);
 	}
 
@@ -739,9 +845,9 @@ final class NM_Abilities {
 
 	/**
 	 * Why a table may not be dropped, '' when it may (before the code
-	 * search). $short is the name without the site's prefix.
+	 * search). $all is every table of the database (self::tables()).
 	 */
-	private static function hard_refusal( string $name, ?array $info = null ): string {
+	private static function hard_refusal( string $name, ?array $info = null, ?array $all = null ): string {
 		global $wpdb;
 		if ( null === $info ) {
 			return 'no such table (give the full name, with the table prefix ' . $wpdb->prefix . ')';
@@ -756,9 +862,23 @@ final class NM_Abilities {
 			return 'a WordPress core table';
 		}
 		$short = substr( $name, strlen( $wpdb->prefix ) );
+		$all   = null === $all ? self::tables() : $all;
 		foreach ( self::core_bases() as $base ) {
-			if ( $short === $base || (bool) preg_match( '/(^|_)' . preg_quote( $base, '/' ) . '$/', $short ) ) {
-				return 'a core table name with another prefix (another site in this database?)';
+			if ( $short === $base ) {
+				return 'a core table name with this site\'s prefix';
+			}
+			// 1.6.0: a core name after another prefix counts only when that
+			// prefix is really a WordPress install or a network site (it has
+			// its own options table, or its own posts table for *_options):
+			// wp_site2_posts next to wp_site2_options. A plugin table that
+			// merely ends in _posts (aioseo_posts) is not refused.
+			$suf = '_' . $base;
+			if ( strlen( $short ) > strlen( $suf ) && substr( $short, -strlen( $suf ) ) === $suf ) {
+				$other = $wpdb->prefix . substr( $short, 0, -strlen( $base ) );
+				$probe = 'options' === $base ? 'posts' : 'options';
+				if ( isset( $all[ $other . $probe ] ) ) {
+					return 'a core table of another WordPress install or network site in this database (prefix ' . $other . ')';
+				}
 			}
 		}
 		return '';
@@ -783,24 +903,63 @@ final class NM_Abilities {
 	}
 
 	/**
+	 * Folders of the active plugins and themes (1.6.0). mu-plugins are
+	 * always active.
+	 */
+	private static function active_sets(): array {
+		$act = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$act = array_merge( $act, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		$plugins = array();
+		foreach ( $act as $f ) {
+			$f = str_replace( '\\', '/', (string) $f );
+			$d = dirname( $f );
+			$plugins[ '.' === $d ? $f : $d ] = true;
+		}
+		return array(
+			'plugins' => $plugins,
+			'themes'  => array(
+				get_stylesheet() => true,
+				get_template()   => true,
+			),
+		);
+	}
+
+	/** Is this file (root label, path under the root) part of active code? */
+	private static function active_file( string $label, string $rel, array $sets ): bool {
+		if ( 'mu-plugins' === $label ) {
+			return true;
+		}
+		$top = explode( '/', $rel, 2 )[0];
+		return isset( $sets[ $label ][ $top ] );
+	}
+
+	/**
 	 * Searches installed plugins, mu-plugins and themes (not Data Migrator
-	 * itself) for each name.
+	 * itself) for each name. Only code files count (php, inc, sql): data
+	 * files such as a JSON list of other plugins' tables are not a use
+	 * (1.6.0). A name found only in inactive plugins or themes keeps being
+	 * searched for in active code.
 	 *
 	 * @param string[] $needles Lower-case names (without the table prefix).
-	 * @return array name => relative file that names it, '' when none was
-	 *               found; 'complete' => false when time or size ran out.
+	 * @return array found: name => file of active code that names it ('' when
+	 *               none); inactive: name => file of an inactive plugin or
+	 *               theme that names it; complete: false when time ran out.
 	 */
 	private static function code_search( array $needles, float $end ): array {
-		$found = array_fill_keys( $needles, '' );
-		$left  = $needles;
-		$roots = array(
+		$found    = array_fill_keys( $needles, '' );
+		$inactive = array_fill_keys( $needles, '' );
+		$left     = $needles;
+		$sets     = self::active_sets();
+		$roots    = array(
 			'plugins'    => WP_PLUGIN_DIR,
 			'mu-plugins' => WPMU_PLUGIN_DIR,
 			'themes'     => get_theme_root(),
 		);
 		// Data Migrator itself names table examples in its texts: not a user.
-		$own   = NM_Util::norm( dirname( NM_FILE ) ) . '/';
-		$done  = true;
+		$own  = NM_Util::norm( dirname( NM_FILE ) ) . '/';
+		$done = true;
 		foreach ( $roots as $label => $root ) {
 			if ( ! $left || ! is_dir( $root ) ) {
 				continue;
@@ -819,14 +978,21 @@ final class NM_Abilities {
 						continue;
 					}
 					$ext = strtolower( $f->getExtension() );
-					if ( ! in_array( $ext, array( 'php', 'inc', 'sql', 'json' ), true ) ) {
+					if ( ! in_array( $ext, array( 'php', 'inc', 'sql' ), true ) ) {
 						continue;
 					}
-					$body = strtolower( (string) @file_get_contents( $f->getPathname() ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+					$rel    = ltrim( str_replace( '\\', '/', substr( $f->getPathname(), strlen( $root ) ) ), '/' );
+					$active = self::active_file( $label, $rel, $sets );
+					$body   = strtolower( (string) @file_get_contents( $f->getPathname() ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 					foreach ( $left as $k => $n ) {
-						if ( false !== strpos( $body, $n ) ) {
-							$found[ $n ] = $label . '/' . ltrim( str_replace( '\\', '/', substr( $f->getPathname(), strlen( $root ) ) ), '/' );
+						if ( false === strpos( $body, $n ) ) {
+							continue;
+						}
+						if ( $active ) {
+							$found[ $n ] = $label . '/' . $rel;
 							unset( $left[ $k ] );
+						} elseif ( '' === $inactive[ $n ] ) {
+							$inactive[ $n ] = $label . '/' . $rel;
 						}
 					}
 					if ( ! $left ) {
@@ -839,13 +1005,16 @@ final class NM_Abilities {
 		}
 		return array(
 			'found'    => $found,
+			'inactive' => $inactive,
 			'complete' => $done || ! $left,
 		);
 	}
 
 	/**
-	 * Verdicts for tables: name => [short, owner, owner_installed, verdict,
-	 * used_by, refusal]. Verdict: core | refused | in_use | unused | unknown.
+	 * Verdicts for tables: name => [short, owner, owner_installed,
+	 * owner_active, verdict, used_by, refusal]. Verdict: core | refused |
+	 * in_use | named_by_inactive (1.6.0: only an inactive plugin or theme
+	 * names it) | unused | unknown.
 	 */
 	private static function verdicts( array $names, array $tables, bool $search, float $end ): array {
 		global $wpdb;
@@ -856,16 +1025,18 @@ final class NM_Abilities {
 		foreach ( array_keys( get_plugins() ) as $file ) {
 			$folders[ dirname( $file ) ] = true;
 		}
+		$sets    = self::active_sets();
 		$out     = array();
 		$needles = array();
 		foreach ( $names as $name ) {
 			$short = 0 === strpos( $name, $wpdb->prefix ) ? substr( $name, strlen( $wpdb->prefix ) ) : $name;
 			$owner = self::owner( $short );
-			$ref   = self::hard_refusal( $name, $tables[ $name ] ?? null );
+			$ref   = self::hard_refusal( $name, $tables[ $name ] ?? null, $tables );
 			$row   = array(
 				'short'           => $short,
 				'owner'           => '' === $owner ? null : $owner,
 				'owner_installed' => '' === $owner ? null : isset( $folders[ $owner ] ),
+				'owner_active'    => '' === $owner ? null : isset( $sets['plugins'][ $owner ] ),
 				'verdict'         => '' === $ref ? 'unknown' : ( 'a WordPress core table' === $ref ? 'core' : 'refused' ),
 				'used_by'         => null,
 				'refusal'         => '' === $ref ? null : $ref,
@@ -882,19 +1053,30 @@ final class NM_Abilities {
 			$s = self::code_search( array_values( array_unique( $needles ) ), $end );
 			foreach ( $needles as $name => $n ) {
 				$hit = (string) ( $s['found'][ $n ] ?? '' );
+				$off = (string) ( $s['inactive'][ $n ] ?? '' );
 				if ( '' !== $hit ) {
 					$out[ $name ]['verdict'] = 'in_use';
 					$out[ $name ]['used_by'] = $hit;
+				} elseif ( $s['complete'] && '' !== $off ) {
+					$out[ $name ]['verdict'] = 'named_by_inactive';
+					$out[ $name ]['used_by'] = $off;
 				} elseif ( $s['complete'] ) {
 					$out[ $name ]['verdict'] = 'unused';
 				}
 			}
 		}
-		// A known owner that is installed keeps its tables whatever the search says.
+		// A known owner that is installed keeps its tables whatever the
+		// search says: in use when it is active, named_by_inactive when not.
 		foreach ( $out as $name => $row ) {
-			if ( true === $row['owner_installed'] && in_array( $row['verdict'], array( 'unused', 'unknown' ), true ) ) {
+			if ( true !== $row['owner_installed'] ) {
+				continue;
+			}
+			if ( $row['owner_active'] && in_array( $row['verdict'], array( 'unused', 'unknown', 'named_by_inactive' ), true ) ) {
 				$out[ $name ]['verdict'] = 'in_use';
-				$out[ $name ]['used_by'] = 'plugins/' . $row['owner'] . '/ (installed)';
+				$out[ $name ]['used_by'] = 'plugins/' . $row['owner'] . '/ (installed, active)';
+			} elseif ( ! $row['owner_active'] && 'unused' === $row['verdict'] ) {
+				$out[ $name ]['verdict'] = 'named_by_inactive';
+				$out[ $name ]['used_by'] = 'plugins/' . $row['owner'] . '/ (installed, inactive)';
 			}
 		}
 		return $out;
@@ -1095,11 +1277,16 @@ final class NM_Abilities {
 			return new WP_Error( 'nm_args', 'At most ' . self::MAX_TABLES . ' tables per call.' );
 		}
 
+		$inact = ! empty( $in['allow_inactive'] );
+		$dest  = self::hygiene_dest( $in['dest'] ?? null );
+		if ( is_wp_error( $dest ) ) {
+			return $dest;
+		}
 		$ver   = self::verdicts( $want, $tables, true, $end );
 		$go    = array();
 		$refus = array();
 		foreach ( $ver as $name => $v ) {
-			if ( 'unused' === $v['verdict'] ) {
+			if ( 'unused' === $v['verdict'] || ( $inact && 'named_by_inactive' === $v['verdict'] ) ) {
 				$go[ $name ] = array(
 					'table'   => $name,
 					'rows'    => $tables[ $name ]['rows'],
@@ -1111,11 +1298,12 @@ final class NM_Abilities {
 			$refus[] = array(
 				'table'   => $name,
 				'verdict' => $v['verdict'],
-				'reason'  => null !== $v['refusal'] ? $v['refusal'] : ( 'in_use' === $v['verdict'] ? 'used by ' . $v['used_by'] : 'the code search did not finish in time; try again' ),
+				'reason'  => self::refusal_text( $v ),
 			);
 		}
 		$out = array(
 			'dry_run' => $dry,
+			'backup'  => self::dest_info( $dest ),
 			'tables'  => array_values( $go ),
 			'refused' => $refus,
 			'rows'    => array_sum( array_column( $go, 'rows' ) ),
@@ -1131,7 +1319,7 @@ final class NM_Abilities {
 			return $ready;
 		}
 		$names  = array_keys( $go );
-		$backup = isset( $in['backup_id'] ) && is_string( $in['backup_id'] ) ? self::backup_holding( $in['backup_id'], $names ) : self::backup_tables( $names, $end + 25.0 );
+		$backup = isset( $in['backup_id'] ) && is_string( $in['backup_id'] ) ? self::backup_holding( $in['backup_id'], $names ) : self::backup_tables( $names, $end + 25.0, $dest );
 		if ( is_wp_error( $backup ) ) {
 			return $backup;
 		}
@@ -1140,7 +1328,8 @@ final class NM_Abilities {
 		$failed  = array();
 		foreach ( $names as $name ) {
 			// Checked again right before the drop: still there, still not core.
-			if ( '' !== self::hard_refusal( $name, self::tables()[ $name ] ?? null ) ) {
+			$now = self::tables();
+			if ( '' !== self::hard_refusal( $name, $now[ $name ] ?? null, $now ) ) {
 				$failed[] = array(
 					'table'  => $name,
 					'reason' => 'changed since the check',
@@ -1162,7 +1351,8 @@ final class NM_Abilities {
 		$out['backup_id'] = $backup;
 		$out['dropped']   = $dropped;
 		$out['failed']    = $failed;
-		$out['restore']   = 'Data Migrator → Backups → backup ' . $backup . ' → Restore, database only: it brings back these tables and leaves every other table as it is.';
+		$out['dropbox']   = self::upload_state( $backup );
+		$out['restore']   = 'Data Migrator → Backups → backup ' . $backup . ' → Restore, database only (a backup that is only in Dropbox is downloaded first): it brings back these tables and leaves every other table as it is.';
 		return $out;
 	}
 
@@ -1194,43 +1384,369 @@ final class NM_Abilities {
 		return $id;
 	}
 
+	/** Why a verdict refuses a drop, in words. */
+	private static function refusal_text( array $v ): string {
+		if ( null !== $v['refusal'] ) {
+			return (string) $v['refusal'];
+		}
+		if ( 'in_use' === $v['verdict'] ) {
+			return 'used by ' . $v['used_by'];
+		}
+		if ( 'named_by_inactive' === $v['verdict'] ) {
+			return 'named only by an inactive plugin or theme (' . $v['used_by'] . '): pass allow_inactive = true to drop it; that plugin needs these tables again if it is reactivated';
+		}
+		return 'the code search did not finish in time; try again';
+	}
+
 	/**
-	 * A Data Migrator backup of exactly these tables, run to the end in
-	 * this request. Returns its id, or WP_Error (the job is cancelled and
-	 * nothing is dropped).
+	 * Where a backup made by a hygiene ability goes (1.6.0): the dest
+	 * given, else the default of a manual backup (Data Migrator → Settings
+	 * → Dropbox) when Dropbox is connected, else this server only.
+	 *
+	 * @return string|WP_Error
 	 */
-	private static function backup_tables( array $names, float $end ) {
+	private static function hygiene_dest( $v ) {
+		$conn = NM_Dropbox::connected();
+		if ( null === $v ) {
+			return $conn ? (string) NM_Dropbox::get()['dest'] : 'local';
+		}
+		if ( ! is_string( $v ) || ! in_array( $v, NM_Remote::DESTS, true ) ) {
+			return new WP_Error( 'nm_args', 'dest: local, both or remote.' );
+		}
+		if ( 'local' !== $v && ! $conn ) {
+			return new WP_Error( 'nm_dropbox', 'dest ' . $v . ' needs Dropbox, which is not connected (Data Migrator → Settings). Nothing changed.' );
+		}
+		return $v;
+	}
+
+	/** Would a new backup with this dest be encrypted (as NM_Backup::start decides)? */
+	private static function would_encrypt( string $dest ): bool {
+		return ! empty( NM_Settings::get()['encrypt'] ) || ( 'local' !== $dest && ! empty( NM_Dropbox::get()['encrypt'] ) );
+	}
+
+	private static function dest_info( string $dest ): array {
+		return array(
+			'dest'       => $dest,
+			'dropbox'    => 'local' !== $dest,
+			'encrypted'  => self::would_encrypt( $dest ),
+			'keep_local' => 'remote' !== $dest,
+		);
+	}
+
+	/** Dropbox state of a backup, for the outputs. */
+	private static function upload_state( string $id ): array {
+		$m = NM_Storage::meta( $id );
+		if ( ! $m ) {
+			return array( 'state' => 'unknown' );
+		}
+		$dest = (string) ( $m['dest'] ?? 'local' );
+		$rem  = (array) ( $m['remote'] ?? array() );
+		$run  = NM_Backup::running();
+		$busy = $run && (string) ( $run['backup'] ?? '' ) === $id;
+		if ( NM_Remote::in_dropbox( $m ) ) {
+			$state = 'done';
+		} elseif ( $busy ) {
+			$state = 'uploading';
+		} elseif ( $rem ) {
+			$state = (string) ( $rem['state'] ?? '' );
+		} else {
+			$state = 'local' === $dest ? 'not requested' : 'pending';
+		}
+		return array(
+			'state'      => $state,
+			'background' => $busy,
+			'uploaded'   => self::iso( $rem['time'] ?? 0 ),
+			'error'      => (string) ( $rem['error'] ?? '' ),
+			'encrypted'  => ! empty( $m['enc'] ),
+			'local_kept' => NM_Remote::has_local( $m ),
+		);
+	}
+
+	/**
+	 * Drive a job (backup or push) in this request until $end; a job still
+	 * running then goes on in the background, through the same chain of
+	 * short requests as a scheduled backup (NM_Schedule::adopt).
+	 */
+	private static function drive( string $job_id, float $end ): void {
+		$push         = 'u' === $job_id[0];
+		$prev         = NM_Util::$cap;
+		NM_Util::$cap = 8.0;
+		while ( microtime( true ) < $end ) {
+			$p = $push ? NM_Remote::step( $job_id ) : NM_Backup::step( $job_id );
+			if ( 'running' !== ( $p['status'] ?? '' ) && 'busy' !== ( $p['status'] ?? '' ) ) {
+				break;
+			}
+		}
+		NM_Util::$cap = $prev;
+		$job          = NM_Storage::job( $job_id );
+		if ( $job && 'running' === ( $job['status'] ?? '' ) ) {
+			NM_Schedule::adopt( $job_id );
+		}
+	}
+
+	/**
+	 * A Data Migrator backup of exactly these tables. The archive is
+	 * finished in this request; an upload to Dropbox (dest both or remote,
+	 * 1.6.0) goes on in the background. Returns its id, or WP_Error (the
+	 * job is cancelled and nothing is dropped).
+	 */
+	private static function backup_tables( array $names, float $end, string $dest = 'local' ) {
 		$job = NM_Backup::start(
 			array(
 				'scope'       => 'db',
 				'only_tables' => $names,
-				'dest'        => 'local',
+				'dest'        => $dest,
 				'note'        => 'Before drop-tables (ability)',
 			)
 		);
 		if ( is_wp_error( $job ) ) {
 			return new WP_Error( 'nm_backup', 'The backup before the drop did not start: ' . $job->get_error_message() . ' Nothing changed.' );
 		}
-		$prev       = NM_Util::$cap;
+		$bid = (string) $job['backup'];
+		$jid = (string) $job['id'];
+		// The local archive is enough for the drop; the upload may follow.
+		$ready = static function () use ( $bid ) {
+			$m = NM_Storage::meta( $bid );
+			return $m && 'done' === ( $m['status'] ?? '' );
+		};
+		$prev         = NM_Util::$cap;
 		NM_Util::$cap = 8.0;
-		$p          = array( 'status' => 'running' );
-		while ( microtime( true ) < $end ) {
-			$p = NM_Backup::step( (string) $job['id'] );
+		while ( microtime( true ) < $end && ! $ready() ) {
+			$p = NM_Backup::step( $jid );
 			if ( 'running' !== ( $p['status'] ?? '' ) && 'busy' !== ( $p['status'] ?? '' ) ) {
 				break;
 			}
 		}
 		NM_Util::$cap = $prev;
-		$meta = NM_Storage::meta( (string) $job['backup'] );
+		$meta         = NM_Storage::meta( $bid );
 		if ( ! $meta || 'done' !== ( $meta['status'] ?? '' ) ) {
-			NM_Backup::cancel( (string) $job['id'], 'The drop-tables ability stopped it: it did not finish in time.' );
+			NM_Backup::cancel( $jid, 'The drop-tables ability stopped it: it did not finish in time.' );
 			return new WP_Error( 'nm_backup', 'The backup of these tables did not finish in time, so nothing was dropped. Take a database backup in Data Migrator and pass its id as backup_id.' );
 		}
 		$miss = array_diff( $names, array_keys( (array) ( $meta['rows'] ?? array() ) ) );
 		if ( $miss ) {
 			return new WP_Error( 'nm_backup', 'The backup is missing: ' . implode( ', ', $miss ) . '. Nothing was dropped.' );
 		}
-		return (string) $job['backup'];
+		$left = NM_Storage::job( $jid );
+		if ( $left && 'running' === ( $left['status'] ?? '' ) ) {
+			// Uploading: a few more seconds here, then in the background.
+			self::drive( $jid, min( $end, microtime( true ) + 10.0 ) );
+		}
+		return $bid;
+	}
+
+	/* =====================================================================
+	 * backup-upload (1.6.0)
+	 * =================================================================== */
+
+	public static function backup_upload( $input = null ) {
+		$in  = self::in( $input );
+		$dry = self::dry( $in );
+		$rm  = ! empty( $in['remove_local'] );
+		$id  = isset( $in['id'] ) && is_string( $in['id'] ) ? $in['id'] : '';
+		if ( ! preg_match( NM_Storage::ID_RE, $id ) ) {
+			return new WP_Error( 'nm_args', 'id must be 32 hex characters.' );
+		}
+		if ( '' === NM_Storage::dir() ) {
+			return new WP_Error( 'nm_storage', 'Data Migrator has no writable storage folder: set one in Data Migrator → Settings.' );
+		}
+		$m = NM_Storage::meta( $id );
+		if ( ! $m ) {
+			return new WP_Error( 'nm_args', 'No backup with this id.' );
+		}
+		$out = array(
+			'dry_run'      => $dry,
+			'id'           => $id,
+			'size'         => (int) ( $m['size'] ?? 0 ),
+			'encrypted'    => ! empty( $m['enc'] ),
+			'remove_local' => $rm,
+			'dropbox'      => self::upload_state( $id ),
+		);
+		if ( 'done' !== ( $m['status'] ?? '' ) ) {
+			return new WP_Error( 'nm_backup', 'This backup is not finished. Nothing changed.' );
+		}
+		if ( 'uploading' === $out['dropbox']['state'] ) {
+			$out['note'] = 'The upload is already running in the background; call again later to see its state.';
+			return $out;
+		}
+		$there = NM_Remote::in_dropbox( $m );
+		$local = NM_Remote::has_local( $m );
+		if ( $there && ( ! $rm || ! $local ) ) {
+			$out['note'] = 'Already in Dropbox. Nothing to do.';
+			return $out;
+		}
+		if ( ! $there ) {
+			if ( ! $local ) {
+				return new WP_Error( 'nm_backup', 'This backup has no local copy to upload. Nothing changed.' );
+			}
+			if ( ! NM_Dropbox::connected() ) {
+				return new WP_Error( 'nm_dropbox', 'Dropbox is not connected (Data Migrator → Settings). Nothing changed.' );
+			}
+			if ( ! NM_Remote::push_allowed( $m ) ) {
+				return new WP_Error( 'nm_plain', 'This backup is not encrypted and the copies in Dropbox are encrypted (Data Migrator → Settings → Dropbox), so it is not sent as it is. Make a new backup with Dropbox as its destination (it is encrypted on its own). Nothing changed.' );
+			}
+		}
+		if ( $dry ) {
+			$out['note'] = $there ? 'Nothing changed. Run again with dry_run = false to delete the local parts (the Dropbox copy is complete).' : 'Nothing changed. Run again with dry_run = false to upload it' . ( $rm ? ' and delete the local parts once Dropbox has all of them, verified.' : '.' );
+			return $out;
+		}
+		$ready = self::write_ready();
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+		if ( $there ) {
+			// Already complete in Dropbox: only the local parts go.
+			NM_Storage::drop_local( $id );
+			NM_Util::log( 'ability backup-upload: local parts of ' . $id . ' deleted (in Dropbox)' );
+			$out['dropbox'] = self::upload_state( $id );
+			return $out;
+		}
+		$job = NM_Remote::push_start( $id, $rm ? 'remote' : 'both' );
+		if ( is_wp_error( $job ) ) {
+			return new WP_Error( 'nm_dropbox', $job->get_error_message() . ' Nothing changed.' );
+		}
+		self::drive( (string) $job['id'], microtime( true ) + self::BUDGET + 20.0 );
+		NM_Util::log( 'ability backup-upload: ' . $id . ( $rm ? ' (Dropbox only)' : '' ) );
+		$out['dropbox'] = self::upload_state( $id );
+		$out['note']    = 'uploading' === $out['dropbox']['state'] ? 'The upload goes on in the background; call again later (dry_run = true) to see its state.' : '';
+		return $out;
+	}
+
+	/* =====================================================================
+	 * schedules (1.6.0)
+	 * =================================================================== */
+
+	/** A schedule as the outputs show it. */
+	private static function schedule_row( array $s ): array {
+		return array(
+			'id'        => $s['id'],
+			'on'        => $s['on'],
+			'scope'     => $s['scope'],
+			'freq'      => $s['freq'],
+			'time'      => $s['time'],
+			'dow'       => 'weekly' === $s['freq'] ? $s['dow'] : null,
+			'dom'       => 'monthly' === $s['freq'] ? $s['dom'] : null,
+			'label'     => NM_Schedule::label( $s ),
+			'keep'      => $s['keep'],
+			'dest'      => $s['dest'],
+			'rkeep'     => $s['rkeep'],
+			'encrypted' => self::would_encrypt( $s['dest'] ),
+			'next'      => self::iso( $s['next'] ),
+			'last'      => array(
+				'time'   => self::iso( $s['last']['time'] ?? 0 ),
+				'status' => (string) ( $s['last']['status'] ?? '' ),
+				'msg'    => (string) ( $s['last']['msg'] ?? '' ),
+				'backup' => (string) ( $s['last']['backup'] ?? '' ),
+			),
+		);
+	}
+
+	private static function schedule_rows(): array {
+		return array_values( array_map( array( __CLASS__, 'schedule_row' ), NM_Schedule::all() ) );
+	}
+
+	public static function schedules( $input = null ) {
+		$in     = self::in( $input );
+		$action = isset( $in['action'] ) && is_string( $in['action'] ) ? $in['action'] : 'list';
+		$dry    = self::dry( $in );
+		$all    = NM_Schedule::all();
+		if ( 'list' === $action ) {
+			return array(
+				'max'       => NM_Schedule::MAX,
+				'timezone'  => wp_timezone_string(),
+				'dropbox'   => NM_Dropbox::connected(),
+				'schedules' => self::schedule_rows(),
+			);
+		}
+		if ( ! in_array( $action, array( 'add', 'update', 'delete' ), true ) ) {
+			return new WP_Error( 'nm_args', 'action: list, add, update or delete.' );
+		}
+		$id = isset( $in['id'] ) && is_string( $in['id'] ) ? $in['id'] : '';
+		if ( 'add' !== $action && ! isset( $all[ $id ] ) ) {
+			return new WP_Error( 'nm_args', 'No schedule with this id (see action = list).' );
+		}
+		if ( 'add' === $action && count( $all ) >= NM_Schedule::MAX ) {
+			return new WP_Error( 'nm_args', 'At most ' . NM_Schedule::MAX . ' schedules. Nothing changed.' );
+		}
+		if ( 'delete' === $action ) {
+			$out = array(
+				'dry_run'  => $dry,
+				'action'   => 'delete',
+				'schedule' => self::schedule_row( $all[ $id ] ),
+				'note'     => 'Its backups stay (here and in Dropbox); only the schedule goes.',
+			);
+			if ( ! $dry ) {
+				NM_Schedule::remove( $id );
+				NM_Util::log( 'ability schedules: schedule ' . $id . ' deleted' );
+			}
+			return $out;
+		}
+		$fields = array();
+		foreach ( array( 'on', 'scope', 'freq', 'time', 'dow', 'dom', 'keep', 'dest', 'rkeep' ) as $k ) {
+			if ( array_key_exists( $k, $in ) ) {
+				$fields[ $k ] = $in[ $k ];
+			}
+		}
+		// Values the cleaner would silently replace are refused instead.
+		$bad = array();
+		if ( isset( $fields['scope'] ) && ! in_array( $fields['scope'], array( 'full', 'db' ), true ) ) {
+			$bad[] = 'scope: full or db';
+		}
+		if ( isset( $fields['freq'] ) && ! in_array( $fields['freq'], NM_Schedule::FREQS, true ) ) {
+			$bad[] = 'freq: daily, weekly or monthly';
+		}
+		if ( isset( $fields['time'] ) && ! ( is_string( $fields['time'] ) && preg_match( '/^([01]\d|2[0-3]):([0-5]\d)$/', $fields['time'] ) ) ) {
+			$bad[] = 'time: HH:MM, site time';
+		}
+		if ( isset( $fields['dest'] ) && ! in_array( $fields['dest'], NM_Remote::DESTS, true ) ) {
+			$bad[] = 'dest: local, both or remote';
+		}
+		if ( $bad ) {
+			return new WP_Error( 'nm_args', implode( '; ', $bad ) . '. Nothing changed.' );
+		}
+		$base = 'add' === $action ? NM_Schedule::defaults() : $all[ $id ];
+		$new  = NM_Schedule::clean( array_merge( $base, $fields, array( 'id' => 'add' === $action ? '' : $id ) ) );
+		if ( 'local' !== $new['dest'] && ! NM_Dropbox::connected() ) {
+			return new WP_Error( 'nm_dropbox', 'dest ' . $new['dest'] . ' needs Dropbox, which is not connected (Data Migrator → Settings). Nothing changed.' );
+		}
+		$warn = array();
+		if ( 'local' !== $new['dest'] && ! self::would_encrypt( $new['dest'] ) ) {
+			$warn[] = 'These backups go to Dropbox unencrypted: turn on "encrypt the copies in Dropbox" in Data Migrator → Settings.';
+		}
+		if ( self::would_encrypt( $new['dest'] ) && null === NM_Settings::password() ) {
+			$warn[] = 'Encryption is on but the password is missing: the runs will fail until it is set in Data Migrator → Settings.';
+		}
+		foreach ( $all as $o ) {
+			if ( $o['id'] !== $new['id'] && $o['on'] && $o['time'] === $new['time'] ) {
+				$warn[] = 'Schedule ' . $o['id'] . ' starts at the same time; one waits for the other (one job at a time).';
+			}
+		}
+		if ( 'exposed' === NM_Storage::web_test() ) {
+			$warn[] = 'The storage folder can be downloaded from a browser: every schedule is paused until it is moved (Data Migrator → Settings).';
+		}
+		$preview         = $new;
+		$preview['next'] = $new['on'] ? NM_Schedule::next_run( $new, time() ) : 0;
+		$out             = array(
+			'dry_run'  => $dry,
+			'action'   => $action,
+			'schedule' => self::schedule_row( $preview ),
+			'warnings' => $warn,
+		);
+		if ( 'add' === $action ) {
+			$out['schedule']['id'] = $dry ? null : $out['schedule']['id'];
+		}
+		if ( $dry ) {
+			$out['note'] = 'Nothing changed. Run again with dry_run = false to save it.';
+			return $out;
+		}
+		if ( '' === NM_Storage::dir() ) {
+			return new WP_Error( 'nm_storage', 'Data Migrator has no writable storage folder: set one in Data Migrator → Settings. Nothing changed.' );
+		}
+		$fields['id'] = $new['id'];
+		$saved        = NM_Schedule::put( array_merge( 'add' === $action ? NM_Schedule::defaults() : array(), $fields ) );
+		NM_Util::log( 'ability schedules: schedule ' . $saved['id'] . ' ' . ( 'add' === $action ? 'added' : 'updated' ) . ' (' . $saved['scope'] . ', ' . NM_Schedule::label( $saved ) . ', ' . $saved['dest'] . ')' );
+		$out['schedule'] = self::schedule_row( $saved );
+		return $out;
 	}
 
 	/* =====================================================================
