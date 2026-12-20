@@ -5,7 +5,7 @@ Tags: woocommerce, variation swatches, color swatches, image swatches, size guid
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.9
+Stable tag: 1.2.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -31,6 +31,7 @@ Swatches for WooCommerce variations: buttons, colors, two-tone colors, images, t
 **Size guide**
 
 * Size guides with a Greek and English title, table and note, and an optional image. A product gets the first active guide of its categories (or another one, or none, in its "Swatches" tab). The guide opens in an accessible dialog next to the attribute you choose.
+* Products with a Printful size guide (Printful Integration for WooCommerce) get a clear "Size guide" button with a ruler icon and a short note under the options, in your accent color, which opens Printful's own dialog; Printful's small link is hidden only once the button works. Printful's dialog texts in Greek, and an optional line under the short description linking to a page with all your size charts (shown only while that page is published).
 
 **Shop cards**
 
@@ -87,6 +88,12 @@ The settings, size guides, availability maps and background jobs are removed. Th
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.2.0 =
+* Printful size guides: on products with a Printful size guide, a «Size guide» button with a ruler icon (outline in the accent color, or a color of its own) and a short note right after the variations table, which opens Printful's own dialog. Printful's small text link is hidden only once Printful's script is on the page, so without JavaScript nothing changes. Keyboard and focus visible, aria-haspopup="dialog".
+* Printful's dialog texts in Greek on Greek pages (Measure yourself, Product measurements, Size, Inches, Centimeters), unless Printful already has a translation.
+* Optional line under the short description of those products, linking to a page you choose in Swatches › Size guides (e.g. a page with all your size charts); hidden while the page is not published.
+* Settings in Swatches › Size guides (on/off, note, Greek texts, color, page) and two new customer texts in Texts. Products with their own Variation Picker guide keep it.
 
 = 1.1.9 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

@@ -694,4 +694,37 @@
 			}
 		} );
 	}
+
+	/* ------------------------------------------------------------------
+	 * Printful size guide (1.2.0): our button opens Printful's own modal.
+	 * The button is printed hidden and shown, with Printful's small link
+	 * hidden, only once Printful's script is on the page.
+	 * ---------------------------------------------------------------- */
+
+	function pfGuide() {
+		var g = window.Printful_Product_Size_Guide;
+		return g && 'function' === typeof g.onSizeGuideClick ? g : null;
+	}
+
+	function pfReady() {
+		var boxes = document.querySelectorAll( '[data-vpk-pf]' );
+		if ( ! boxes.length || ! pfGuide() ) {
+			return;
+		}
+		document.documentElement.classList.add( 'vpk-pf-on' );
+		for ( var i = 0; i < boxes.length; i++ ) {
+			boxes[ i ].hidden = false;
+		}
+	}
+
+	$( pfReady );
+	$( window ).on( 'load', pfReady );
+
+	$( document ).on( 'click', '[data-vpk-pf] .vpk-pf-btn', function ( e ) {
+		var g = pfGuide();
+		e.preventDefault();
+		if ( g ) {
+			g.onSizeGuideClick();
+		}
+	} );
 }( jQuery ) );
