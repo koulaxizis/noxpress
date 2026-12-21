@@ -13,6 +13,8 @@
  *  store-pulse/stock     the low-stock and out-of-stock lists
  *  store-pulse/sales     the Sales screen's rows per product (what the CSV
  *                        holds), with totals
+ *  store-pulse/daily     (1.10.0) completed sales per day for the last N
+ *                        days: date, orders, gross (totals only)
  *
  * Nothing here returns a customer's name, email or address: customers
  * are a count. Registered only on WordPress 6.9+.
@@ -149,6 +151,23 @@ final class SP_Abilities {
 				'run'         => array( __CLASS__, 'sales' ),
 			),
 		);
+		$defs['daily'] = array(
+			'label'       => 'Store Pulse: daily sales',
+			'description' => 'Completed sales per local day for the last N days (days 1-' . SP_Data::DAILY_MAX . ', default 56), today included, oldest first, every day listed: d (YYYY-MM-DD), o (completed orders), g (gross of the product lines incl. VAT, refunds subtracted, no shipping or fees, gift cards left out). Same rules as the dashboard\'s completed card. Totals only, no customer data. Changes nothing.',
+			'input'       => array(
+				'type'                 => 'object',
+				'properties'           => array(
+					'days' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => SP_Data::DAILY_MAX,
+					),
+				),
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			'run'         => array( __CLASS__, 'daily' ),
+		);
 		foreach ( $defs as $id => $d ) {
 			wp_register_ability(
 				'store-pulse/' . $id,
@@ -211,6 +230,29 @@ final class SP_Abilities {
 				'out'       => (int) $stock['out']['count'],
 			),
 			'money'     => null === $money ? null : array( 'publisher' => SP_Data::safe_publisher() ) + $money,
+		);
+	}
+
+	public static function daily( $in = null ): array {
+		$days = is_array( $in ) && isset( $in['days'] ) ? (int) $in['days'] : 56;
+		$days = max( 1, min( SP_Data::DAILY_MAX, $days ) );
+		$rows = SP_Data::daily( $days );
+		$o    = 0;
+		$g    = 0.0;
+		foreach ( $rows as $r ) {
+			$o += $r['o'];
+			$g += $r['g'];
+		}
+		return array(
+			'version' => SP_VERSION,
+			'days'    => count( $rows ),
+			'start'   => $rows ? $rows[0]['d'] : '',
+			'end'     => $rows ? $rows[ count( $rows ) - 1 ]['d'] : '',
+			'daily'   => $rows,
+			'total'   => array(
+				'o' => $o,
+				'g' => round( $g, 2 ),
+			),
 		);
 	}
 

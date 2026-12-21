@@ -64,6 +64,9 @@ final class SP_Data {
 	/** Μέγιστο πλήθος γραμμών στις λίστες στοκ (τα counts είναι πλήρη). */
 	const STOCK_LIST_CAP = 50;
 
+	/** 1.10.0: most days daily() returns (about three months). */
+	const DAILY_MAX = 92;
+
 	public static function init(): void {
 		/*
 		 * Οποιαδήποτε αλλαγή στο Revenue Splitter (καταμερισμός, ΦΠΑ,
@@ -601,6 +604,106 @@ final class SP_Data {
 					'aov'       => $count > 0 ? round( $gross / $count, 2 ) : 0.0,
 					'products'  => $products,
 				);
+			}
+		);
+	}
+
+	/**
+	 * 1.10.0: completed sales per local day for the last $days days
+	 * (today included), oldest first, every day present (zero days too).
+	 * Same rules as completed(): the day of date_completed, line items
+	 * only (no shipping or fees), refunds subtracted, stored value (gift
+	 * cards) left out. Totals only: no customer data.
+	 *
+	 * @return array<int,array{d:string,o:int,g:float}>
+	 */
+	public static function daily( int $days ): array {
+
+		$days = max( 1, min( self::DAILY_MAX, $days ) );
+
+		try {
+			$tz    = wp_timezone();
+			$today = new DateTimeImmutable( 'today', $tz );
+			$first = $today->modify( '-' . ( $days - 1 ) . ' days' );
+		} catch ( Exception $e ) {
+			return array();
+		}
+
+		$start = $first->format( 'Y-m-d' );
+		$end   = $today->format( 'Y-m-d' );
+
+		return self::cached(
+			'daily|' . $start . '|' . $end,
+			static function () use ( $first, $today, $days, $end, $tz ): array {
+
+				$rows = array();
+				for ( $i = 0; $i < $days; $i++ ) {
+					$d          = $first->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
+					$rows[ $d ] = array(
+						'd' => $d,
+						'o' => 0,
+						'g' => 0.0,
+					);
+				}
+
+				$from_ts      = $first->getTimestamp();
+				$to_ts        = $today->setTime( 23, 59, 59 )->getTimestamp();
+				$created_from = $first->modify( '-' . self::LOOKBACK_COMPLETED )->format( 'Y-m-d' );
+
+				$visit = static function ( $order ) use ( $from_ts, $to_ts, $tz, &$rows ): void {
+					if ( ! $order instanceof WC_Order ) {
+						return;
+					}
+					$dc = $order->get_date_completed();
+					if ( ! $dc instanceof WC_DateTime ) {
+						return;
+					}
+					$ts = $dc->getTimestamp();
+					if ( $ts < $from_ts || $ts > $to_ts ) {
+						return;
+					}
+					$day = ( new DateTimeImmutable( '@' . $ts ) )->setTimezone( $tz )->format( 'Y-m-d' );
+					if ( ! isset( $rows[ $day ] ) ) {
+						return;
+					}
+
+					$line_refunds    = self::line_refunds( $order );
+					$items_gross     = 0.0;
+					$stored_refunded = 0.0;
+					$sales_lines     = 0;
+					foreach ( $order->get_items() as $item_id => $item ) {
+						if ( ! $item instanceof WC_Order_Item_Product ) {
+							continue;
+						}
+						if ( self::is_stored_value( $item ) ) {
+							$stored_refunded += (float) ( $line_refunds[ $item_id ]['amount'] ?? 0.0 );
+							continue;
+						}
+						++$sales_lines;
+						$items_gross += (float) $item->get_total() + (float) $item->get_total_tax();
+					}
+					if ( 0 === $sales_lines ) {
+						return;
+					}
+					$refunded = max( 0.0, (float) $order->get_total_refunded() - $stored_refunded );
+
+					++$rows[ $day ]['o'];
+					$rows[ $day ]['g'] += $items_gross - $refunded;
+				};
+
+				self::each_order(
+					array(
+						'status'       => array( 'wc-completed' ),
+						'type'         => 'shop_order',
+						'date_created' => self::utc_created_range( $created_from, $end ),
+					),
+					$visit
+				);
+
+				foreach ( $rows as $d => $row ) {
+					$rows[ $d ]['g'] = round( $row['g'], 2 );
+				}
+				return array_values( $rows );
 			}
 		);
 	}
