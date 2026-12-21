@@ -457,21 +457,28 @@ final class SHN_Courier_Api {
 		);
 	}
 
+	/**
+	 * Takes the order's voucher lock. Atomic: INSERT IGNORE succeeds for one
+	 * request only (add_option() is INSERT … ON DUPLICATE KEY UPDATE, so two
+	 * requests at the same moment would both "add" it). A lock older than
+	 * LOCK_TTL is left from a request that died and is taken over.
+	 */
 	private static function lock( int $id ): bool {
+		global $wpdb;
 		$key = 'shn_ca_lock_' . $id;
-		if ( add_option( $key, time(), '', false ) ) {
-			return true;
-		}
-		$t = (int) get_option( $key, 0 );
-		if ( $t > 0 && time() - $t < self::LOCK_TTL ) {
-			return false;
-		}
-		delete_option( $key );
-		return add_option( $key, time(), '', false );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- an atomic lock cannot go through the options cache.
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value < %d", $key, time() - self::LOCK_TTL ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- see above.
+		$rows = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $key, (string) time() ) );
+		wp_cache_delete( $key, 'options' );
+		return 1 === (int) $rows;
 	}
 
 	private static function unlock( int $id ): void {
-		delete_option( 'shn_ca_lock_' . $id );
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the lock is kept outside the options cache.
+		$wpdb->delete( $wpdb->options, array( 'option_name' => 'shn_ca_lock_' . $id ) );
+		wp_cache_delete( 'shn_ca_lock_' . $id, 'options' );
 	}
 
 	/**

@@ -20,7 +20,8 @@
  * No ext-soap: the envelope is written here, every value escaped, and
  * sent with Noxpress_Safe::public_get() (public address only, no
  * redirects, Bible §11 / §20); the answer is read with DOMDocument
- * without network access and refused when it declares a DTD. The
+ * without network access and refused when it declares a DTD or is not
+ * UTF-8 / ASCII (a DTD in UTF-16 would pass a byte search). The
  * password never appears in an error, a log or a return value.
  *
  * A driver is a plain class with create(), label(), cancel(), track();
@@ -325,13 +326,14 @@ final class SHN_Allover_Pel {
 
 	/** A SOAP answer as a DOM, or null (empty, not XML, or with a DTD). */
 	public static function parse( string $body ): ?DOMDocument {
-		if ( '' === trim( $body ) || false !== stripos( $body, '<!DOCTYPE' ) || false !== stripos( $body, '<!ENTITY' ) ) {
+		// NUL bytes = UTF-16/32, where the DTD check below would see nothing.
+		if ( '' === trim( $body ) || false !== strpos( $body, "\0" ) || false !== stripos( $body, '<!DOCTYPE' ) || false !== stripos( $body, '<!ENTITY' ) ) {
 			return null;
 		}
 		$doc = new DOMDocument();
 		// A broken answer is reported by the caller, not as PHP warnings.
 		$ok = @$doc->loadXML( $body, LIBXML_NONET | LIBXML_COMPACT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- parse errors are handled (null).
-		return $ok ? $doc : null;
+		return $ok && null === $doc->doctype ? $doc : null;
 	}
 
 	/**
