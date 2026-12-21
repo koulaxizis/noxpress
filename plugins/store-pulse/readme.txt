@@ -5,7 +5,7 @@ Tags: woocommerce, dashboard, orders, stock, sales report
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -61,6 +61,10 @@ VAT is the same (Store Pulse uses Revenue Splitter's rate for each product). The
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.11.0 =
+* New read-only ability `store-pulse/coupons`: the active coupons (published, not expired, with uses left), most used first, with their uses and the discount they gave incl. VAT in completed orders this month and this year, usage limit, uses left and expiry. No email restrictions and no customer data.
+* Abandoned carts, numbers only: once an hour Store Pulse counts the carts in WooCommerce's sessions that have not changed for an hour and did not become an order, and keeps only a count and a value per day for 62 days (no session, customer or product). New read-only ability `store-pulse/carts` (this week, this month). Switch in SP Ρυθμίσεις, on by default.
 
 = 1.10.0 =
 * New read-only ability `store-pulse/daily`: completed sales per day for the last N days (1-92, default 56), oldest first, every day listed with its date, orders and gross (product lines incl. VAT, refunds subtracted, no shipping, fees or gift cards), plus the totals. Same rules as the dashboard's completed card. No customer data.

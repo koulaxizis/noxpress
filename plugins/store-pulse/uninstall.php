@@ -4,7 +4,8 @@
  *
  * Διαγράφει από τη βάση:
  *  - Options: sp_low_stock_threshold, sp_default_period_*,
- *    sp_publisher, sp_quick_cards, sp_cache_version.
+ *    sp_publisher, sp_quick_cards, sp_cache_version, sp_carts and
+ *    sp_count_carts (1.11.0), and the sp_carts_tick event.
  *  - Transients: sp_<md5> (cached pulse datasets) + τα timeout τους.
  *  - User option sp_sales_last (last choices of "SP Πωλήσεις", 1.6.0).
  *
@@ -37,7 +38,11 @@ $sp_uninstall_options = array(
 	'sp_publisher',
 	'sp_quick_cards',
 	'sp_cache_version',
+	'sp_carts',       // 1.11.0: abandoned-carts counters (numbers only).
+	'sp_count_carts', // 1.11.0: its switch.
 );
+
+wp_clear_scheduled_hook( 'sp_carts_tick' );
 
 foreach ( $sp_uninstall_options as $sp_opt ) {
 	delete_option( $sp_opt );

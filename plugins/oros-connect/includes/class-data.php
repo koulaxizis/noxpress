@@ -36,6 +36,15 @@
  *                «dates.<slot>»: source_missing; the area fails only when
  *                every slot is missing. The venue's street address is
  *                dropped by clean(); its name and city stay.
+ *  - coupons     (1.10.0) store-pulse/coupons (20 active coupons, most used
+ *                first), sent flat: { version, rows: [{ code, type, amount,
+ *                uses { month, year, all }, discount { month, year }, limit,
+ *                left, expires }] }; Store Pulse 1.11.0+, else errors
+ *                «coupons»: source_missing
+ *  - carts       (1.10.0) store-pulse/carts, flat: { version, source,
+ *                idle_minutes, since, counted_to, week { n, value },
+ *                month { n, value }, recovered: null }; errors «carts» on
+ *                an older Store Pulse or when its count is switched off
  *  - attention   (1.7.0) the orOS «Πίνακας» signals, a list (ORC_Pinakas)
  *  - widgets     (1.7.0) { version, list, data }: the Πίνακας widgets
  *  The digest takes lang=el|en (1.7.0) for these two (default: site language).
@@ -68,6 +77,13 @@ final class ORC_Data {
 
 	/** Areas built here, not from another plugin's ability (1.7.0, ORC_Pinakas). */
 	const INTERNAL = array( 'attention', 'widgets' );
+
+	/**
+	 * 1.10.0: areas of one slot «now» sent without the slot, so
+	 * areas.coupons = { version, rows } and areas.carts = { version, … }
+	 * (the shapes orOS asked for).
+	 */
+	const FLAT = array( 'coupons', 'carts' );
 
 	/** Keys never sent, at any depth (secrets and personal fields). */
 	const DROP = '/(pass|secret|token|nonce|api_?key|^key$|_key$|^ck$|^cs$|email|e_mail|phone|^tel$|telephone|mobile|address|street|postcode|^zip$|billing|shipping_(first|last|addr)|first_name|last_name|^ip$|ip_address|user_agent)/i';
@@ -130,6 +146,9 @@ final class ORC_Data {
 			// 1.7.0: orOS «Πίνακας» (contract v1), built by ORC_Pinakas.
 			'attention'  => array(),
 			'widgets'    => array(),
+			// 1.10.0: Πίνακας cards 18 and 19 (Store Pulse 1.11.0+).
+			'coupons'    => array( 'now' => array( 'store-pulse/coupons', array( 'limit' => 20 ) ) ),
+			'carts'      => array( 'now' => array( 'store-pulse/carts', array() ) ),
 		);
 	}
 
@@ -320,6 +339,9 @@ final class ORC_Data {
 			}
 			if ( 'sales' === $a ) {
 				$part = self::with_processing( $part );
+			}
+			if ( in_array( $a, self::FLAT, true ) && isset( $part['now'] ) ) {
+				$part = $part['now'];
 			}
 			$out[ $a ] = $part;
 		}

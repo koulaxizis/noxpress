@@ -388,6 +388,22 @@ final class SP_Admin {
 
 					<tr>
 						<th scope="row">
+							<?php esc_html_e( 'Εγκαταλελειμμένα καλάθια', 'store-pulse' ); ?>
+						</th>
+						<td>
+							<label class="sp-check">
+								<input type="checkbox" name="sp_count_carts" value="1"
+									<?php checked( SP_Carts::on() ); ?> />
+								<?php esc_html_e( 'Μέτρηση καλαθιών που έμειναν χωρίς παραγγελία για 1+ ώρα (μόνο αριθμοί)', 'store-pulse' ); ?>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Μία φορά την ώρα μετράει τα καλάθια των επισκεπτών που δεν άλλαξαν για μία ώρα και δεν έγιναν παραγγελία. Κρατάει μόνο πλήθος και αξία ανά ημέρα, για 62 ημέρες: κανένα όνομα, email, προϊόν ή αναγνωριστικό επισκέπτη. Τα διαβάζει το orOS Connect για τον Πίνακα του orOS.', 'store-pulse' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row">
 							<?php esc_html_e( 'Γλώσσα οθόνης', 'store-pulse' ); ?>
 						</th>
 						<td>
@@ -582,6 +598,8 @@ final class SP_Admin {
 
 			update_option( 'sp_publisher', $raw_publisher );
 			update_option( 'sp_quick_cards', $cards );
+			// 1.11.0: abandoned-carts count; SP_Carts::schedule() follows it.
+			update_option( SP_Carts::SWITCH, isset( $_POST['sp_count_carts'] ) ? 'yes' : 'no' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in handle_settings_post().
 		}
 
 		return $errors;

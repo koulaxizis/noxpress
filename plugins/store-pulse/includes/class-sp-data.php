@@ -709,6 +709,168 @@ final class SP_Data {
 	}
 
 	/**
+	 * 1.11.0: the shop's active coupons, most used first (all-time usage
+	 * count), at most $limit, with their use and discount in completed
+	 * orders of this month (from the 1st) and this year (from 1 January).
+	 *
+	 * Active = published, not past its expiry date, and with uses left
+	 * when it has a usage limit. discount = what the coupon took off the
+	 * order lines, incl. VAT. Email restrictions and the customers who
+	 * used a coupon are never read into the answer.
+	 *
+	 * @return array{rows:array<int,array>}
+	 */
+	public static function coupons( int $limit ): array {
+
+		$limit = max( 1, min( 50, $limit ) );
+
+		try {
+			$tz    = wp_timezone();
+			$today = new DateTimeImmutable( 'today', $tz );
+		} catch ( Exception $e ) {
+			return array( 'rows' => array() );
+		}
+		$year_from  = $today->format( 'Y-01-01' );
+		$month_from = $today->format( 'Y-m-01' );
+		$end        = $today->format( 'Y-m-d' );
+
+		return self::cached(
+			'coupons|' . $limit . '|' . $end,
+			static function () use ( $limit, $tz, $year_from, $month_from, $end ): array {
+
+				$y_ts = ( new DateTimeImmutable( $year_from . ' 00:00:00', $tz ) )->getTimestamp();
+				$m_ts = ( new DateTimeImmutable( $month_from . ' 00:00:00', $tz ) )->getTimestamp();
+				$e_ts = ( new DateTimeImmutable( $end . ' 23:59:59', $tz ) )->getTimestamp();
+
+				// Use and discount per code in completed orders of this year.
+				$used  = array();
+				$visit = static function ( $order ) use ( $y_ts, $m_ts, $e_ts, &$used ): void {
+					if ( ! $order instanceof WC_Order ) {
+						return;
+					}
+					$dc = $order->get_date_completed();
+					if ( ! $dc instanceof WC_DateTime ) {
+						return;
+					}
+					$ts = $dc->getTimestamp();
+					if ( $ts < $y_ts || $ts > $e_ts ) {
+						return;
+					}
+					$seen = array();
+					foreach ( $order->get_items( 'coupon' ) as $ci ) {
+						if ( ! $ci instanceof WC_Order_Item_Coupon ) {
+							continue;
+						}
+						$code = wc_format_coupon_code( (string) $ci->get_code() );
+						if ( '' === $code ) {
+							continue;
+						}
+						if ( ! isset( $used[ $code ] ) ) {
+							$used[ $code ] = array(
+								'ym' => 0,
+								'yy' => 0,
+								'dm' => 0.0,
+								'dy' => 0.0,
+							);
+						}
+						$d = (float) $ci->get_discount() + (float) $ci->get_discount_tax();
+						if ( ! isset( $seen[ $code ] ) ) {
+							$seen[ $code ] = true;
+							++$used[ $code ]['yy'];
+							if ( $ts >= $m_ts ) {
+								++$used[ $code ]['ym'];
+							}
+						}
+						$used[ $code ]['dy'] += $d;
+						if ( $ts >= $m_ts ) {
+							$used[ $code ]['dm'] += $d;
+						}
+					}
+				};
+
+				$created_from = ( new DateTimeImmutable( $year_from, $tz ) )->modify( '-' . self::LOOKBACK_COMPLETED )->format( 'Y-m-d' );
+				self::each_order(
+					array(
+						'status'       => array( 'wc-completed' ),
+						'type'         => 'shop_order',
+						'date_created' => self::utc_created_range( $created_from, $end ),
+					),
+					$visit
+				);
+
+				// Active coupons, most used first.
+				$rows = array();
+				$now  = time();
+				$page = 1;
+				do {
+					$ids = get_posts(
+						array(
+							'post_type'        => 'shop_coupon',
+							'post_status'      => 'publish',
+							'fields'           => 'ids',
+							'posts_per_page'   => 100,
+							'paged'            => $page,
+							'meta_key'         => 'usage_count', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key -- WooCommerce's own usage counter, the order the list needs.
+							'orderby'          => array(
+								'meta_value_num' => 'DESC',
+								'ID'             => 'DESC',
+							),
+							'no_found_rows'    => true,
+							'suppress_filters' => true,
+						)
+					);
+					foreach ( $ids as $id ) {
+						$c = new WC_Coupon( (int) $id );
+						if ( ! $c->get_id() ) {
+							continue;
+						}
+						$exp = $c->get_date_expires();
+						if ( $exp instanceof WC_DateTime && $exp->getTimestamp() < $now ) {
+							continue;
+						}
+						$all  = (int) $c->get_usage_count();
+						$lim  = (int) $c->get_usage_limit();
+						$left = $lim > 0 ? max( 0, $lim - $all ) : null;
+						if ( 0 === $left ) {
+							continue;
+						}
+						$code   = wc_format_coupon_code( (string) $c->get_code() );
+						$u      = $used[ $code ] ?? array(
+							'ym' => 0,
+							'yy' => 0,
+							'dm' => 0.0,
+							'dy' => 0.0,
+						);
+						$rows[] = array(
+							'code'     => $code,
+							'type'     => sanitize_key( (string) $c->get_discount_type() ),
+							'amount'   => (float) $c->get_amount(),
+							'uses'     => array(
+								'month' => (int) $u['ym'],
+								'year'  => (int) $u['yy'],
+								'all'   => $all,
+							),
+							'discount' => array(
+								'month' => round( (float) $u['dm'], 2 ),
+								'year'  => round( (float) $u['dy'], 2 ),
+							),
+							'limit'    => $lim > 0 ? $lim : null,
+							'left'     => $left,
+							'expires'  => $exp instanceof WC_DateTime ? $exp->date_i18n( 'Y-m-d' ) : null,
+						);
+						if ( count( $rows ) >= $limit ) {
+							break 2;
+						}
+					}
+					++$page;
+				} while ( count( $ids ) === 100 && $page <= 50 );
+
+				return array( 'rows' => $rows );
+			}
+		);
+	}
+
+	/**
 	 * Επιστροφές περιόδου: πλήθος refund objects + συνολικό ποσό.
 	 *
 	 * @return array{count:int,amount:float}
