@@ -5,7 +5,7 @@ Tags: oros, newsletter, signup form, woocommerce, offers
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.8.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -43,7 +43,7 @@ Every module is off after activation. A module that is off loads no code.
 **orOS Πίνακας: widgets and attention** (1.7.0, part of «Data for orOS»)
 
 * Widgets for the orOS «Πίνακας» dashboard, declared as data (orOS draws them): sales, open orders, top products, low stock, creators' payouts, consignments, shop figures and site health. A widget whose plugin is missing shows «connect / install» in orOS instead of an error.
-* «What needs attention» signals in the open Πίνακας format (now, soon, deadline, to know): orders stuck in processing, pending payment or on hold, out-of-stock and low-stock products, money owed to creators, overdue consignments and amounts to collect, WordPress / plugin / theme updates, PHP support ending, no page cache, a stuck Fast Pages preload, late WP-Cron tasks. Each rule has a switch and a threshold in WP admin.
+* «What needs attention» signals in the open Πίνακας format (now, soon, deadline, to know): orders stuck in processing, pending payment or on hold, out-of-stock and low-stock products, money owed to creators, overdue consignments and amounts to collect, WordPress / plugin / theme updates (with names), PHP support ending, no page cache, a stuck Fast Pages preload, late WP-Cron tasks, an old or missing backup (Data Migrator), the SSL certificate expiring, fatal errors in the last 24 hours and critical Site Health items (1.8.0). Each rule has a switch and a threshold in WP admin.
 * An open «widget feed» with the same signals at `GET /wp-json/wc/v3/oros/feed`, for any reader of the standard, with the same key as the digest. Plain text only, https links only, and no action can make the reader write anything.
 
 **Coming next**
@@ -103,6 +103,11 @@ The settings, the send log, queued sends, the last offers import and the transie
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.8.0 =
+* Data for orOS, «sales»: each period also carries `processing: { count }`, the paid orders waiting to be sent (WooCommerce status «processing»), next to `pending`.
+* Four new attention rules for site health, each with a switch (and a threshold where it has one): last Data Migrator backup older than 7 days (or no backup at all), the site's SSL certificate expiring within 14 days (read once a day from the site's own https address), fatal PHP errors in WooCommerce's «fatal-errors» log in the last 24 hours plus plugins or themes that WordPress paused after an error, and critical items of the last Site Health check. Counts and names only: no error message, file path or customer detail leaves the site.
+* The plugin and theme update items now name which plugins and themes wait (up to 8 in `why`).
 
 = 1.7.1 =
 * Attention rule «on hold»: leaves out the settlement orders of Trade Accounts consignments, which stay on hold on purpose until the bookstore pays (the consignment rules already show them). A switch under the rule, on by default; filter `orc_onhold_skip` for other plugins' orders.
