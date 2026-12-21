@@ -18,7 +18,8 @@
  *  - A group that no longer matches its bundle (changed contents, bundle
  *    unpublished or no longer for sale) is removed with a notice.
  *  - Coupons skip bundle lines unless the setting allows them; a 100 %
- *    coupon (free copies) always applies.
+ *    coupon (free copies) always applies, and so does a coupon ticked
+ *    «Ισχύει και στα προϊόντα των πακέτων» on its screen (1.3.1).
  *
  * These hooks run whatever the mode and with PBN_DISABLE too: they keep a
  * cart that already holds a bundle correct (or remove it), they do not
@@ -30,6 +31,9 @@ defined( 'ABSPATH' ) || exit;
 final class PBN_Cart {
 
 	const KEY = 'pbn';
+
+	/** 1.3.1: coupon meta, 'yes' = the coupon applies to bundle lines too. */
+	const COUPON_META = '_pbn_bundles';
 
 	/** @var bool True while this class adds or removes lines itself. */
 	private static $busy = false;
@@ -757,13 +761,33 @@ final class PBN_Cart {
 	}
 
 	/**
+	 * 1.3.1: a coupon ticked «Ισχύει και στα προϊόντα των πακέτων» on its
+	 * screen (meta _pbn_bundles = 'yes', PBN_Admin_Coupon).
+	 *
+	 * @param mixed $coupon Coupon.
+	 */
+	public static function coupon_allowed( $coupon ): bool {
+		return $coupon instanceof WC_Coupon && 'yes' === (string) $coupon->get_meta( self::COUPON_META, true, 'edit' );
+	}
+
+	/**
+	 * True when a coupon applies to bundle lines: the setting allows all
+	 * coupons, a 100 % coupon, or a coupon ticked on its own screen.
+	 *
+	 * @param mixed $coupon Coupon.
+	 */
+	private static function coupon_on_bundles( $coupon ): bool {
+		return 'yes' === PBN_Settings::get()['coupons'] || self::full_coupon( $coupon ) || self::coupon_allowed( $coupon );
+	}
+
+	/**
 	 * @param mixed $valid   Valid.
 	 * @param mixed $product Product.
 	 * @param mixed $coupon  Coupon.
 	 * @param mixed $values  Cart item / order item.
 	 */
 	public static function coupon_valid( $valid, $product, $coupon, $values = null ) {
-		if ( ! $valid || 'yes' === PBN_Settings::get()['coupons'] || self::full_coupon( $coupon ) ) {
+		if ( ! $valid || self::coupon_on_bundles( $coupon ) ) {
 			return $valid;
 		}
 		return self::is_bundle_line( $values ) ? false : $valid;
@@ -776,7 +800,7 @@ final class PBN_Cart {
 	 * @param mixed $coupon Coupon.
 	 */
 	public static function coupon_items( $items, $coupon ) {
-		if ( ! is_array( $items ) || 'yes' === PBN_Settings::get()['coupons'] || self::full_coupon( $coupon ) ) {
+		if ( ! is_array( $items ) || self::coupon_on_bundles( $coupon ) ) {
 			return $items;
 		}
 		return array_values(

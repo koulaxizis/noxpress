@@ -205,6 +205,11 @@ final class PBN_Lang {
 		// 1.3.0: fixed book price.
 		'%1$s: %2$s αντί για τουλάχιστον %3$s' => '%1$s: %2$s instead of at least %3$s',
 		'Ενιαία τιμή βιβλίου:' => 'Fixed book price:',
+		// 1.3.1: coupons on bundle lines, per coupon.
+		'Πακέτα (Product Bundles)' => 'Bundles (Product Bundles)',
+		'Ισχύει και στα προϊόντα των πακέτων' => 'Applies to the products of bundles too',
+		'Χωρίς το σημάδι, το κουπόνι παραλείπει τα προϊόντα των πακέτων (εκτός από κουπόνια 100 %), ώστε να μη δοθεί διπλή έκπτωση. Χρήσιμο για κουπόνια του καταστήματος σε παραγγελίες βιβλιοπωλείων ή χονδρικής.' => 'Without the tick, the coupon skips the products of bundles (except 100 % coupons), so no double discount is given. Useful for the shop\'s own coupons on bookstore or wholesale orders.',
+		'Ένα κουπόνι με το σημάδι «Ισχύει και στα προϊόντα των πακέτων» στην οθόνη του (Περιορισμοί χρήσης) ισχύει πάντα.' => 'A coupon ticked "Applies to the products of bundles too" on its own screen (Usage restriction) always applies.',
 		'η έκπτωση του πακέτου ρίχνει βιβλία κάτω από το όριο. Στο καλάθι πωλούνται στο όριο, άρα το πακέτο κοστίζει εκεί περισσότερο από όσο δείχνει η σελίδα του. Μείωσε την έκπτωση.' => 'the bundle discount takes books below the limit. The cart sells them at the limit, so there the bundle costs more than its page shows. Lower the discount.',
 	);
 

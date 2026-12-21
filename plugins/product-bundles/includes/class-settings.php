@@ -7,7 +7,8 @@
  *  - mode          'off' (default) | 'test' (shop managers only) | 'live'
  *  - discount      default discount % for new bundles (0–90, default 20)
  *  - coupons       'no' (default: coupons skip bundle lines; a 100 %
- *                  coupon always applies) | 'yes'
+ *                  coupon always applies, and from 1.3.1 a coupon ticked
+ *                  on its own screen) | 'yes'
  *  - show_contents list of contents on the bundle page
  *  - show_savings  "Separately … · You save …" line on the bundle page
  *  - show_sale     sale display (default on): the value of the contents
