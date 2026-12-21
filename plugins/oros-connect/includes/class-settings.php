@@ -210,6 +210,11 @@ final class ORC_Settings {
 			'cache_off'     => null,
 			'preload_stuck' => array( 6, 1, 72 ),
 			'cron_late'     => array( 2, 1, 72 ),
+			// 1.8.0 (orOS request oros-20261221-pinakas-digest-asks, item 2).
+			'backup_old'    => array( 7, 1, 90 ),
+			'ssl_expiry'    => array( 14, 1, 60 ),
+			'fatal_errors'  => null,
+			'health_critical' => null,
 		);
 	}
 

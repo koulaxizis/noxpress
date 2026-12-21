@@ -19,6 +19,7 @@
  *
  * Areas of phase 1 (money), each switchable in WP admin:
  *  - sales       store-pulse/overview for today, this month, this year
+ *                (1.8.0: + processing: { count } in each period)
  *  - titles      store-pulse/sales, this year, per product
  *  - stock       store-pulse/stock
  *  - splits      revenue-splitter/balances
@@ -312,6 +313,9 @@ final class ORC_Data {
 				$errors[ $a ] = 'source_missing';
 				continue;
 			}
+			if ( 'sales' === $a ) {
+				$part = self::with_processing( $part );
+			}
 			$out[ $a ] = $part;
 		}
 
@@ -332,6 +336,26 @@ final class ORC_Data {
 		);
 		self::seen( count( $list ) );
 		return self::nocache( new WP_REST_Response( $body, 200 ) );
+	}
+
+	/**
+	 * 1.8.0 (orOS request oros-20261221-pinakas-digest-asks, item 1): each
+	 * period of «sales» also carries processing: { count }, the paid orders
+	 * waiting to be sent (WooCommerce status «processing», today, whatever
+	 * the period), next to Store Pulse's pending. From WooCommerce itself
+	 * (wc_orders_count works with HPOS and the posts table alike).
+	 */
+	private static function with_processing( array $part ): array {
+		if ( ! function_exists( 'wc_orders_count' ) ) {
+			return $part;
+		}
+		$n = (int) wc_orders_count( 'processing' );
+		foreach ( $part as $slot => $v ) {
+			if ( is_array( $v ) ) {
+				$part[ $slot ]['processing'] = array( 'count' => $n );
+			}
+		}
+		return $part;
 	}
 
 	/** Drops secret-looking and personal keys at any depth. */

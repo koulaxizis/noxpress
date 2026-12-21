@@ -230,6 +230,10 @@ final class ORC_Lang {
 		'Χωρίς cache σελίδων' => 'No page cache',
 		'Preload του Fast Pages που τρέχει πάνω από' => 'Fast Pages preload running for more than',
 		'Καθυστερημένες εργασίες WP-Cron πάνω από' => 'WP-Cron tasks late by more than',
+		'Τελευταίο backup (Data Migrator) παλαιότερο από' => 'Last backup (Data Migrator) older than',
+		'Λήξη του πιστοποιητικού SSL σε λιγότερο από' => 'SSL certificate expires in less than',
+		'Σοβαρά σφάλματα PHP / WooCommerce τις τελευταίες 24 ώρες' => 'Fatal PHP / WooCommerce errors in the last 24 hours',
+		'Κρίσιμα θέματα στην Υγεία ιστότοπου' => 'Critical issues in Site Health',
 	);
 
 	public static function init(): void {

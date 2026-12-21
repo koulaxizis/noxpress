@@ -592,6 +592,10 @@ final class ORC_Admin_UI {
 			'cache_off'     => array( __( 'Χωρίς cache σελίδων', 'oros-connect' ), '' ),
 			'preload_stuck' => array( __( 'Preload του Fast Pages που τρέχει πάνω από', 'oros-connect' ), __( 'ώρες', 'oros-connect' ) ),
 			'cron_late'     => array( __( 'Καθυστερημένες εργασίες WP-Cron πάνω από', 'oros-connect' ), __( 'ώρες', 'oros-connect' ) ),
+			'backup_old'    => array( __( 'Τελευταίο backup (Data Migrator) παλαιότερο από', 'oros-connect' ), __( 'ημέρες', 'oros-connect' ) ),
+			'ssl_expiry'    => array( __( 'Λήξη του πιστοποιητικού SSL σε λιγότερο από', 'oros-connect' ), __( 'ημέρες', 'oros-connect' ) ),
+			'fatal_errors'  => array( __( 'Σοβαρά σφάλματα PHP / WooCommerce τις τελευταίες 24 ώρες', 'oros-connect' ), '' ),
+			'health_critical' => array( __( 'Κρίσιμα θέματα στην Υγεία ιστότοπου', 'oros-connect' ), '' ),
 		);
 	}
 

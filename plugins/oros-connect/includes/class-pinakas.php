@@ -77,6 +77,14 @@ final class ORC_Pinakas {
 	 *  cache_off      no page cache                          → fyi
 	 *  preload_stuck  Fast Pages preload running > N hours   → soon
 	 *  cron_late      scheduled tasks late by more than N h  → soon
+	 *  (1.8.0, orOS request oros-20261221-pinakas-digest-asks)
+	 *  backup_old     newest Data Migrator backup older than N days → soon
+	 *                 (twice N: now); none at all → soon
+	 *  ssl_expiry     the site's certificate expires within N days → deadline
+	 *                 (3 days or expired: now)
+	 *  fatal_errors   WooCommerce fatal-errors log, last 24 h; plugins or
+	 *                 themes paused by recovery mode           → now
+	 *  health_critical critical items of the last Site Health check → soon
 	 */
 	public static function rules(): array {
 		return ORC_Settings::pn_rules();
@@ -677,6 +685,7 @@ final class ORC_Pinakas {
 				'source' => 'WordPress',
 				'area'   => 'system',
 				'link'   => self::admin( 'plugins.php?plugin_status=upgrade' ),
+				'why'    => self::names_why( $u['plugin_names'], $u['plugins'], $lang ), // 1.8.0: which ones.
 			);
 		}
 		if ( $u['themes'] > 0 ) {
@@ -687,6 +696,7 @@ final class ORC_Pinakas {
 				'source' => 'WordPress',
 				'area'   => 'system',
 				'link'   => self::admin( 'update-core.php' ),
+				'why'    => self::names_why( $u['theme_names'], $u['themes'], $lang ), // 1.8.0: which ones.
 			);
 		}
 		return $items;
@@ -774,6 +784,141 @@ final class ORC_Pinakas {
 				'area'   => 'system',
 				'link'   => self::admin( 'site-health.php' ),
 				'why'    => sprintf( self::t( 'Εργασίες WP-Cron πάνω από %d ώρες μετά την ώρα τους', 'WP-Cron tasks more than %d hours past their time', $lang ), self::threshold( 'cron_late' ) ),
+			),
+		);
+	}
+
+	/*
+	 * 1.8.0 (orOS request oros-20261221-pinakas-digest-asks, item 2): site
+	 * health as attention lines: backup age, SSL expiry, fatal errors, Site
+	 * Health critical items. Counts and names only: never an error message,
+	 * a file path or a customer detail.
+	 */
+
+	/** The newest finished Data Migrator backup is older than N days (or there is none). */
+	private static function rule_backup_old( string $lang ): array {
+		$b = self::run( 'data-migrator/backups', array( 'limit' => 100 ) );
+		if ( ! is_array( $b ) || ! isset( $b['backups'] ) || ! is_array( $b['backups'] ) ) {
+			return array(); // No Data Migrator (or no storage): nothing known.
+		}
+		$last = 0;
+		foreach ( $b['backups'] as $row ) {
+			if ( ! is_array( $row ) || 'done' !== ( $row['status'] ?? '' ) ) {
+				continue;
+			}
+			$t = (int) strtotime( (string) ( $row['created'] ?? '' ) );
+			if ( $t > $last ) {
+				$last = $t;
+			}
+		}
+		$n    = self::threshold( 'backup_old' );
+		$link = self::admin( 'admin.php?page=data-migrator' );
+		if ( ! $last ) {
+			return array(
+				array(
+					'id'     => 'orc-backup-none',
+					'title'  => self::t( 'Κανένα ολοκληρωμένο backup του site', 'No finished backup of the site', $lang ),
+					'level'  => 'soon',
+					'source' => 'Data Migrator',
+					'area'   => 'system',
+					'link'   => $link,
+					'why'    => self::t( 'Το Data Migrator δεν έχει κανένα ολοκληρωμένο αντίγραφο', 'Data Migrator has no finished backup', $lang ),
+				),
+			);
+		}
+		$days = (int) floor( ( time() - $last ) / DAY_IN_SECONDS );
+		if ( $days < $n ) {
+			return array();
+		}
+		return array(
+			array(
+				'id'     => 'orc-backup-old',
+				'title'  => sprintf( self::t( 'Τελευταίο backup πριν από %d ημέρες', 'Last backup %d days ago', $lang ), $days ),
+				'level'  => $days >= 2 * $n ? 'now' : 'soon',
+				'source' => 'Data Migrator',
+				'area'   => 'system',
+				'link'   => $link,
+				'why'    => sprintf( self::t( 'Τελευταίο ολοκληρωμένο αντίγραφο: %1$s· όριο %2$d ημέρες', 'Last finished backup: %1$s; limit %2$d days', $lang ), wp_date( 'd/m/Y H:i', $last ), $n ),
+			),
+		);
+	}
+
+	/** The site's own TLS certificate expires within N days (or has expired). */
+	private static function rule_ssl_expiry( string $lang ): array {
+		$to = self::cert_valid_to();
+		if ( $to <= 0 ) {
+			return array();
+		}
+		$days = (int) floor( ( $to - time() ) / DAY_IN_SECONDS );
+		$n    = self::threshold( 'ssl_expiry' );
+		if ( $days >= $n ) {
+			return array();
+		}
+		$ended = $to <= time();
+		$it    = array(
+			'id'     => 'orc-ssl-expiry',
+			'title'  => $ended
+				? self::t( 'Το πιστοποιητικό SSL του site έληξε', 'The site\'s SSL certificate has expired', $lang )
+				: sprintf( self::t( 'Το πιστοποιητικό SSL λήγει σε %d ημέρες', 'SSL certificate expires in %d days', $lang ), max( 0, $days ) ),
+			'level'  => ( $ended || $days <= 3 ) ? 'now' : 'deadline',
+			'source' => 'SSL',
+			'area'   => 'system',
+			'link'   => self::link( home_url( '/' ) ),
+			'why'    => sprintf( self::t( 'Λήξη: %1$s· όριο %2$d ημέρες· η ανανέωση γίνεται συνήθως από τον πάροχο', 'Expires %1$s; limit %2$d days; the host usually renews it', $lang ), wp_date( 'd/m/Y', $to ), $n ),
+		);
+		if ( ! $ended ) {
+			$it['due'] = wp_date( 'Y-m-d', $to );
+		}
+		return array( $it );
+	}
+
+	/** Fatal errors logged by WooCommerce in the last 24 hours, and plugins or themes paused by WordPress. */
+	private static function rule_fatal_errors( string $lang ): array {
+		$items = array();
+		$n     = self::fatal_count();
+		if ( $n > 0 ) {
+			$items[] = array(
+				'id'     => 'orc-fatal-errors',
+				'title'  => sprintf( self::t( 'Σοβαρά σφάλματα PHP τις τελευταίες 24 ώρες: %d', 'Fatal PHP errors in the last 24 hours: %d', $lang ), $n ),
+				'level'  => 'now',
+				'source' => 'WooCommerce',
+				'area'   => 'system',
+				'link'   => self::admin( 'admin.php?page=wc-status&tab=logs&source=fatal-errors' ),
+				'why'    => self::t( 'Καταγραφές «fatal-errors» του WooCommerce· οι λεπτομέρειες μένουν στο site', 'WooCommerce «fatal-errors» log entries; the details stay on the site', $lang ),
+			);
+		}
+		$paused = self::paused_extensions();
+		if ( $paused ) {
+			$items[] = array(
+				'id'     => 'orc-paused-extensions',
+				'title'  => sprintf( self::t( 'Σε παύση λόγω σφάλματος: %s', 'Paused after an error: %s', $lang ), implode( ', ', $paused ) ),
+				'level'  => 'now',
+				'source' => 'WordPress',
+				'area'   => 'system',
+				'link'   => self::admin( 'plugins.php' ),
+				'why'    => self::t( 'Η λειτουργία ανάκτησης του WordPress σταμάτησε αυτά τα plugins ή θέματα μετά από σοβαρό σφάλμα', 'WordPress recovery mode paused these plugins or themes after a fatal error', $lang ),
+			);
+		}
+		return $items;
+	}
+
+	/** Critical items of the last Site Health check (WordPress keeps the counts). */
+	private static function rule_health_critical( string $lang ): array {
+		$r = get_transient( 'health-check-site-status-result' );
+		$r = is_string( $r ) ? json_decode( $r, true ) : null;
+		$c = is_array( $r ) && isset( $r['critical'] ) ? (int) $r['critical'] : 0;
+		if ( $c < 1 ) {
+			return array();
+		}
+		return array(
+			array(
+				'id'     => 'orc-health-critical',
+				'title'  => sprintf( self::t( 'Κρίσιμα θέματα στην Υγεία ιστότοπου: %d', 'Critical Site Health issues: %d', $lang ), $c ),
+				'level'  => 'soon',
+				'source' => 'WordPress',
+				'area'   => 'system',
+				'link'   => self::admin( 'site-health.php' ),
+				'why'    => self::t( 'Από τον τελευταίο έλεγχο Υγείας ιστότοπου του WordPress (τρέχει κάθε εβδομάδα)', 'From WordPress\'s last Site Health check (runs weekly)', $lang ),
 			),
 		);
 	}
@@ -1164,11 +1309,188 @@ final class ORC_Pinakas {
 				}
 			}
 		}
+		$pn = array();
+		if ( is_object( $p ) && ! empty( $p->response ) ) {
+			$all = self::plugin_names();
+			foreach ( array_keys( (array) $p->response ) as $file ) {
+				$pn[] = self::plugin_label( (string) $file, $all );
+			}
+		}
+		$tn = array();
+		if ( is_object( $t ) && ! empty( $t->response ) ) {
+			foreach ( array_keys( (array) $t->response ) as $slug ) {
+				$th   = wp_get_theme( (string) $slug );
+				$tn[] = $th->exists() ? self::plain( (string) $th->get( 'Name' ) ) : sanitize_key( (string) $slug );
+			}
+		}
 		return array(
-			'plugins' => is_object( $p ) && ! empty( $p->response ) ? count( (array) $p->response ) : 0,
-			'themes'  => is_object( $t ) && ! empty( $t->response ) ? count( (array) $t->response ) : 0,
-			'core'    => (string) $core,
+			'plugins'       => count( $pn ),
+			'themes'        => count( $tn ),
+			'core'          => (string) $core,
+			'plugin_names'  => $pn, // 1.8.0.
+			'theme_names'   => $tn, // 1.8.0.
 		);
+	}
+
+	/**
+	 * valid_to (Unix time) of the certificate the site serves at its own
+	 * https host and port, or 0. Read once a day (12 h when it fails) and
+	 * kept in its own transient: a TLS handshake is not done on every pull.
+	 * Same reading as Site Bridge's expiry-check, without verification
+	 * (an expired certificate must still be read).
+	 */
+	private static function cert_valid_to(): int {
+		$home = home_url( '/' );
+		if ( 'https' !== strtolower( (string) wp_parse_url( $home, PHP_URL_SCHEME ) ) ) {
+			return 0;
+		}
+		$host = strtolower( (string) wp_parse_url( $home, PHP_URL_HOST ) );
+		$port = (int) wp_parse_url( $home, PHP_URL_PORT );
+		$port = $port > 0 ? $port : 443;
+		if ( '' === $host || strlen( $host ) > 253 || ! preg_match( '/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/', $host ) ) {
+			return 0;
+		}
+		$key  = 'orc_ssl_' . substr( md5( $host . ':' . $port ), 0, 12 );
+		$kept = get_transient( $key );
+		if ( is_array( $kept ) && isset( $kept['to'] ) ) {
+			return (int) $kept['to'];
+		}
+		$to = 0;
+		if ( function_exists( 'openssl_x509_parse' ) && function_exists( 'stream_socket_client' ) ) {
+			$ctx   = stream_context_create(
+				array(
+					'ssl' => array(
+						'capture_peer_cert' => true,
+						'verify_peer'       => false,
+						'verify_peer_name'  => false,
+						'allow_self_signed' => true,
+						'peer_name'         => $host,
+						'SNI_enabled'       => true,
+					),
+				)
+			);
+			$errno = 0;
+			$errs  = '';
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a failed connection only means «unknown».
+			$fp = @stream_socket_client( 'ssl://' . $host . ':' . $port, $errno, $errs, 5, STREAM_CLIENT_CONNECT, $ctx );
+			if ( $fp ) {
+				$params = stream_context_get_params( $fp );
+				fclose( $fp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				$cert = $params['options']['ssl']['peer_certificate'] ?? null;
+				$x    = $cert ? openssl_x509_parse( $cert ) : false;
+				$to   = is_array( $x ) && ! empty( $x['validTo_time_t'] ) ? (int) $x['validTo_time_t'] : 0;
+			}
+		}
+		set_transient( $key, array( 'to' => $to ), $to ? DAY_IN_SECONDS : 12 * HOUR_IN_SECONDS );
+		return $to;
+	}
+
+	/**
+	 * Entries of the WooCommerce «fatal-errors» log source in the last 24
+	 * hours, from the log files (file handler) and the log table (database
+	 * handler). Only counted: no message leaves the site.
+	 */
+	private static function fatal_count(): int {
+		$since = time() - DAY_IN_SECONDS;
+		$n     = 0;
+		if ( defined( 'WC_LOG_DIR' ) && is_dir( WC_LOG_DIR ) ) {
+			foreach ( (array) glob( trailingslashit( WC_LOG_DIR ) . 'fatal-errors-*.log' ) as $f ) {
+				$f = (string) $f;
+				if ( '' === $f || ! is_file( $f ) || (int) filemtime( $f ) < $since ) {
+					continue;
+				}
+				$n += self::fatal_lines( $f, $since );
+				if ( $n >= 10000 ) {
+					break;
+				}
+			}
+		}
+		global $wpdb;
+		$table = $wpdb->prefix . 'woocommerce_log';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WooCommerce's own log table, read only, counted.
+		if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb->prefix.
+			$n += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE source = %s AND timestamp >= %s", 'fatal-errors', gmdate( 'Y-m-d H:i:s', $since ) ) );
+		}
+		return $n;
+	}
+
+	/** Entries since $since in one log file (its last 1 MB). */
+	private static function fatal_lines( string $file, int $since ): int {
+		$size = (int) filesize( $file );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- a local log file, read only.
+		$fh = fopen( $file, 'rb' );
+		if ( ! $fh ) {
+			return 0;
+		}
+		if ( $size > 1048576 ) {
+			fseek( $fh, -1048576, SEEK_END );
+			fgets( $fh ); // Skip the cut line.
+		}
+		$n = 0;
+		while ( false !== ( $line = fgets( $fh ) ) ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+			if ( preg_match( '/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:?\d{2}|Z)?)\s+(CRITICAL|EMERGENCY|ALERT|ERROR)\b/i', $line, $m ) ) {
+				$t = strtotime( $m[1] );
+				if ( $t && $t >= $since ) {
+					++$n;
+				}
+			}
+		}
+		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		return $n;
+	}
+
+	/** Names of the plugins and themes WordPress paused after a fatal error. */
+	private static function paused_extensions(): array {
+		$names = array();
+		if ( function_exists( 'wp_paused_plugins' ) ) {
+			$all = self::plugin_names();
+			foreach ( array_keys( (array) wp_paused_plugins()->get_all() ) as $slug ) {
+				$names[] = self::plugin_label( (string) $slug, $all );
+			}
+		}
+		if ( function_exists( 'wp_paused_themes' ) ) {
+			foreach ( array_keys( (array) wp_paused_themes()->get_all() ) as $slug ) {
+				$th      = wp_get_theme( (string) $slug );
+				$names[] = $th->exists() ? self::plain( (string) $th->get( 'Name' ) ) : sanitize_key( (string) $slug );
+			}
+		}
+		return array_slice( array_values( array_unique( array_filter( $names ) ) ), 0, 8 );
+	}
+
+	/** Installed plugins: file => name. */
+	private static function plugin_names(): array {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$out = array();
+		foreach ( (array) get_plugins() as $file => $data ) {
+			$out[ (string) $file ] = self::plain( (string) ( $data['Name'] ?? '' ) );
+		}
+		return $out;
+	}
+
+	/** A plugin's name from its file or folder slug. */
+	private static function plugin_label( string $key, array $all ): string {
+		if ( isset( $all[ $key ] ) && '' !== $all[ $key ] ) {
+			return $all[ $key ];
+		}
+		foreach ( $all as $file => $name ) {
+			if ( 0 === strpos( $file, $key . '/' ) && '' !== $name ) {
+				return $name;
+			}
+		}
+		return sanitize_key( $key );
+	}
+
+	/** Names of a list, joined and cut to the contract's why (≤ 200). */
+	private static function names_why( array $names, int $total, string $lang ): string {
+		$names = array_values( array_filter( $names ) );
+		$s     = implode( ', ', array_slice( $names, 0, 8 ) );
+		if ( $total > 8 ) {
+			$s .= sprintf( self::t( ' και %d ακόμα', ' and %d more', $lang ), $total - 8 );
+		}
+		return mb_substr( $s, 0, 200 );
 	}
 
 	/** True when a page cache is on (Fast Pages, or another one via WP_CACHE). */
