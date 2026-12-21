@@ -5,7 +5,7 @@ Tags: woocommerce, discount, quantity discount, buy x get y, bulk pricing
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.4
+Stable tag: 1.3.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -48,6 +48,10 @@ Dated discount rules for WooCommerce: product sales, quantity tiers, "buy 3 pay 
 * A test cart: choose products and quantities and see what the cart would get, as a guest or a customer, at any date, without making a cart.
 * History of the last 200 changes to rules and settings (who, when, what).
 * Export / import of rules and settings (JSON); an import sets the mode to off so you check it first.
+
+**Fixed book price (1.3.0)**
+
+With Product Formats 1.6.0+, a book in its fixed price window never goes below its floor, like a category limit (product page, tier table, cart, feeds), and the cart rule leaves it out. The rules that would give more are listed above the rules page.
 
 **Safe by design**
 
@@ -98,6 +102,10 @@ The rules, settings, history, price table and scheduled jobs are removed. The ru
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: fixed book price (with Product Formats 1.6.0+). A book in its window never goes below its floor, like a category limit: on the product page, in the tier table, in the cart, in feeds (dsr_get_price), and the cart rule leaves it out.
+* New: the rules that give books in their window more than allowed are listed above the rules page and in Product Formats' list "Offers that touch books in the window".
 
 = 1.2.4 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

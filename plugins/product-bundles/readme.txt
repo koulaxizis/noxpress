@@ -5,7 +5,7 @@ Tags: woocommerce, product bundles, bundle discount, kits, gift sets
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.3
+Stable tag: 1.3.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -34,6 +34,10 @@ Product bundles for WooCommerce: a "Bundle" product type made of other products,
 **Turn an existing product into a bundle**
 
 * Noxpress › Bundles › Convert turns a simple or variable product into a bundle in place: it keeps its id, URL, images, reviews and SEO. The products linked from its description are suggested as contents. A backup is written first and Undo restores the product as it was (a variable product's variations go to the trash and come back).
+
+**Fixed book price (1.3.0)**
+
+With Product Formats 1.6.0+, a bundle whose discount takes a book in its fixed price window below its floor gets a warning on its screen and is listed with the offers that touch such books; the cart sells that book at its floor. When every book of a bundle has left the window, the orOS Πίνακας gets a signal. Abilities product-bundles/get and product-bundles/discount-set (dry run by default, history of the previous value).
 
 **Safe by design**
 
@@ -78,6 +82,10 @@ The settings, the derived data on bundles and the background jobs are removed. T
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: fixed book price (with Product Formats 1.6.0+). A warning on the bundle's screen when the discount takes a book in its window below its floor, the bundle in the list "Offers that touch books in the window", and an attention item for the orOS Πίνακας when every book of a bundle has left the window.
+* New: abilities product-bundles/get (read) and product-bundles/discount-set (type and amount of a bundle's discount; dry run by default; the previous value goes to the bundle's history; refused when books would fall below their floor unless allow_below_floor).
 
 = 1.2.3 =
 * Noxpress Core 1.6.3 (security hardening): addresses whose host name ends with a dot are refused, so the connection check of 1.6.2 always applies.

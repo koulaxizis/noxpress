@@ -202,6 +202,10 @@ final class PBN_Lang {
 		'Το πακέτο δεν έχει τιμή.'                                    => 'The bundle has no price.',
 		'Προστέθηκε το πακέτο «%1$s» × %2$d: %3$s'                    => 'Added the bundle "%1$s" × %2$d: %3$s',
 		'Το Product Bundles χρειάζεται το WooCommerce ενεργό — το plugin παραμένει ανενεργό μέχρι να ενεργοποιηθεί.' => 'Product Bundles requires WooCommerce to be active — the plugin stays inactive until it is activated.',
+		// 1.3.0: fixed book price.
+		'%1$s: %2$s αντί για τουλάχιστον %3$s' => '%1$s: %2$s instead of at least %3$s',
+		'Ενιαία τιμή βιβλίου:' => 'Fixed book price:',
+		'η έκπτωση του πακέτου ρίχνει βιβλία κάτω από το όριο. Στο καλάθι πωλούνται στο όριο, άρα το πακέτο κοστίζει εκεί περισσότερο από όσο δείχνει η σελίδα του. Μείωσε την έκπτωση.' => 'the bundle discount takes books below the limit. The cart sells them at the limit, so there the bundle costs more than its page shows. Lower the discount.',
 	);
 
 	public static function init(): void {

@@ -5,7 +5,7 @@ Tags: woocommerce, books, isbn, bookpoint, product import
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.14.0
+Stable tag: 1.15.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -50,6 +50,7 @@ Bring titles of other publishers from a book catalogue (Bookpoint / OSDEL web se
 **Fixed book price**
 
 * For titles with a fixed-price end date in the catalogue, saving a sale price with a larger discount than allowed shows a warning (the percentage from the catalogue's price type, else the setting, default 10 %). Nothing is blocked.
+* 1.15.0: the same date goes to Product Formats 1.6.0+, which limits these titles only while the catalogue says so (never from their year alone). A publisher's price read from its site is the regular price, also when the catalogue's is higher: never above the publisher's price.
 
 **Safe by design**
 
@@ -101,6 +102,10 @@ The settings, the history, the password, the scheduled actions and the plugin's 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.15.0 =
+* Change: when the publisher's price is read, it is the regular price, also when the catalogue's is higher: a shop never sells above the publisher's price (fixed book price).
+* New: the catalogue's fixed price date (price_valid_until) goes to Product Formats 1.6.0+ (filter noxpress_book_price_dates), so other publishers' titles are limited only while the catalogue says so, never from their year alone.
 
 = 1.14.0 =
 * New: ability `book-feed/price-audit` (read only) for health checks: the imported products whose regular price is below the catalogue's price, with count, ids and the first 50 rows (regular, sale, catalogue and publisher's price, linked). Published products by default, or `status: "any"`. Nothing changes.

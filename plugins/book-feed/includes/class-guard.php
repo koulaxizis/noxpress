@@ -10,6 +10,12 @@
  * in price_type when there is one, else from the setting (default 10 %).
  * Nothing is blocked or changed: the law and its exceptions are the
  * store's call.
+ *
+ * 1.15.0 (Bible §14 «Ενιαία τιμή βιβλίου»): the same date goes to the
+ * plugin that keeps the rule (Product Formats 1.6.0+) through the filter
+ * noxpress_book_price_dates( $dates, $product ): { until: Y-m-d, pct,
+ * no_year: true }. A title of another publisher is in the window only
+ * when the catalogue gives this date, never from its year alone.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -19,8 +25,37 @@ final class BKF_Guard {
 	const NOTICE = 'bkf_guard_';
 
 	public static function init(): void {
-		add_action( 'woocommerce_admin_process_product_object', array( __CLASS__, 'on_save' ), 99 );
-		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+		add_filter( 'noxpress_book_price_dates', array( __CLASS__, 'dates' ), 10, 2 );
+		if ( is_admin() ) {
+			add_action( 'woocommerce_admin_process_product_object', array( __CLASS__, 'on_save' ), 99 );
+			add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+		}
+	}
+
+	/**
+	 * noxpress_book_price_dates: the catalogue's fixed price date of a
+	 * title that came from the feed.
+	 *
+	 * @param mixed $dates   Dates so far.
+	 * @param mixed $product Product.
+	 * @return mixed
+	 */
+	public static function dates( $dates, $product = null ) {
+		if ( ! is_array( $dates ) || ! $product instanceof WC_Product ) {
+			return $dates;
+		}
+		$pid = (int) ( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() );
+		if ( '' === (string) get_post_meta( $pid, '_bkf_source', true ) ) {
+			return $dates;
+		}
+		$dates['no_year'] = true;
+		$until            = (string) get_post_meta( $pid, '_bkf_fixed_until', true );
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $until ) ) {
+			$dates['until'] = $until;
+			$ptype          = (string) get_post_meta( $pid, '_bkf_ptype', true );
+			$dates['pct']   = preg_match( '/(\d{1,2}(?:[.,]\d+)?)\s*%/u', $ptype, $m ) ? (float) str_replace( ',', '.', $m[1] ) : (float) BKF_Settings::get()['guard_pct'];
+		}
+		return $dates;
 	}
 
 	/** Largest allowed discount in % for a product, or null when no fixed price applies. */

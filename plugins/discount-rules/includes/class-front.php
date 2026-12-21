@@ -686,7 +686,10 @@ final class DSR_Front {
 		$rows   = '';
 		foreach ( $r['tiers'] as $t ) {
 			if ( $simple ) {
-				$value = wp_strip_all_tags( wc_price( wc_get_price_to_display( $p, array( 'price' => DSR_Engine::tier_price( $reg, $t ) ) ) ) );
+				$bf    = DSR_Engine::book_floor( $p );
+				$unit  = DSR_Engine::tier_price( $reg, $t );
+				$unit  = null !== $bf ? max( $unit, $bf ) : $unit;
+				$value = wp_strip_all_tags( wc_price( wc_get_price_to_display( $p, array( 'price' => $unit ) ) ) );
 			} elseif ( 'percent' === $t['kind'] ) {
 				$value = '−' . wc_format_localized_decimal( round( $t['amount'], 2 ) ) . '%';
 			} else {

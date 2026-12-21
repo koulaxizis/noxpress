@@ -40,6 +40,7 @@ final class DSR_Engine {
 	private static $eligible  = array();
 	private static $sale      = array();
 	private static $rules_for = array();
+	private static $floor     = array();
 
 	/** Drops the per-request caches (tests, after a rule changes). */
 	public static function flush(): void {
@@ -47,6 +48,7 @@ final class DSR_Engine {
 		self::$eligible  = array();
 		self::$sale      = array();
 		self::$rules_for = array();
+		self::$floor     = array();
 	}
 
 	/* =====================================================================
@@ -232,6 +234,24 @@ final class DSR_Engine {
 			}
 		}
 		return $lim;
+	}
+
+	/**
+	 * The fixed book price floor of a product (1.3.0, Bible §14 «Ενιαία
+	 * τιμή βιβλίου»), or null: asked through noxpress_book_price_floor, so
+	 * Discount Rules works the same without a plugin that answers it. Like
+	 * a category limit: no rule takes a book in its window below the
+	 * floor, and the cart rule leaves such lines out.
+	 *
+	 * @param WC_Product $p Product or variation.
+	 */
+	public static function book_floor( WC_Product $p ): ?float {
+		$id = (int) $p->get_id();
+		if ( ! array_key_exists( $id, self::$floor ) ) {
+			$f                  = apply_filters( 'noxpress_book_price_floor', null, $p );
+			self::$floor[ $id ] = is_numeric( $f ) && (float) $f > 0 ? (float) $f : null;
+		}
+		return self::$floor[ $id ];
 	}
 
 	/** The regular unit price (as stored), or the given price when there is none. */
@@ -448,6 +468,10 @@ final class DSR_Engine {
 			if ( null !== $lim ) {
 				$total = max( $total, min( $l['price'], $l['reg'] * ( 1 - $lim / 100 ) ) * $l['qty'] );
 			}
+			$bf = self::book_floor( $l['product'] );
+			if ( null !== $bf ) {
+				$total = max( $total, min( $l['price'], $bf ) * $l['qty'] );
+			}
 			$d = $l['price'] * $l['qty'] - $total;
 			/**
 			 * Filters the discount of one cart line (whole line, as stored), the
@@ -507,7 +531,7 @@ final class DSR_Engine {
 				$base = 0.0;
 				$keys = array();
 				foreach ( $work as $k => $l ) {
-					if ( null !== self::cat_limit( $l['product'] ) || ! self::in_scope( $r, $l['product'] ) ) {
+					if ( null !== self::cat_limit( $l['product'] ) || null !== self::book_floor( $l['product'] ) || ! self::in_scope( $r, $l['product'] ) ) {
 						continue;
 					}
 					$base  += isset( $res['lines'][ $k ] ) ? $res['lines'][ $k ]['unit'] * $l['qty'] : $l['price'] * $l['qty'];
@@ -648,6 +672,10 @@ final class DSR_Engine {
 		$lim = self::cat_limit( $p );
 		if ( null !== $lim ) {
 			$new = max( $new, $reg * ( 1 - $lim / 100 ) );
+		}
+		$bf = self::book_floor( $p );
+		if ( null !== $bf ) {
+			$new = max( $new, $bf );
 		}
 		$new = round( $new, wc_get_price_decimals() );
 		if ( $new >= $price - 0.000001 ) {
