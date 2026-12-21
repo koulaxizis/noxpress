@@ -72,6 +72,18 @@ final class RS_Portal {
 	const GP_PROD   = 'rs_p_product';
 	const GP_CHART  = 'rs_p_chart';
 
+	/**
+	 * Copies of a report row sold with a coupon, paid and free (1.26.1).
+	 * The portal shows this number instead of the coupon codes, which are
+	 * the shop's own and could be used by whoever reads them.
+	 *
+	 * @param array $p A product row of RS_Reports::run().
+	 */
+	private static function coupon_copies( array $p ): int {
+		$qa = isset( $p['qa'] ) && is_array( $p['qa'] ) ? $p['qa'] : array();
+		return (int) ( $qa['coupon'] ?? 0 ) + (int) ( $qa['coupon_free'] ?? 0 );
+	}
+
 	public static function init(): void {
 		add_shortcode( self::SHORTCODE, array( __CLASS__, 'shortcode' ) );
 		// Legacy alias: παλιές σελίδες με [rs_portal].
@@ -1270,7 +1282,7 @@ final class RS_Portal {
 						<th class="num"><?php esc_html_e( 'Πλήρης', 'revenue-splitter' ); ?></th>
 						<th class="num"><?php esc_html_e( 'Έκπτωση', 'revenue-splitter' ); ?></th>
 						<th class="num"><?php esc_html_e( 'Μέση έκπτωση (%)', 'revenue-splitter' ); ?></th>
-						<th class="num"><?php esc_html_e( 'Κουπόνια', 'revenue-splitter' ); ?></th>
+						<th class="num"><?php esc_html_e( 'Με κουπόνι', 'revenue-splitter' ); ?></th>
 						<th class="num"><?php esc_html_e( 'Δωρεάν', 'revenue-splitter' ); ?></th>
 						<th class="num"><?php esc_html_e( 'Με ΦΠΑ', 'revenue-splitter' ); ?></th>
 						<th class="num"><?php esc_html_e( 'ΦΠΑ', 'revenue-splitter' ); ?></th>
@@ -1303,8 +1315,12 @@ final class RS_Portal {
 						<td class="num"><?php echo esc_html( number_format_i18n( (int) $p['qty_disc'] ) ); ?></td>
 						<td class="num"><?php echo esc_html( number_format_i18n( $p['disc_pct'], 1 ) ); ?>%</td>
 						<td class="num">
-							<?php if ( ! empty( $p['coupons'] ) ) : ?>
-								<?php echo esc_html( implode( ', ', $p['coupons'] ) ); ?>
+							<?php
+							// 1.26.1: copies sold with a coupon, never the codes (an author could use them).
+							$rs_cpn = self::coupon_copies( $p );
+							?>
+							<?php if ( $rs_cpn > 0 ) : ?>
+								<?php echo esc_html( number_format_i18n( $rs_cpn ) ); ?>
 							<?php else : ?>
 								<span class="rs-pt-muted">—</span>
 							<?php endif; ?>
@@ -1517,7 +1533,7 @@ final class RS_Portal {
 				__( 'Πλήρης', 'revenue-splitter' ),
 				__( 'Έκπτωση', 'revenue-splitter' ),
 				__( 'Μέση έκπτωση (%)', 'revenue-splitter' ),
-				__( 'Κουπόνια', 'revenue-splitter' ),
+				__( 'Με κουπόνι', 'revenue-splitter' ),
 				__( 'Δωρεάν', 'revenue-splitter' ),
 				__( 'Καθαρό', 'revenue-splitter' ),
 				__( 'Ποσοστό', 'revenue-splitter' ),
@@ -1539,7 +1555,7 @@ final class RS_Portal {
 						(int) $p['qty_full'],
 						(int) $p['qty_disc'],
 						$p['disc_pct'],
-						RS_Admin_UI::csv_cell( implode( ' ', $p['coupons'] ) ),
+						self::coupon_copies( $p ),
 						(int) $p['qty_free'],
 						$cur( $p['net'] ),
 						$s['percent'],

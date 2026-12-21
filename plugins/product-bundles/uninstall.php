@@ -11,8 +11,8 @@
  *  - Only when "Delete … when the plugin is deleted" is ticked in Tools
  *    (delete_data): post meta _pbn_items, _pbn_discount_type, _pbn_discount,
  *    _pbn_max (the contents and discount of bundles), _pbn_discount_history
- *    (1.3.0, the abilities' discount history) and _pbn_backup
- *    (conversion backups).
+ *    (1.3.0, the abilities' discount history), _pbn_backup
+ *    (conversion backups) and _pbn_bundles (1.3.1, the coupon tick).
  *  - Multisite: every site ONCE (the main site included in the loop).
  *
  * Kept on purpose (Bible §12):
@@ -54,7 +54,7 @@ function pbn_uninstall_site(): void {
 		$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => $pbn_key ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
 	}
 	if ( $pbn_all ) {
-		foreach ( array( '_pbn_items', '_pbn_discount_type', '_pbn_discount', '_pbn_max', '_pbn_discount_history', '_pbn_backup' ) as $pbn_key ) {
+		foreach ( array( '_pbn_items', '_pbn_discount_type', '_pbn_discount', '_pbn_max', '_pbn_discount_history', '_pbn_backup', '_pbn_bundles' ) as $pbn_key ) {
 			$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => $pbn_key ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
 		}
 	}

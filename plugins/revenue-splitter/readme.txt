@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.26.0
+Stable tag: 1.26.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -65,6 +65,9 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.26.1 =
+* Privacy: the Author Portal no longer shows coupon codes. Its products table and CSV show «Με κουπόνι», the number of copies sold with a coupon (paid and free), so a beneficiary sees that a coupon was used but never the shop's codes. The admin dashboard and exports keep the codes.
 
 = 1.26.0 =
 * New: abilities `revenue-splitter/split-get` (read) and `revenue-splitter/split-set` (dry run) for AI and remote tools such as Site Bridge: read a product's split and where it comes from (its own, the default or none), and set or remove (`split: []`) a product's own split without opening the product screen. Same checks as the product's «Revenue Splitter» box (percents above 0, sum 100, no «|»), plus: no name twice, and only beneficiaries RS already knows unless `allow_new` is true, so a typo never makes a new beneficiary. Needs `manage_woocommerce` and the right to edit that product; variations are refused (they follow their product).
