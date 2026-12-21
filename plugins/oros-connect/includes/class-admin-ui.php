@@ -486,6 +486,8 @@ final class ORC_Admin_UI {
 			'dates'      => array( 'events/list', 'pre-orders/schedule' ),
 			'attention'  => array(),
 			'widgets'    => array(),
+			'coupons'    => 'store-pulse/coupons',
+			'carts'      => 'store-pulse/carts',
 		);
 		?>
 		<h2 class="orc-h2"><?php esc_html_e( 'Πώς δουλεύει', 'oros-connect' ); ?></h2>
@@ -573,6 +575,8 @@ final class ORC_Admin_UI {
 			'dates'      => __( 'Ημερομηνίες: εκδηλώσεις και κυκλοφορίες προπαραγγελιών', 'oros-connect' ),
 			'attention'  => __( 'Τι θέλει προσοχή (σήματα για τον Πίνακα του orOS)', 'oros-connect' ),
 			'widgets'    => __( 'Widgets για τον Πίνακα του orOS', 'oros-connect' ),
+			'coupons'    => __( 'Κουπόνια: χρήσεις και έκπτωση (μόνο αριθμοί)', 'oros-connect' ),
+			'carts'      => __( 'Εγκαταλελειμμένα καλάθια (μόνο αριθμοί)', 'oros-connect' ),
 		);
 	}
 

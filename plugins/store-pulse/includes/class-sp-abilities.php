@@ -15,6 +15,10 @@
  *                        holds), with totals
  *  store-pulse/daily     (1.10.0) completed sales per day for the last N
  *                        days: date, orders, gross (totals only)
+ *  store-pulse/coupons   (1.11.0) active coupons, most used first, with
+ *                        uses and discount this month and year
+ *  store-pulse/carts     (1.11.0) abandoned carts this week and month,
+ *                        numbers only (SP_Carts)
  *
  * Nothing here returns a customer's name, email or address: customers
  * are a count. Registered only on WordPress 6.9+.
@@ -168,6 +172,34 @@ final class SP_Abilities {
 			),
 			'run'         => array( __CLASS__, 'daily' ),
 		);
+		$defs['coupons'] = array(
+			'label'       => 'Store Pulse: coupons',
+			'description' => 'The active coupons (published, not expired, with uses left), most used first, at most limit (1-50, default 20): code, type, amount, uses (month = this month from the 1st, year = from 1 January, both in completed orders; all = WooCommerce\'s usage count), discount given incl. VAT in completed orders (month, year), usage limit, uses left, expiry date. No email restrictions and no customer data. Changes nothing.',
+			'input'       => array(
+				'type'                 => 'object',
+				'properties'           => array(
+					'limit' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => 50,
+					),
+				),
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			'run'         => array( __CLASS__, 'coupons' ),
+		);
+		$defs['carts']   = array(
+			'label'       => 'Store Pulse: abandoned carts',
+			'description' => 'Carts left for an hour or more without an order, counted hourly from the WooCommerce sessions as numbers only: week (today and the 6 days before) and month (from the 1st), each { n, value } with value = product lines incl. VAT after discounts; since = first day counted; recovered is null (not known). Errors sp_carts_off when counting is switched off, sp_no_sessions without the WooCommerce sessions table. No customer data. Changes nothing.',
+			'input'       => array(
+				'type'                 => 'object',
+				'properties'           => array(),
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			'run'         => array( __CLASS__, 'carts' ),
+		);
 		foreach ( $defs as $id => $d ) {
 			wp_register_ability(
 				'store-pulse/' . $id,
@@ -254,6 +286,15 @@ final class SP_Abilities {
 				'g' => round( $g, 2 ),
 			),
 		);
+	}
+
+	public static function coupons( $in = null ): array {
+		$limit = is_array( $in ) && isset( $in['limit'] ) ? (int) $in['limit'] : 20;
+		return array( 'version' => SP_VERSION ) + SP_Data::coupons( $limit );
+	}
+
+	public static function carts( $in = null ) {
+		return SP_Carts::report();
 	}
 
 	public static function stock( $in = null ): array {

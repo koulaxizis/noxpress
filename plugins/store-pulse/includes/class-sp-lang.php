@@ -203,6 +203,10 @@ final class SP_Lang {
 		'Δικαιούχος — εκδότης'                             => 'Beneficiary — publisher',
 		'Ο δικαιούχος του Revenue Splitter για τον οποίο εμφανίζεται το κέρδος. Πρέπει να υπάρχει ήδη στις Ρυθμίσεις του Revenue Splitter.' => 'The Revenue Splitter beneficiary who is the publisher. Configure it in Revenue Splitter first.',
 		'Κάρτες Quick View (widget)'                       => 'Quick-view cards (widget)',
+		// 1.11.0: abandoned carts.
+		'Εγκαταλελειμμένα καλάθια' => 'Abandoned carts',
+		'Μέτρηση καλαθιών που έμειναν χωρίς παραγγελία για 1+ ώρα (μόνο αριθμοί)' => 'Count carts left without an order for 1+ hour (numbers only)',
+		'Μία φορά την ώρα μετράει τα καλάθια των επισκεπτών που δεν άλλαξαν για μία ώρα και δεν έγιναν παραγγελία. Κρατάει μόνο πλήθος και αξία ανά ημέρα, για 62 ημέρες: κανένα όνομα, email, προϊόν ή αναγνωριστικό επισκέπτη. Τα διαβάζει το orOS Connect για τον Πίνακα του orOS.' => 'Once an hour it counts the visitors\' carts that have not changed for an hour and did not become an order. It keeps only a count and a value per day, for 62 days: no name, email, product or visitor id. orOS Connect reads them for the orOS Πίνακας.',
 		'Επίλεξε ποιες κάρτες εμφανίζονται στο Quick View widget της αρχικής σελίδας του WordPress.' => 'Choose which cards appear in the WordPress home Quick View widget.',
 		'Οι ρυθμίσεις αποθηκεύτηκαν.'                      => 'Settings saved.',
 		'Αποθήκευση ρυθμίσεων'                             => 'Save settings',

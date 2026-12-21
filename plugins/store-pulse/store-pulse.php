@@ -3,7 +3,7 @@
  * Plugin Name:          Store Pulse
  * Plugin URI:           https://noxpress.tech
  * Description:          Εικόνα του καταστήματος με μια ματιά: εκκρεμείς & εξυπηρετημένες παραγγελίες, επιστροφές, ακυρώσεις, χαμηλό/εξαντλημένο στοκ, πωλήσεις ανά προϊόν με εξαγωγή CSV, και κέρδος εκδότη / οφειλές δικαιούχων μέσω του Revenue Splitter (χωρίς μεταφορικά).
- * Version:              1.10.0
+ * Version:              1.11.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -35,7 +35,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SP_VERSION', '1.10.0' );
+define( 'SP_VERSION', '1.11.0' );
 define( 'SP_FILE', __FILE__ );
 define( 'SP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SP_URL', plugin_dir_url( __FILE__ ) );
@@ -59,6 +59,14 @@ add_action(
 );
 
 add_action( 'plugins_loaded', 'sp_bootstrap' );
+
+// 1.11.0: the hourly abandoned-carts count stops with the plugin.
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		wp_clear_scheduled_hook( 'sp_carts_tick' );
+	}
+);
 
 /**
  * Bootstrap. Το Revenue Splitter ΔΕΝ είναι προαπαιτούμενο — αν δεν
@@ -92,11 +100,13 @@ function sp_bootstrap(): void {
 	require_once SP_PATH . 'includes/class-sp-dashboard.php';
 	require_once SP_PATH . 'includes/class-sp-sales.php';
 	require_once SP_PATH . 'includes/class-sp-abilities.php';
+	require_once SP_PATH . 'includes/class-sp-carts.php';
 
 	SP_Data::init();
 	SP_Admin::init();
 	SP_Sales::init();
 	SP_Abilities::init();
+	SP_Carts::init();
 }
 
 /** Είναι ενεργό το Revenue Splitter (με όλα τα APIs που χρειαζόμαστε); */

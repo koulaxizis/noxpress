@@ -50,7 +50,7 @@ final class ORC_Settings {
 	const MODULES = array( 'newsletter', 'offers', 'data' );
 
 	/** Areas of the module «Δεδομένα για orOS» (= ORC_Data::areas() keys). */
-	const AREAS = array( 'sales', 'titles', 'stock', 'splits', 'costs', 'bookstores', 'dates', 'attention', 'widgets' );
+	const AREAS = array( 'sales', 'titles', 'stock', 'splits', 'costs', 'bookstores', 'dates', 'attention', 'widgets', 'coupons', 'carts' );
 
 	/** @var array|null Per-request cache. */
 	private static $cache = null;

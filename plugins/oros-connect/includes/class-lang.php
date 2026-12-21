@@ -196,6 +196,8 @@ final class ORC_Lang {
 		'Κόστη και αποτέλεσμα' => 'Costs and result',
 		'Βιβλιοπωλεία και παρακαταθήκες' => 'Bookstores and consignments',
 		'Ημερομηνίες: εκδηλώσεις και κυκλοφορίες προπαραγγελιών' => 'Dates: events and pre-order releases',
+		'Κουπόνια: χρήσεις και έκπτωση (μόνο αριθμοί)' => 'Coupons: uses and discount (numbers only)',
+		'Εγκαταλελειμμένα καλάθια (μόνο αριθμοί)' => 'Abandoned carts (numbers only)',
 		'Τα σύνολα του καταστήματος για το orOS (areas=sales,titles,stock,splits,costs,bookstores, fresh=1). Μόνο ανάγνωση, μόνο για διαχειριστές.' => 'The shop\'s totals for orOS (areas=sales,titles,stock,splits,costs,bookstores, fresh=1). Read only, managers only.',
 		'Ποιες περιοχές είναι ανοιχτές και ποια plugins τις δίνουν.' => 'Which areas are on and which plugins provide them.',
 		// 1.5.0: privacy.
