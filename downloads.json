@@ -1,6 +1,6 @@
 {
-  "display": 2664,
-  "total": 2664,
+  "display": 2668,
+  "total": 2668,
   "offset": 5,
   "updated": "2026-12-21",
   "assets": {
@@ -3298,17 +3298,17 @@
     },
     "918324966": {
       "file": "nox-sp-1.11.0/store-pulse.zip",
-      "count": 0
+      "count": 2
     },
     "918325359": {
       "file": "nox-oc-1.10.0/oros-connect.zip",
-      "count": 0
+      "count": 2
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 597,
+      "github": 600,
       "manager": 15
     },
     "net.glarolykoi.android": {
