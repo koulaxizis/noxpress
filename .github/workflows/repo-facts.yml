@@ -1,0 +1,48 @@
+# Repo facts (Bible §13, 1.212): runs the repository's own checks on main
+# without any model (ROUTING tier 0) and keeps their result in ONE open issue
+# labelled `repo-facts` (body replaced each run, never a new issue). The Friday
+# repo consistency routine reads that issue first and skips its own runs of
+# the same checks when the issue's head is main's head and all are clean.
+#
+# When: every push to main, Friday 12:41 UTC (before the 17:37 Athens
+# routine) and by hand (Actions → «Repo facts» → Run workflow).
+name: Repo facts
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 12 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: repo-facts
+  cancel-in-progress: true
+
+jobs:
+  facts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect facts
+        run: python3 -I .github/scripts/repo-facts.py . "$RUNNER_TEMP/repo-facts.md"
+      - name: Update the repo-facts issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh label create repo-facts --repo "$REPO" --color 0E8A16 --description "Repo facts digest (Bible §13)" 2>/dev/null || true
+          num=$(gh api "repos/$REPO/issues?labels=repo-facts&state=open&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh api -X PATCH "repos/$REPO/issues/$num" -F body=@"$RUNNER_TEMP/repo-facts.md" --jq .number
+          else
+            gh api "repos/$REPO/issues" -f title="Repo facts" -f "labels[]=repo-facts" -F body=@"$RUNNER_TEMP/repo-facts.md" --jq .number
+          fi
