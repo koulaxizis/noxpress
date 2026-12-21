@@ -19,6 +19,10 @@
  *  - courier   «Courier (Excel)» (1.7.0): mode, carrier, cash on delivery,
  *              comments; when on, the open orders to export as .xlsx and
  *              the voucher numbers back (file or pasted rows)
+ *  - courier_api «Courier (API)» (1.8.0): mode, carrier, address of the
+ *              courier's web service (manage_options), plain-http
+ *              confirmation, live and test codes and passwords (sealed,
+ *              never shown), defaults; «check connection»
  *  - preview   what a cart of X in zone Y shows; the estimate of a product
  *              with today's dates (read-only GET)
  *  - tools     settings export / import, shortcodes and blocks
@@ -58,6 +62,7 @@ final class SHN_Admin_UI {
 			'rules'    => __( 'Κανόνες αποστολής', 'shipping-notes' ),
 			'tracking' => __( 'Παρακολούθηση', 'shipping-notes' ),
 			'courier'  => __( 'Courier (Excel)', 'shipping-notes' ),
+			'courier_api' => __( 'Courier (API)', 'shipping-notes' ),
 			'preview'  => __( 'Προεπισκόπηση', 'shipping-notes' ),
 			'tools'    => __( 'Εργαλεία', 'shipping-notes' ),
 		);
@@ -160,6 +165,9 @@ final class SHN_Admin_UI {
 					break;
 				case 'courier':
 					self::render_courier();
+					break;
+				case 'courier_api':
+					self::render_courier_api();
 					break;
 				case 'preview':
 					self::render_preview();
@@ -1137,6 +1145,140 @@ final class SHN_Admin_UI {
 	}
 
 	/* ---------------------------------------------------------------------
+	 * Tab: courier (API), 1.8.0
+	 * ------------------------------------------------------------------- */
+
+	/** Loads the module's classes for an admin action while it is off. */
+	private static function ca_load(): void {
+		require_once SHN_PATH . 'includes/class-allover-pel.php';
+		require_once SHN_PATH . 'includes/class-courier-api.php';
+	}
+
+	/**
+	 * Deletes a sealed password when the address or the codes it was typed
+	 * for change (Bible §11 «Κωδικοί δεμένοι με το host»).
+	 */
+	private static function ca_forget( array $old, array $new ): void {
+		foreach ( array( 'live', 'test' ) as $set ) {
+			$changed = $old['ca_endpoint'] !== $new['ca_endpoint'];
+			foreach ( array( 'pel', 'user' ) as $f ) {
+				$changed = $changed || $old[ 'ca_' . $set . '_' . $f ] !== $new[ 'ca_' . $set . '_' . $f ];
+			}
+			if ( $changed ) {
+				delete_option( 'shn_ca_secret_' . $set );
+			}
+		}
+	}
+
+	private static function render_courier_api(): void {
+		self::ca_load();
+		$s     = SHN_Settings::get();
+		$fixed = SHN_Courier_Api::endpoint_fixed();
+		$admin = current_user_can( 'manage_options' );
+		$state = array(
+			'constant'          => __( 'από το wp-config.php', 'shipping-notes' ),
+			'stored'            => __( 'αποθηκευμένο ✓', 'shipping-notes' ),
+			'none'              => __( 'δεν έχει οριστεί', 'shipping-notes' ),
+			'unreadable'        => __( 'δεν διαβάζεται (άλλαξαν τα salts): γράψ’ το ξανά', 'shipping-notes' ),
+			'other'             => __( 'για άλλη διεύθυνση ή κωδικούς: γράψ’ το ξανά', 'shipping-notes' ),
+			'constant_endpoint' => __( 'από το wp-config.php, αλλά μόνο για τη βασική διεύθυνση ή το SHN_CA_ENDPOINT', 'shipping-notes' ),
+		);
+		?>
+		<p class="description shn-mt-8"><?php esc_html_e( 'Vouchers κατευθείαν από την παραγγελία, μέσω της υπηρεσίας (web service) της μεταφορικής, χωρίς Excel. Στην παραγγελία: «Δημιουργία voucher», ετικέτα PDF, κατάσταση αποστολής και ακύρωση. Ο αριθμός μπαίνει στην παρακολούθηση και φτάνει στον πελάτη με το email «Ολοκληρωμένη παραγγελία». Πρώτη μεταφορική: AllOver (υπηρεσία PEL).', 'shipping-notes' ); ?></p>
+		<form method="post" autocomplete="off">
+			<?php self::nonce_field(); ?>
+			<input type="hidden" name="shn_action" value="save_courier_api" />
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Λειτουργία', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<label class="shn-check"><input type="radio" name="shn_ca_mode" value="off" <?php checked( $s['ca_mode'], 'off' ); ?> /> <?php esc_html_e( 'Ανενεργό', 'shipping-notes' ); ?></label>
+				<label class="shn-check"><input type="radio" name="shn_ca_mode" value="test" <?php checked( $s['ca_mode'], 'test' ); ?> /> <?php esc_html_e( 'Δοκιμή: κωδικοί δοκιμής (π.χ. demo χρήστης της μεταφορικής), ο αριθμός μένει μόνο στην παραγγελία', 'shipping-notes' ); ?></label>
+				<label class="shn-check"><input type="radio" name="shn_ca_mode" value="live" <?php checked( $s['ca_mode'], 'live' ); ?> /> <?php esc_html_e( 'Live: πραγματικά vouchers (χρεώνονται), ο αριθμός φτάνει στον πελάτη', 'shipping-notes' ); ?></label>
+				<p class="description"><?php esc_html_e( 'Εργαλείο του διαχειριστή: ο επισκέπτης δεν βλέπει τίποτα και καμία σελίδα του site δεν καλεί τη μεταφορική.', 'shipping-notes' ); ?></p>
+			</div>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Μεταφορική', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<select name="shn_ca_carrier"><option value=""><?php esc_html_e( '— διάλεξε —', 'shipping-notes' ); ?></option>
+				<?php
+				foreach ( $s['tr_carriers'] as $c ) {
+					echo '<option value="' . esc_attr( $c['id'] ) . '" ' . selected( $s['ca_carrier'], $c['id'], false ) . '>' . esc_html( $c['name'] ) . '</option>';
+				}
+				?>
+				</select>
+				<p class="description"><?php esc_html_e( 'Το κουτί εμφανίζεται στις παραγγελίες που ο τρόπος αποστολής τους πάει σε αυτή τη μεταφορική (καρτέλα «Παρακολούθηση»). Υπηρεσία: AllOver (PEL).', 'shipping-notes' ); ?></p>
+				<p class="shn-field"><span><?php esc_html_e( 'Διεύθυνση υπηρεσίας', 'shipping-notes' ); ?></span>
+					<input type="text" class="regular-text code" name="shn_ca_endpoint" value="<?php echo esc_attr( SHN_Courier_Api::endpoint() ); ?>" <?php disabled( $fixed || ! $admin ); ?> /></p>
+				<p class="description"><?php echo esc_html( $fixed ? __( 'Ορίζεται στο wp-config.php (SHN_CA_ENDPOINT).', 'shipping-notes' ) : __( 'Κενό = η βασική της AllOver. Αλλάζει μόνο από διαχειριστή του site· η αλλαγή σβήνει τα αποθηκευμένα συνθηματικά.', 'shipping-notes' ) ); ?></p>
+				<?php if ( SHN_Courier_Api::is_plain_http() ) : ?>
+					<div class="notice notice-warning inline"><p><?php esc_html_e( 'Η διεύθυνση είναι http:// χωρίς κρυπτογράφηση: ο κωδικός χρήστη, το συνθηματικό και τα στοιχεία των πελατών (όνομα, διεύθυνση, τηλέφωνο) περνούν ανοιχτά στο internet. Ρώτα τη μεταφορική για διεύθυνση https:// και γράψε την εδώ.', 'shipping-notes' ); ?></p></div>
+					<?php self::checkbox( 'shn_ca_http_ok', $s['ca_http_ok'], __( 'Το ξέρω· επιτρέπεται το live με http://', 'shipping-notes' ) ); ?>
+				<?php endif; ?>
+			</div>
+
+			<?php
+			foreach ( array(
+				'live' => __( 'Κωδικοί live', 'shipping-notes' ),
+				'test' => __( 'Κωδικοί δοκιμής', 'shipping-notes' ),
+			) as $set => $title ) {
+				$st = SHN_Courier_Api::secret_state( $set );
+				echo '<h2 class="shn-h2">' . esc_html( $title ) . '</h2><div class="shn-zone">';
+				echo '<p class="shn-field"><span>' . esc_html__( 'Κωδικός πελάτη', 'shipping-notes' ) . '</span><input type="text" class="code" name="shn_ca_' . esc_attr( $set ) . '_pel" value="' . esc_attr( $s[ 'ca_' . $set . '_pel' ] ) . '" maxlength="40" /></p>';
+				echo '<p class="shn-field"><span>' . esc_html__( 'Κωδικός διεύθυνσης αποστολέα', 'shipping-notes' ) . '</span><input type="text" class="code" name="shn_ca_' . esc_attr( $set ) . '_sub" value="' . esc_attr( $s[ 'ca_' . $set . '_sub' ] ) . '" maxlength="40" /></p>';
+				echo '<p class="shn-field"><span>' . esc_html__( 'Κωδικός χρήστη', 'shipping-notes' ) . '</span><input type="text" class="code" inputmode="numeric" name="shn_ca_' . esc_attr( $set ) . '_user" value="' . esc_attr( $s[ 'ca_' . $set . '_user' ] ) . '" maxlength="20" /></p>';
+				if ( SHN_Courier_Api::from_constant( $set ) ) {
+					echo '<p class="shn-field"><span>' . esc_html__( 'Συνθηματικό', 'shipping-notes' ) . '</span>' . esc_html( $state[ $st ] ?? '' ) . ' <code>' . esc_html( SHN_Courier_Api::PASS_CONST[ $set ] ) . '</code></p>';
+				} else {
+					echo '<p class="shn-field"><span>' . esc_html__( 'Συνθηματικό', 'shipping-notes' ) . '</span><input type="password" name="shn_ca_' . esc_attr( $set ) . '_pass" value="" autocomplete="new-password" /> <em>' . esc_html( $state[ $st ] ?? '' ) . '</em></p>';
+					echo '<p class="description">' . esc_html__( 'Κενό = μένει το τωρινό. Δεν εμφανίζεται ποτέ ξανά. Ή όρισέ το στο wp-config.php:', 'shipping-notes' ) . ' <code>define( \'' . esc_html( SHN_Courier_Api::PASS_CONST[ $set ] ) . '\', \'…\' );</code></p>';
+					self::checkbox( 'shn_ca_' . $set . '_forget', false, __( 'Διαγραφή του αποθηκευμένου συνθηματικού', 'shipping-notes' ) );
+				}
+				echo '</div>';
+			}
+			if ( ! SHN_Courier_Api::can_seal() ) {
+				echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Το wp-config.php δεν έχει δικά του salts (ή λείπει το OpenSSL): το συνθηματικό δεν αποθηκεύεται στη βάση. Όρισέ το ως σταθερά στο wp-config.php.', 'shipping-notes' ) . '</p></div>';
+			}
+			?>
+
+			<h2 class="shn-h2"><?php esc_html_e( 'Προεπιλογές αποστολής', 'shipping-notes' ); ?></h2>
+			<div class="shn-zone">
+				<p class="shn-field"><span><?php esc_html_e( 'Δέματα', 'shipping-notes' ); ?></span><input type="number" min="1" max="99" step="1" name="shn_ca_pieces" value="<?php echo (int) $s['ca_pieces']; ?>" style="width:5em" /></p>
+				<p class="shn-field"><span><?php esc_html_e( 'Βάρος (kg)', 'shipping-notes' ); ?></span><input type="text" inputmode="decimal" name="shn_ca_weight" value="<?php echo esc_attr( wc_format_localized_decimal( $s['ca_weight'] ) ); ?>" style="width:6em" /></p>
+				<?php self::checkbox( 'shn_ca_weight_products', $s['ca_weight_products'], __( 'Βάρος από τα προϊόντα της παραγγελίας, όταν έχουν (αλλιώς το παραπάνω)', 'shipping-notes' ) ); ?>
+				<p class="shn-field"><span><?php esc_html_e( 'Κωδικοί επιβαρύνσεων', 'shipping-notes' ); ?></span>
+				<?php
+				foreach ( array( 0, 1, 2 ) as $i ) {
+					echo '<input type="number" min="0" max="999" step="1" name="shn_ca_sur[]" value="' . (int) $s['ca_sur'][ $i ] . '" style="width:5em" /> ';
+				}
+				?>
+				</p>
+				<p class="description"><?php esc_html_e( 'Τους δίνει η μεταφορική (0 = κανένας).', 'shipping-notes' ); ?></p>
+				<p><strong><?php esc_html_e( 'Αντικαταβολή για τους τρόπους πληρωμής', 'shipping-notes' ); ?></strong></p>
+				<?php
+				foreach ( self::gateways() as $id => $title ) {
+					echo '<label class="shn-check"><input type="checkbox" name="shn_ca_cod[]" value="' . esc_attr( $id ) . '" ' . checked( in_array( $id, $s['ca_cod'], true ), true, false ) . ' /> ' . esc_html( $title ) . ' <code>' . esc_html( $id ) . '</code></label>';
+				}
+				self::checkbox( 'shn_ca_note', $s['ca_note'], __( 'Η σημείωση του πελάτη στα σχόλια του voucher (μετά τον αριθμό παραγγελίας)', 'shipping-notes' ) );
+				self::checkbox( 'shn_ca_complete', $s['ca_complete'], __( 'Live: η παραγγελία γίνεται «Ολοκληρωμένη» μόλις φτιαχτεί το voucher (φεύγει το email με τον αριθμό)', 'shipping-notes' ) );
+				?>
+			</div>
+
+			<p class="shn-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση ρυθμίσεων', 'shipping-notes' ); ?></button></p>
+		</form>
+
+		<h2 class="shn-h2"><?php esc_html_e( 'Έλεγχος σύνδεσης', 'shipping-notes' ); ?></h2>
+		<div class="shn-zone">
+			<form method="post">
+				<?php self::nonce_field(); ?>
+				<input type="hidden" name="shn_action" value="ca_ping" />
+				<p class="description"><?php esc_html_e( 'Ρωτά την υπηρεσία για έναν αριθμό που δεν υπάρχει (ιχνηλάτηση, χωρίς κωδικούς): δείχνει μόνο αν η διεύθυνση απαντά. Δεν φτιάχνει τίποτα.', 'shipping-notes' ); ?></p>
+				<p class="shn-submit"><button type="submit" class="button"><?php esc_html_e( 'Έλεγχος σύνδεσης', 'shipping-notes' ); ?></button></p>
+			</form>
+		</div>
+		<?php
+	}
+
+	/* ---------------------------------------------------------------------
 	 * Tab: tools
 	 * ------------------------------------------------------------------- */
 
@@ -1224,6 +1366,12 @@ final class SHN_Admin_UI {
 				break;
 			case 'cx_numbers':
 				self::redirect( 'courier', self::do_cx_numbers() );
+				break;
+			case 'save_courier_api':
+				self::redirect( 'courier_api', self::do_save_courier_api() );
+				break;
+			case 'ca_ping':
+				self::redirect( 'courier_api', self::do_ca_ping() );
 				break;
 			default:
 				self::redirect( 'free', array( self::msg( 'error', __( 'Άγνωστη ενέργεια.', 'shipping-notes' ) ) ) );
@@ -1472,6 +1620,93 @@ final class SHN_Admin_UI {
 		return $msgs;
 	}
 
+	private static function do_save_courier_api(): array {
+		self::ca_load();
+		$old  = SHN_Settings::get();
+		$raw  = $old;
+		$msgs = array();
+		$raw['ca_mode']    = sanitize_key( self::post( 'shn_ca_mode' ) );
+		$raw['ca_carrier'] = sanitize_key( self::post( 'shn_ca_carrier' ) );
+		if ( ! SHN_Courier_Api::endpoint_fixed() && current_user_can( 'manage_options' ) ) {
+			$e = trim( self::post( 'shn_ca_endpoint' ) );
+			if ( '' === $e || SHN_Allover_Pel::ENDPOINT === $e ) {
+				$raw['ca_endpoint'] = '';
+			} elseif ( '' !== SHN_Settings::endpoint( $e ) ) {
+				$raw['ca_endpoint'] = SHN_Settings::endpoint( $e );
+			} else {
+				$msgs[] = self::msg( 'error', __( 'Η διεύθυνση της υπηρεσίας δεν είναι έγκυρη (http:// ή https://, χωρίς χρήστη ή παραμέτρους): κράτησα την παλιά.', 'shipping-notes' ) );
+			}
+		}
+		$raw['ca_http_ok'] = '1' === self::post( 'shn_ca_http_ok' );
+		foreach ( array( 'live', 'test' ) as $set ) {
+			foreach ( array( 'pel', 'sub', 'user' ) as $f ) {
+				$raw[ 'ca_' . $set . '_' . $f ] = trim( self::post( 'shn_ca_' . $set . '_' . $f ) );
+			}
+		}
+		$raw['ca_pieces']          = self::post( 'shn_ca_pieces' );
+		$raw['ca_weight']          = self::local_amount( self::post( 'shn_ca_weight' ) );
+		$raw['ca_weight_products'] = '1' === self::post( 'shn_ca_weight_products' );
+		$raw['ca_sur']             = array_values( array_filter( self::post_array( 'shn_ca_sur' ), 'is_scalar' ) );
+		$raw['ca_cod']             = array_values( array_filter( self::post_array( 'shn_ca_cod' ), 'is_string' ) );
+		$raw['ca_note']            = '1' === self::post( 'shn_ca_note' );
+		$raw['ca_complete']        = '1' === self::post( 'shn_ca_complete' );
+		SHN_Settings::save( $raw );
+		$s = SHN_Settings::get();
+		foreach ( array( 'live', 'test' ) as $set ) {
+			foreach ( array( 'pel', 'sub', 'user' ) as $f ) {
+				$k = 'ca_' . $set . '_' . $f;
+				if ( '' !== $raw[ $k ] && '' === $s[ $k ] ) {
+					$msgs[] = self::msg( 'error', 'user' === $f ? __( 'Ο κωδικός χρήστη δέχεται μόνο ψηφία.', 'shipping-notes' ) : __( 'Οι κωδικοί δέχονται μόνο γράμματα, ψηφία, - και _.', 'shipping-notes' ) );
+				}
+			}
+		}
+		self::ca_forget( $old, $s );
+		foreach ( array( 'live', 'test' ) as $set ) {
+			if ( SHN_Courier_Api::from_constant( $set ) ) {
+				continue;
+			}
+			if ( '1' === self::post( 'shn_ca_' . $set . '_forget' ) ) {
+				SHN_Courier_Api::delete_secret( $set );
+			}
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- verified in route(); a password is kept byte for byte.
+			$pass = isset( $_POST[ 'shn_ca_' . $set . '_pass' ] ) && is_string( $_POST[ 'shn_ca_' . $set . '_pass' ] ) ? (string) wp_unslash( $_POST[ 'shn_ca_' . $set . '_pass' ] ) : '';
+			if ( '' === $pass ) {
+				continue;
+			}
+			if ( strlen( $pass ) > 200 || preg_match( '/[\x00-\x1F\x7F]/', $pass ) ) {
+				$msgs[] = self::msg( 'error', __( 'Το συνθηματικό δεν αποθηκεύτηκε (μη έγκυροι χαρακτήρες ή πάνω από 200).', 'shipping-notes' ) );
+			} elseif ( ! SHN_Courier_Api::put_secret( $set, $pass ) ) {
+				$msgs[] = self::msg( 'error', __( 'Το συνθηματικό δεν αποθηκεύτηκε: χρειάζονται salts στο wp-config.php και OpenSSL. Όρισέ το ως σταθερά στο wp-config.php.', 'shipping-notes' ) );
+			}
+		}
+		array_unshift( $msgs, self::msg( 'success', __( 'Οι ρυθμίσεις αποθηκεύτηκαν.', 'shipping-notes' ) ) );
+		if ( 'off' !== $s['ca_mode'] && '' === $s['ca_carrier'] ) {
+			$msgs[] = self::msg( 'warning', __( 'Διάλεξε μεταφορική: χωρίς αυτήν το κουτί δεν εμφανίζεται στις παραγγελίες.', 'shipping-notes' ) );
+		} elseif ( 'off' !== $s['ca_mode'] && ! in_array( $s['ca_carrier'], $s['tr_methods'], true ) ) {
+			$msgs[] = self::msg( 'warning', __( 'Κανένας τρόπος αποστολής δεν πάει σε αυτή τη μεταφορική (καρτέλα «Παρακολούθηση»): το κουτί δεν θα εμφανίζεται.', 'shipping-notes' ) );
+		}
+		if ( 'live' === $s['ca_mode'] && SHN_Courier_Api::is_plain_http() && ! $s['ca_http_ok'] ) {
+			$msgs[] = self::msg( 'warning', __( 'Live με http://: τα vouchers δεν θα φτιάχνονται ώσπου να το επιβεβαιώσεις ή να μπει διεύθυνση https://.', 'shipping-notes' ) );
+		}
+		if ( 'live' === $s['ca_mode'] && is_wp_error( SHN_Courier_Api::auth( 'live' ) ) && ! ( SHN_Courier_Api::is_plain_http() && ! $s['ca_http_ok'] ) ) {
+			$msgs[] = self::msg( 'warning', __( 'Live:', 'shipping-notes' ) . ' ' . SHN_Courier_Api::auth( 'live' )->get_error_message() );
+		}
+		if ( 'test' === $s['ca_mode'] && is_wp_error( SHN_Courier_Api::auth( 'test' ) ) ) {
+			$msgs[] = self::msg( 'warning', __( 'Δοκιμή:', 'shipping-notes' ) . ' ' . SHN_Courier_Api::auth( 'test' )->get_error_message() );
+		}
+		return $msgs;
+	}
+
+	/** Asks the courier's tracking for a number that does not exist. */
+	private static function do_ca_ping(): array {
+		self::ca_load();
+		$r = SHN_Allover_Pel::track( SHN_Courier_Api::endpoint(), '0000000000' );
+		if ( $r['answered'] ) {
+			return array( self::msg( 'success', __( 'Η υπηρεσία της μεταφορικής απαντά.', 'shipping-notes' ) ) );
+		}
+		return array( self::msg( 'error', $r['error'] ) );
+	}
+
 	/** Streams the .xlsx of the ticked orders, or returns why there is none. */
 	private static function do_cx_export(): array {
 		if ( ! class_exists( 'SHN_Courier_Export' ) ) {
@@ -1624,7 +1859,14 @@ final class SHN_Admin_UI {
 		if ( ! is_array( $blob ) ) {
 			return array( self::msg( 'error', __( 'Μη έγκυρο αρχείο backup (λείπουν οι ρυθμίσεις του Shipping Notes).', 'shipping-notes' ) ) );
 		}
+		$old = SHN_Settings::get();
+		// Bible §11: the courier address (where passwords go) changes only
+		// with manage_options, also through an import.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$blob['ca_endpoint'] = $old['ca_endpoint'];
+		}
 		SHN_Settings::save( $blob );
+		self::ca_forget( $old, SHN_Settings::get() );
 		return array( self::msg( 'success', __( 'Η εισαγωγή ολοκληρώθηκε.', 'shipping-notes' ) ) );
 	}
 
