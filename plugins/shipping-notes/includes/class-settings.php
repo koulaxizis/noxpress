@@ -105,6 +105,29 @@
  *  - cx_cod            payment method ids whose total goes in the cash on
  *                      delivery column (default: cod)
  *  - cx_note           the customer's note in the comments column
+ *
+ * Courier (API) (ca_*, 1.8.0): vouchers through the courier's web service
+ * (SHN_Courier_Api, driver SHN_Allover_Pel). Passwords are NOT here: they
+ * are sealed in the options shn_ca_secret_live / _test (or wp-config.php
+ * constants), never exported:
+ *  - ca_mode           'off' (default; the module loads no code) | 'test'
+ *                      (test credentials, numbers never reach customers)
+ *                      | 'live'
+ *  - ca_carrier        carrier id of tr_carriers whose orders get vouchers
+ *  - ca_endpoint       web service address ('' = the driver's own; http or
+ *                      https, changed only with manage_options)
+ *  - ca_http_ok        live may send over plain http:// (explicit choice)
+ *  - ca_live_pel / ca_live_sub / ca_live_user   customer code, sender
+ *                      address code, user code (live); ca_test_* the same
+ *                      for test
+ *  - ca_pieces         default parcels (1–99)
+ *  - ca_weight         default weight in kg; ca_weight_products: the sum of
+ *                      the products' weights when they have one
+ *  - ca_sur            three surcharge codes of the courier (0–999)
+ *  - ca_cod            payment method ids sent as cash on delivery
+ *  - ca_note           the customer's note in the remarks (after the
+ *                      order number)
+ *  - ca_complete       live: mark the order completed after its voucher
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -394,6 +417,24 @@ final class SHN_Settings {
 			'cx_carrier'        => '',
 			'cx_cod'            => array( 'cod' ),
 			'cx_note'           => true,
+
+			'ca_mode'           => 'off',
+			'ca_carrier'        => '',
+			'ca_endpoint'       => '',
+			'ca_http_ok'        => false,
+			'ca_live_pel'       => '',
+			'ca_live_sub'       => '',
+			'ca_live_user'      => '',
+			'ca_test_pel'       => '',
+			'ca_test_sub'       => '',
+			'ca_test_user'      => '',
+			'ca_pieces'         => 1,
+			'ca_weight'         => 0.5,
+			'ca_weight_products' => true,
+			'ca_sur'            => array( 0, 0, 0 ),
+			'ca_cod'            => array( 'cod' ),
+			'ca_note'           => true,
+			'ca_complete'       => false,
 		);
 	}
 
@@ -596,6 +637,41 @@ final class SHN_Settings {
 			}
 		}
 
+		// Courier (API).
+		$s['ca_mode']     = self::pick( $raw, 'ca_mode', array( 'off', 'test', 'live' ), $d['ca_mode'] );
+		$ca_carrier       = isset( $raw['ca_carrier'] ) && is_string( $raw['ca_carrier'] ) ? sanitize_key( $raw['ca_carrier'] ) : '';
+		$s['ca_carrier']  = in_array( $ca_carrier, array_column( $s['tr_carriers'], 'id' ), true ) ? $ca_carrier : '';
+		$s['ca_endpoint'] = isset( $raw['ca_endpoint'] ) && is_string( $raw['ca_endpoint'] ) ? self::endpoint( $raw['ca_endpoint'] ) : '';
+		foreach ( array( 'ca_http_ok', 'ca_weight_products', 'ca_note', 'ca_complete' ) as $k ) {
+			$s[ $k ] = isset( $raw[ $k ] ) ? (bool) $raw[ $k ] : $d[ $k ];
+		}
+		foreach ( array( 'live', 'test' ) as $set ) {
+			foreach ( array( 'pel', 'sub', 'user' ) as $f ) {
+				$k       = 'ca_' . $set . '_' . $f;
+				$v       = isset( $raw[ $k ] ) && is_scalar( $raw[ $k ] ) ? trim( (string) $raw[ $k ] ) : '';
+				$s[ $k ] = self::code( $v, 'user' === $f );
+			}
+		}
+		$s['ca_pieces'] = isset( $raw['ca_pieces'] ) && is_numeric( $raw['ca_pieces'] ) ? min( 99, max( 1, (int) $raw['ca_pieces'] ) ) : $d['ca_pieces'];
+		$w              = isset( $raw['ca_weight'] ) ? self::amount( $raw['ca_weight'] ) : 0.0;
+		$s['ca_weight'] = $w > 0 ? min( 99999.0, round( $w, 3 ) ) : $d['ca_weight'];
+		$s['ca_sur']    = array( 0, 0, 0 );
+		if ( isset( $raw['ca_sur'] ) && is_array( $raw['ca_sur'] ) ) {
+			foreach ( array_slice( array_values( $raw['ca_sur'] ), 0, 3 ) as $i => $v ) {
+				$s['ca_sur'][ $i ] = is_scalar( $v ) && is_numeric( $v ) ? min( 999, max( 0, (int) $v ) ) : 0;
+			}
+		}
+		$s['ca_cod'] = $d['ca_cod'];
+		if ( isset( $raw['ca_cod'] ) && is_array( $raw['ca_cod'] ) ) {
+			$s['ca_cod'] = array();
+			foreach ( $raw['ca_cod'] as $gw ) {
+				$gw = is_string( $gw ) ? sanitize_key( $gw ) : '';
+				if ( '' !== $gw && strlen( $gw ) <= 100 && ! in_array( $gw, $s['ca_cod'], true ) && count( $s['ca_cod'] ) < 20 ) {
+					$s['ca_cod'][] = $gw;
+				}
+			}
+		}
+
 		// Texts (Bible §14.17): plain text, length limit, empty English → Greek.
 		foreach ( self::TEXTS as $k => $len ) {
 			$s[ $k ] = array();
@@ -662,6 +738,41 @@ final class SHN_Settings {
 			return '';
 		}
 		return str_replace( $token, self::NUMBER, $clean );
+	}
+
+	/**
+	 * A courier web service address: http or https, a host (name or public
+	 * IPv4), an optional port and path, no user, query or fragment, at most
+	 * 200 characters; '' when it is not one. Whether the host is public is
+	 * checked again on every call (Noxpress_Safe::public_get()).
+	 */
+	public static function endpoint( string $url ): string {
+		$url = trim( $url );
+		if ( '' === $url || strlen( $url ) > 200 || ! preg_match( '#^https?://#i', $url ) ) {
+			return '';
+		}
+		$p = wp_parse_url( $url );
+		if ( ! is_array( $p ) || empty( $p['host'] ) || isset( $p['user'] ) || isset( $p['pass'] ) || isset( $p['query'] ) || isset( $p['fragment'] ) ) {
+			return '';
+		}
+		$host = strtolower( (string) $p['host'] );
+		if ( ! preg_match( '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/', $host ) && ! filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+			return '';
+		}
+		$port = isset( $p['port'] ) ? (int) $p['port'] : 0;
+		if ( isset( $p['port'] ) && ( $port < 1 || $port > 65535 ) ) {
+			return '';
+		}
+		$path = isset( $p['path'] ) ? (string) $p['path'] : '';
+		if ( '' !== $path && ! preg_match( '#^/[A-Za-z0-9._~/-]*$#', $path ) ) {
+			return '';
+		}
+		return strtolower( (string) $p['scheme'] ) . '://' . $host . ( $port ? ':' . $port : '' ) . ( '/' === $path ? '' : $path );
+	}
+
+	/** A courier account code: letters, digits, - and _ (digits only for $digits), at most 40. */
+	private static function code( string $v, bool $digits ): string {
+		return preg_match( $digits ? '/^\d{1,20}$/' : '/^[A-Za-z0-9_-]{1,40}$/', $v ) ? $v : '';
 	}
 
 	/** Shipping class slugs: unique, at most MAX_CLASSES. */

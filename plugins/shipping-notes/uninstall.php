@@ -1,19 +1,23 @@
 <?php
 /**
- * Shipping Notes — uninstall.php (v1.7.0)
+ * Shipping Notes — uninstall.php (v1.8.0)
  *
  * Deleted:
  *  - Option shn_settings.
  *  - Transients shn_aui_msg_{uid} (PRG notices) and shn_tr_warn_{uid}
  *    (orders completed without a tracking number, 1.6.0) and shn_cx_skip_{uid}
  *    (orders left out of a courier export, 1.7.0).
+ *  - Courier (API), 1.8.0: the sealed passwords shn_ca_secret_live /
+ *    shn_ca_secret_test, order locks shn_ca_lock_{id}, transients
+ *    shn_ca_msg_{uid} (notices) and shn_ca_tt_{order} (tracking).
  *  - Product meta _shn_prep_min, _shn_prep_max, _shn_available_from.
  *  - Product category meta shn_prep_min, shn_prep_max.
  *  - Multisite: every site ONCE (the main site included in the loop).
  *
  * Kept: the parcel name on shipping lines of orders (meta shn_parcel,
  * 1.1.0) and the tracking numbers typed on orders (meta _shn_tracking,
- * 1.6.0), and the courier export time (meta _shn_cx_exported, 1.7.0):
+ * 1.6.0), the courier export time (meta _shn_cx_exported, 1.7.0) and the
+ * courier voucher (meta _shn_ca_voucher / _shn_ca_pending, 1.8.0):
  * they are part of the order record (Bible §12). The rs_lang user
  * meta belongs to Revenue Splitter and is not touched.
  */
@@ -27,6 +31,8 @@ function shn_uninstall_site(): void {
 	global $wpdb;
 
 	delete_option( 'shn_settings' );
+	delete_option( 'shn_ca_secret_live' );
+	delete_option( 'shn_ca_secret_test' );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-off uninstall cleanup.
 	$wpdb->query(
@@ -38,6 +44,19 @@ function shn_uninstall_site(): void {
 			$wpdb->esc_like( '_transient_timeout_shn_tr_warn_' ) . '%',
 			$wpdb->esc_like( '_transient_shn_cx_skip_' ) . '%',
 			$wpdb->esc_like( '_transient_timeout_shn_cx_skip_' ) . '%'
+		)
+	);
+
+	// Courier (API), 1.8.0.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-off uninstall cleanup.
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( 'shn_ca_lock_' ) . '%',
+			$wpdb->esc_like( '_transient_shn_ca_msg_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_shn_ca_msg_' ) . '%',
+			$wpdb->esc_like( '_transient_shn_ca_tt_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_shn_ca_tt_' ) . '%'
 		)
 	);
 

@@ -5,7 +5,7 @@ Tags: woocommerce, free shipping, delivery time, tracking number, printful
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.8.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -87,6 +87,16 @@ Two messages for your customers: how much is left for free shipping (with a prog
 * On the order screen, a «Download Excel» button gives the file for that one order (1.7.1).
 * Ability `shipping-notes/courier-export` (read-only) returns the same file as base64. The .xlsx is written and read without any library.
 
+**Courier (API)**
+
+* Courier vouchers straight from the order, through the courier's own web service: no Excel round trip. First courier: AllOver (its «PEL» SOAP service). Off by default; a shop manager's tool, visitors see nothing.
+* Order screen box (classic and HPOS): «Create voucher» with parcels, weight (sum of the products' weights, else a default) and cash on delivery for that order; then the voucher number, the courier's label PDF (A6 or A4), the shipment's status and «Cancel voucher». Bulk actions: create vouchers and download labels (one .zip).
+* Live: the voucher number becomes the order's tracking number, so the «Completed order» email carries it (optionally the order is completed at once). Test: separate test credentials (e.g. the courier's demo user); test vouchers never reach a customer.
+* One voucher per order: a lock around each request, and after a request without an answer a new try needs «I checked, no voucher was made», so a slow answer never becomes two paid vouchers.
+* Passwords sealed with your wp-config.php salts (or constants SHN_CA_LIVE_PASS / SHN_CA_TEST_PASS), bound to the address and codes they were typed for, never shown or exported. AllOver's service is plain http://: live needs an explicit confirmation in the settings.
+* Privacy: the courier receives the recipient's name, shipping address, phones, the order number and note and the cash on delivery amount, only for the delivery. Only the voucher number stays on the order; the courier's status is cached for 30 minutes. A suggested privacy policy text is added under Settings → Privacy.
+* Abilities `shipping-notes/courier-api-create` (dry run by default), `courier-api-status`, `courier-api-label`.
+
 == Installation ==
 
 1. Make sure WooCommerce is installed and active.
@@ -127,6 +137,12 @@ The free shipping bar does. The parcel names, the "two parcels" message and the 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.8.0 =
+* New module «Courier (API)» (tab of its own, off by default, test and live): courier vouchers through the courier's web service, first driver AllOver PEL (SOAP, written without ext-soap). Order screen box: create voucher (parcels, weight, cash on delivery), label PDF A6/A4, status (tracking), cancel. Bulk actions: create vouchers (up to 50) and labels as one .zip.
+* Live voucher numbers go to the order's tracking numbers (carrier of the module), so the «Completed order» email carries them; optional «complete the order». Test vouchers stay on the order only (meta `_shn_ca_voucher`, mode test).
+* One voucher per order (lock + meta; after a request without an answer, a new try needs an explicit confirmation). Passwords sealed with the salts (or wp-config.php constants), bound to endpoint and codes, never exported; changing the endpoint needs manage_options; live over plain http:// needs an explicit confirmation.
+* Abilities `shipping-notes/courier-api-create` (dry_run by default), `courier-api-status`, `courier-api-label`. Suggested privacy policy text for the data sent to the courier.
 
 = 1.7.1 =
 * Courier (Excel): a «Courier (Excel)» box on the order screen (classic and HPOS) with a «Download Excel (<carrier>)» button that downloads the .xlsx for that one order (same file as the bulk action; the order is marked as exported). Shown only for orders whose shipping method goes to the module's carrier. When the order lacks recipient, address, area, postcode or phone, the button is disabled and the missing fields are listed; an order already exported can be downloaded again and shows «Exported on …».

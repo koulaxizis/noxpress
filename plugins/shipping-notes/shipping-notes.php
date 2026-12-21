@@ -2,8 +2,8 @@
 /**
  * Plugin Name:          Shipping Notes
  * Plugin URI:           https://noxpress.tech
- * Description:          Μηνύματα αποστολής για τον πελάτη, χωρίς plugins τρίτων: «Απομένουν Χ € για δωρεάν αποστολή» με μπάρα προόδου σε καλάθι, mini-cart και ταμείο και μια γραμμή κάτω από το κουμπί του προϊόντος (όριο από τις ζώνες αποστολής του WooCommerce, κλασικό και block καλάθι), και «Παράδοση σε Χ–Ψ εργάσιμες» στη σελίδα προϊόντος, ανά μέθοδο αποστολής, κατηγορία και προϊόν, με cut-off, εργάσιμες και αργίες. Για καλάθια σε δύο δέματα (π.χ. Printful): ονόματα δεμάτων, μήνυμα, ελληνικές ετικέτες και τα δέματα στην παραγγελία. Κανόνες αποστολής: σταθερή χρέωση για τα προϊόντα κατά παραγγελία και δωρεάν αποστολή μόνο για τις κατηγορίες που διαλέγεις. Παρακολούθηση αποστολής: ο αριθμός και ο σύνδεσμος παρακολούθησης στο email «Ολοκληρωμένη παραγγελία» και στον λογαριασμό του πελάτη (BOX NOW αυτόματα, courier από πλαίσιο στην παραγγελία). Courier (Excel): οι παραγγελίες σε αρχείο Excel για το πρόγραμμα της μεταφορικής και οι αριθμοί των vouchers πίσω στις παραγγελίες.
- * Version:              1.7.1
+ * Description:          Μηνύματα αποστολής για τον πελάτη, χωρίς plugins τρίτων: «Απομένουν Χ € για δωρεάν αποστολή» με μπάρα προόδου σε καλάθι, mini-cart και ταμείο και μια γραμμή κάτω από το κουμπί του προϊόντος (όριο από τις ζώνες αποστολής του WooCommerce, κλασικό και block καλάθι), και «Παράδοση σε Χ–Ψ εργάσιμες» στη σελίδα προϊόντος, ανά μέθοδο αποστολής, κατηγορία και προϊόν, με cut-off, εργάσιμες και αργίες. Για καλάθια σε δύο δέματα (π.χ. Printful): ονόματα δεμάτων, μήνυμα, ελληνικές ετικέτες και τα δέματα στην παραγγελία. Κανόνες αποστολής: σταθερή χρέωση για τα προϊόντα κατά παραγγελία και δωρεάν αποστολή μόνο για τις κατηγορίες που διαλέγεις. Παρακολούθηση αποστολής: ο αριθμός και ο σύνδεσμος παρακολούθησης στο email «Ολοκληρωμένη παραγγελία» και στον λογαριασμό του πελάτη (BOX NOW αυτόματα, courier από πλαίσιο στην παραγγελία). Courier (Excel): οι παραγγελίες σε αρχείο Excel για το πρόγραμμα της μεταφορικής και οι αριθμοί των vouchers πίσω στις παραγγελίες. Courier (API): vouchers κατευθείαν από την παραγγελία μέσω της υπηρεσίας της μεταφορικής (AllOver), με ετικέτα PDF, ακύρωση και κατάσταση αποστολής.
+ * Version:              1.8.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -50,6 +50,12 @@
  *                    program (tab + orders bulk action), its voucher
  *                    numbers back into the tracking numbers, ability
  *                    courier-export; loaded only when the module is on
+ *  - SHN_Courier_Api → module «Courier (API)» (1.8.0): vouchers through the
+ *                    courier's web service (box on the order screen, bulk
+ *                    actions, labels, cancel, tracking, abilities
+ *                    courier-api-*), test / live credentials sealed with
+ *                    the salts; loaded only when the module is not off
+ *  - SHN_Allover_Pel → its driver for AllOver's PEL SOAP service
  *  - SHN_Fields    → preparation days and release date on products and
  *                    product categories
  *  - SHN_Admin_UI  → menu, settings page with tabs, preview, backup, footer
@@ -80,7 +86,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHN_VERSION', '1.7.1' );
+define( 'SHN_VERSION', '1.8.0' );
 define( 'SHN_FILE', __FILE__ );
 define( 'SHN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SHN_URL', plugin_dir_url( __FILE__ ) );
@@ -137,6 +143,11 @@ final class Shipping_Notes {
 		if ( $cx ) {
 			require_once SHN_PATH . 'includes/class-courier-export.php';
 		}
+		$ca = 'off' !== SHN_Settings::get()['ca_mode'];
+		if ( $ca ) {
+			require_once SHN_PATH . 'includes/class-allover-pel.php';
+			require_once SHN_PATH . 'includes/class-courier-api.php';
+		}
 
 		// Emergency switch (Bible §14): no front-end hook at all. The blocks
 		// stay registered (empty output) so the editor keeps them valid.
@@ -150,6 +161,9 @@ final class Shipping_Notes {
 			SHN_Abilities::init();
 			if ( $cx ) {
 				SHN_Courier_Export::init();
+			}
+			if ( $ca ) {
+				SHN_Courier_Api::init();
 			}
 		}
 
