@@ -1,6 +1,6 @@
 {
-  "display": 2637,
-  "total": 2637,
+  "display": 2638,
+  "total": 2638,
   "offset": 5,
   "updated": "2026-12-21",
   "assets": {
@@ -3258,7 +3258,11 @@
     },
     "915105679": {
       "file": "nox-sn-1.8.0/shipping-notes.zip",
-      "count": 2
+      "count": 3
+    },
+    "915398630": {
+      "file": "nox-oc-1.8.0/oros-connect.zip",
+      "count": 0
     }
   },
   "android": {
@@ -3526,7 +3530,7 @@
       "estimate": 12,
       "fdroid": 2,
       "github": 201,
-      "manager": 13
+      "manager": 14
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
