@@ -8,7 +8,8 @@
  *                  checked ones), "Μορφές" (format registry), "Upsells"
  *                  (cleanup with preview, progress bar, restore),
  *                  "Βιβλία" (1.3.0, PFM_Book_Admin: book details for
- *                  schema and the table, pages from the description)
+ *                  schema and the table, pages from the description),
+ *                  "Ενιαία τιμή" (1.6.0, PFM_Fixed_Admin)
  *  - pfm-settings  mode, test mode, block, list line, upsell hiding,
  *                  backup (export / import JSON)
  *
@@ -40,6 +41,7 @@ final class PFM_Admin_UI {
 		'formats' => 'Μορφές',
 		'upsells' => 'Upsells',
 		'book'    => 'Βιβλία',
+		'fixed'   => 'Ενιαία τιμή',
 	);
 
 	public static function init(): void {
@@ -197,6 +199,12 @@ final class PFM_Admin_UI {
 				self::render_formats();
 			} elseif ( 'upsells' === $tab ) {
 				self::render_upsells();
+			} elseif ( 'fixed' === $tab ) {
+				PFM_Fixed_Admin::render(
+					static function () {
+						self::nonce_field();
+					}
+				);
 			} elseif ( 'book' === $tab ) {
 				PFM_Book_Admin::render(
 					static function () {
@@ -967,6 +975,10 @@ final class PFM_Admin_UI {
 				$msgs = PFM_Book_Admin::handle( $action );
 				$back = self::SLUG_MAIN . '&tab=book';
 				break;
+			case 'save_fixed':
+				$msgs = PFM_Fixed_Admin::handle( $action );
+				$back = self::SLUG_MAIN . '&tab=fixed';
+				break;
 			default:
 				$msgs = array( self::msg( 'error', __( 'Άγνωστη ενέργεια.', 'product-formats' ) ) );
 		}
@@ -974,7 +986,7 @@ final class PFM_Admin_UI {
 		PFM_Works::flush();
 
 		$s = PFM_Settings::get();
-		if ( 'save_settings' !== $action && 0 !== strpos( $action, 'pages_' ) && 'save_book' !== $action && empty( $s['enabled'] ) && PFM_Works::count() ) {
+		if ( 'save_settings' !== $action && 0 !== strpos( $action, 'pages_' ) && 'save_book' !== $action && 'save_fixed' !== $action && empty( $s['enabled'] ) && PFM_Works::count() ) {
 			$msgs[] = self::msg( 'warning', __( 'Το μπλοκ δεν φαίνεται ακόμα στο front end: ενεργοποίησέ το από τις Ρυθμίσεις (με τη λειτουργία δοκιμής ενεργή, το βλέπεις μόνο εσύ).', 'product-formats' ) );
 		}
 
@@ -1460,6 +1472,7 @@ final class PFM_Admin_UI {
 					PFM_Settings::OPT_SETTINGS => PFM_Settings::get(),
 					PFM_Settings::OPT_FORMATS  => PFM_Settings::formats(),
 					PFM_Book::OPT              => PFM_Book::get(),
+					PFM_Fixed_Price::OPT       => PFM_Fixed_Price::get(),
 				),
 				'works'   => $works,
 			);
@@ -1542,6 +1555,15 @@ final class PFM_Admin_UI {
 			} else {
 				++$bad;
 				$msgs[] = self::msg( 'error', __( 'Οι ρυθμίσεις βιβλίων δεν ήταν έγκυρες και δεν άλλαξαν.', 'product-formats' ) );
+			}
+		}
+		if ( isset( $opts[ PFM_Fixed_Price::OPT ] ) ) {
+			if ( is_array( $opts[ PFM_Fixed_Price::OPT ] ) ) {
+				PFM_Fixed_Price::save( $opts[ PFM_Fixed_Price::OPT ] );
+				++$ok;
+			} else {
+				++$bad;
+				$msgs[] = self::msg( 'error', __( 'Οι ρυθμίσεις της ενιαίας τιμής δεν ήταν έγκυρες και δεν άλλαξαν.', 'product-formats' ) );
 			}
 		}
 		if ( isset( $state['works'] ) ) {

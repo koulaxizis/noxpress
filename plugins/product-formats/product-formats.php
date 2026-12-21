@@ -3,7 +3,7 @@
  * Plugin Name:          Product Formats
  * Plugin URI:           https://noxpress.tech
  * Description:          Ομαδοποιεί τα προϊόντα που είναι το ίδιο έργο σε άλλη μορφή (έντυπο, ebook, ηχητικό βιβλίο, ταινία, μουσική ή δικές σου μορφές) και δείχνει στη σελίδα κάθε προϊόντος το μπλοκ «Διαθέσιμες μορφές» με ετικέτα, τιμή και σύνδεσμο. Προτείνει ομάδες από τίτλους, slugs και upsells, και καθαρίζει με ασφάλεια τα upsells που έκαναν αυτή τη δουλειά.
- * Version:              1.5.0
+ * Version:              1.6.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -40,6 +40,10 @@
  *                      from the shop's attributes
  *  - PFM_Book_Admin  → tab "Βιβλία": book settings and the "Pages from
  *                      the description" tool (preview, batches, undo)
+ *  - PFM_Fixed_Price → fixed book price (1.6.0): release month, floor,
+ *                      safety net, index, abilities, attention items
+ *  - PFM_Fixed_Admin → tab "Ενιαία τιμή", product fields, products list
+ *                      column and filter, notices
  *  - PFM_Admin_UI    → menu, pages, PRG routes, AJAX, backup, footer
  *
  * Front-end rules (Bible §14): nothing changes until enabled; test mode
@@ -53,14 +57,17 @@
  * pfm_get_work( $product_id ) and the filter `pfm_formats`; 1.3.0 adds the
  * filter `pfm_book_schema( $node, $product )`. The book schema goes into
  * the Product node WooCommerce / Search Signals / Rank Math already print
- * (after Featured Creators), never a second node (Bible §14.38).
+ * (after Featured Creators), never a second node (Bible §14.38). 1.6.0
+ * answers the filters noxpress_book_price_floor( null, $product ) and
+ * noxpress_book_price_info( null, $product ) for every plugin (Bible §14
+ * «Ενιαία τιμή βιβλίου») and gathers noxpress_book_price_offers.
  *
  * Deviations from the Bible: none.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PFM_VERSION', '1.5.0' );
+define( 'PFM_VERSION', '1.6.0' );
 define( 'PFM_FILE', __FILE__ );
 define( 'PFM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PFM_URL', plugin_dir_url( __FILE__ ) );
@@ -104,10 +111,15 @@ final class Product_Formats {
 		require_once PFM_PATH . 'includes/class-works.php';
 		require_once PFM_PATH . 'includes/class-front.php';
 		require_once PFM_PATH . 'includes/class-book.php';
+		require_once PFM_PATH . 'includes/class-fixed-price.php';
 
 		// The taxonomy and the save hooks keep the member map right even with
 		// PFM_DISABLE: they never print anything.
 		PFM_Works::init();
+
+		// Fixed book price (1.6.0): the filters other plugins ask, abilities
+		// and attention items always; its safety net stops with PFM_DISABLE.
+		PFM_Fixed_Price::init();
 
 		// Emergency switch (Bible §14): no front-end hook at all.
 		if ( ! self::killed() ) {
@@ -120,8 +132,10 @@ final class Product_Formats {
 			require_once PFM_PATH . 'includes/class-upsells.php';
 			require_once PFM_PATH . 'includes/class-product-tab.php';
 			require_once PFM_PATH . 'includes/class-book-admin.php';
+			require_once PFM_PATH . 'includes/class-fixed-price-admin.php';
 			require_once PFM_PATH . 'includes/class-admin-ui.php';
 			PFM_Product_Tab::init();
+			PFM_Fixed_Admin::init();
 			PFM_Admin_UI::init();
 		}
 	}

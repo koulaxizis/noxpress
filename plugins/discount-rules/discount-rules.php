@@ -3,7 +3,7 @@
  * Plugin Name:          Discount Rules
  * Plugin URI:           https://noxpress.tech
  * Description:          Κανόνες εκπτώσεων για το WooCommerce με ημερομηνίες έναρξης και λήξης: προσφορά σε προϊόντα και κατηγορίες, κλιμακωτή έκπτωση ποσότητας, «πάρε Χ πλήρωσε Υ» και έκπτωση στο σύνολο του καλαθιού. Ένας κανόνας ανά γραμμή, ανώτατο όριο ανά παραγγελία, χαμηλότερη τιμή 30 ημερών και ιστορικό αλλαγών.
- * Version:              1.2.4
+ * Version:              1.3.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -46,6 +46,8 @@
  *  - DSR_History        → the price history for the lowest 30-day price
  *                         (table {prefix}dsr_prices, daily job)
  *  - DSR_Abilities      → read-only abilities (rules, preview)
+ *  - DSR_Fixed          → fixed book price (1.3.0): the rules that touch
+ *                         books in their window (offers list, warning)
  *  - DSR_Admin_UI       → menu, plugin page (rules, rule form, test cart,
  *                         history, settings, texts, tools), footer
  *
@@ -68,10 +70,15 @@
  *  - Customer coupons do not apply to lines that already have a rule (a
  *    100 % coupon, free copies, still does, as in Product Bundles).
  *  - On any error the cart keeps the normal prices, never a zero price.
+ *  - 1.3.0: a book in its fixed book price window (filter
+ *    noxpress_book_price_floor, Bible §14) never goes below its floor,
+ *    like a category limit, and the cart rule leaves it out.
  *
  * Cooperation (Bible §6): public API dsr_get_price(), dsr_get_item_rule();
  * action dsr_rules_changed( int[] $rule_ids ); filters dsr_eligible,
- * dsr_line_discount, dsr_text. Reads tra_is_trade() (Trade Accounts),
+ * dsr_line_discount, dsr_text. Asks noxpress_book_price_floor and
+ * noxpress_book_price_window, adds to noxpress_book_price_offers (1.3.0).
+ * Reads tra_is_trade() (Trade Accounts),
  * bkf_get_source() (Book Feed), tfi_get_source() (Trade Feed Import),
  * por_get_release() (Pre-Orders) when they exist; gives Theme Patcher's
  * badge its percentage through tp_sale_badge_text.
@@ -90,7 +97,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DSR_VERSION', '1.2.4' );
+define( 'DSR_VERSION', '1.3.0' );
 define( 'DSR_FILE', __FILE__ );
 define( 'DSR_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DSR_URL', plugin_dir_url( __FILE__ ) );
@@ -140,10 +147,12 @@ final class Discount_Rules {
 		require_once DSR_PATH . 'includes/class-order.php';
 		require_once DSR_PATH . 'includes/class-front.php';
 		require_once DSR_PATH . 'includes/class-abilities.php';
+		require_once DSR_PATH . 'includes/class-fixed-price.php';
 
 		DSR_Rules::init();
 		DSR_History::init();
 		DSR_Abilities::init();
+		DSR_Fixed::init();
 
 		// The cart and the order hooks run even with DSR_DISABLE: with it
 		// (or with the mode off) they only put the normal prices back on a

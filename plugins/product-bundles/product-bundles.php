@@ -3,7 +3,7 @@
  * Plugin Name:          Product Bundles
  * Plugin URI:           https://noxpress.tech
  * Description:          Πακέτα προϊόντων για το WooCommerce: νέος τύπος προϊόντος «Πακέτο» με προϊόντα (και επιλογή μεγέθους από τον πελάτη), έκπτωση % ή τελική τιμή, τιμή και διαθεσιμότητα από τα προϊόντα. Στην παραγγελία μπαίνει κάθε προϊόν με το δικό του απόθεμα, ΦΠΑ και ποσοστά, και η έκπτωση φαίνεται ως έκπτωση στα Revenue Splitter, Store Pulse και WooCommerce.
- * Version:              1.2.3
+ * Version:              1.3.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -55,6 +55,10 @@
  *
  * Cooperation (Bible §6): fires noxpress_products_changed after bundles
  * are rebuilt. Filter for others: pbn_text. Public API: pbn_get_item_bundle().
+ * 1.3.0: asks noxpress_book_price_floor / noxpress_book_price_info (fixed
+ * book price, Bible §14) and adds to noxpress_book_price_offers and
+ * noxpress_attention_items (PBN_Fixed); abilities product-bundles/get and
+ * product-bundles/discount-set (PBN_Abilities).
  *
  * Deviations from the Bible (with reason):
  *  - §14.3 / §14.4: the cart and order hooks run whatever the mode, with
@@ -75,7 +79,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PBN_VERSION', '1.2.3' );
+define( 'PBN_VERSION', '1.3.0' );
 define( 'PBN_FILE', __FILE__ );
 define( 'PBN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PBN_URL', plugin_dir_url( __FILE__ ) );
@@ -147,6 +151,8 @@ final class Product_Bundles {
 		require_once PBN_PATH . 'includes/class-cart.php';
 		require_once PBN_PATH . 'includes/class-order.php';
 		require_once PBN_PATH . 'includes/class-front.php';
+		require_once PBN_PATH . 'includes/class-fixed-price.php';
+		require_once PBN_PATH . 'includes/class-abilities.php';
 
 		// The product class, before anything loads a product.
 		add_filter( 'woocommerce_product_class', array( __CLASS__, 'product_class' ), 20, 2 );
@@ -156,6 +162,10 @@ final class Product_Bundles {
 		PBN_Bundle::init();
 		PBN_Cart::init();
 		PBN_Order::init();
+
+		// 1.3.0: fixed book price checks (read only) and abilities.
+		PBN_Fixed::init();
+		PBN_Abilities::init();
 
 		// Emergency switch (Bible §14): no product page form.
 		if ( ! self::killed() ) {

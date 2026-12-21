@@ -247,6 +247,10 @@ final class DSR_Lang {
 		'Το Discount Rules χρειάζεται το WooCommerce ενεργό — το plugin παραμένει ανενεργό μέχρι να ενεργοποιηθεί.' => 'Discount Rules requires WooCommerce to be active — the plugin stays inactive until it is activated.',
 		// 1.2.0: art. 9ι.
 		'Άρθρο 9ι ν. 2251/1994: για προϊόν που κυκλοφορεί λιγότερο από 30 ημέρες η αναφορά είναι η χαμηλότερη τιμή από την κυκλοφορία του, και σε σταδιακές μειώσεις μέσα σε 60 ημέρες είναι η τιμή πριν από την πρώτη μείωση. Το plugin τα εφαρμόζει και τα δύο αυτόματα από το ιστορικό τιμών. Ο νόμος αφορά κάθε ανακοίνωση μείωσης, οπότε η επιλογή «Και κάτω από τις τιμές προσφοράς του ίδιου του WooCommerce» είναι η ασφαλέστερη.' => 'Art. 9ι of Greek law 2251/1994: for a product on the market for less than 30 days the reference is its lowest price since launch, and for progressive reductions within 60 days it is the price before the first reduction. The plugin applies both automatically from the price history. The law covers every announced reduction, so «Also under WooCommerce\'s own sale prices» is the safest choice.',
+		// 1.3.0: fixed book price.
+		'Δίνει σε %1$d βιβλία σε ενιαία τιμή περισσότερη έκπτωση από όση επιτρέπεται (π.χ. %2$s). Στο καλάθι και στη σελίδα κόβεται στο όριο.' => 'Gives %1$d books in the fixed price window more discount than allowed (e.g. %2$s). The cart and the product page cut it at the limit.',
+		'Ενιαία τιμή βιβλίου:' => 'Fixed book price:',
+		'αυτοί οι κανόνες αγγίζουν βιβλία σε ενιαία τιμή και κόβονται στο όριο: %s.' => 'these rules touch books in the fixed price window and are cut at the limit: %s.',
 	);
 
 	public static function init(): void {

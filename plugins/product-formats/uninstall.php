@@ -5,14 +5,16 @@
  * Full cleanup (nothing left after deactivate + delete):
  *  - Options: pfm_settings, pfm_formats, pfm_rejected,
  *    pfm_upsell_snapshots (the cleanup snapshots), pfm_book (book
- *    details settings), pfm_pages_run (the pages tool's undo list).
+ *    details settings), pfm_pages_run (the pages tool's undo list),
+ *    pfm_fixed (fixed book price settings, 1.6.0).
  *    The "Σελίδες" attribute and its terms stay: they are shop data.
  *  - Transients: pfm_aui_msg_{uid} (PRG notices), pfm_scan_{uid} (the
- *    last scan of the suggestions).
+ *    last scan of the suggestions), pfm_fixed_idx (books index) and
+ *    pfm_fixed_warn_{uid} (fixed price notices).
  *  - Works: the terms of the hidden pfm_work taxonomy with their term
  *    meta and product relationships (direct queries, because the taxonomy
  *    is not registered while uninstalling).
- *  - Product meta: _pfm_format, _pfm_variant.
+ *  - Product meta: _pfm_format, _pfm_variant, _pfm_release, _pfm_reprint.
  *  - Multisite: every site ONCE (the main site included in the loop).
  *
  * Upsells removed by the permanent cleanup are NOT restored: restoring is
@@ -36,9 +38,10 @@ function pfm_uninstall_site(): void {
 	delete_option( 'pfm_upsell_snapshots' );
 	delete_option( 'pfm_book' );
 	delete_option( 'pfm_pages_run' );
+	delete_option( 'pfm_fixed' );
 
 	// Transients: LIKE with escaped '_' (otherwise a wildcard).
-	foreach ( array( 'pfm_aui_msg_', 'pfm_scan_', 'pfm_pages_' ) as $pfm_prefix ) {
+	foreach ( array( 'pfm_aui_msg_', 'pfm_scan_', 'pfm_pages_', 'pfm_fixed_' ) as $pfm_prefix ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-off uninstall cleanup.
 		$wpdb->query(
 			$wpdb->prepare(
@@ -78,6 +81,8 @@ function pfm_uninstall_site(): void {
 
 	delete_post_meta_by_key( '_pfm_format' );
 	delete_post_meta_by_key( '_pfm_variant' );
+	delete_post_meta_by_key( '_pfm_release' );
+	delete_post_meta_by_key( '_pfm_reprint' );
 }
 
 if ( is_multisite() ) {

@@ -3,7 +3,7 @@
  * Plugin Name:          Book Feed
  * Plugin URI:           https://noxpress.tech
  * Description:          Τίτλοι άλλων εκδοτικών από κατάλογο βιβλίων (Bookpoint / ΟΣΔΕΛ) ως προϊόντα WooCommerce: αναζήτηση και εισαγωγή, κανόνες ανά εκδότη, καθημερινός συγχρονισμός τιμής και διαθεσιμότητας, κλείδωμα όσων διορθώνεις με το χέρι.
- * Version:              1.14.0
+ * Version:              1.15.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -52,8 +52,9 @@
  *                      autocomplete, product meta box
  *  - BKF_CLI         → wp book-feed status | search | sync
  *
- * Front end: nothing. The plugin adds no hook, asset or output on the
- * front end; what visitors see are ordinary WooCommerce products.
+ * Front end: nothing. The plugin adds no asset or output on the front
+ * end; what visitors see are ordinary WooCommerce products. Its one data
+ * filter there (1.15.0) is noxpress_book_price_dates, read only.
  *
  * Data (Bible §12): products, their images and their categories / terms
  * are store data and stay after uninstall, unless "Delete the imported
@@ -62,7 +63,9 @@
  *
  * Cooperation (Bible §6): fires noxpress_products_changed( $ids ) after
  * each import / sync step that changed products. Public API:
- * bkf_get_source( $product_id ). Shipping times: Shipping Notes reads the
+ * bkf_get_source( $product_id ). 1.15.0: answers noxpress_book_price_dates
+ * (fixed book price, Bible §14) from the catalogue's price_valid_until.
+ * Shipping times: Shipping Notes reads the
  * preparation days of the product category the titles go into, so no
  * code is needed here.
  *
@@ -71,7 +74,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BKF_VERSION', '1.14.0' );
+define( 'BKF_VERSION', '1.15.0' );
 define( 'BKF_FILE', __FILE__ );
 define( 'BKF_PATH', plugin_dir_path( __FILE__ ) );
 define( 'BKF_URL', plugin_dir_url( __FILE__ ) );
@@ -124,19 +127,19 @@ final class Book_Feed {
 		require_once BKF_PATH . 'includes/class-square.php';
 		require_once BKF_PATH . 'includes/class-publishers.php';
 		require_once BKF_PATH . 'includes/class-abilities.php';
+		require_once BKF_PATH . 'includes/class-guard.php';
 
 		BKF_Sync::init();
 		BKF_Bulk::init();
 		BKF_Square::init();
 		BKF_Publishers::init();
 		BKF_Abilities::init();
+		BKF_Guard::init();
 		add_action( 'added_term_meta', array( 'BKF_Importer', 'brand_logo' ), 10, 4 );
 		add_action( 'updated_term_meta', array( 'BKF_Importer', 'brand_logo' ), 10, 4 );
 
 		if ( is_admin() ) {
-			require_once BKF_PATH . 'includes/class-guard.php';
 			require_once BKF_PATH . 'includes/class-admin-ui.php';
-			BKF_Guard::init();
 			BKF_Admin_UI::init();
 		}
 

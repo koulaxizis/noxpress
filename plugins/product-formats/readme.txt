@@ -5,7 +5,7 @@ Tags: woocommerce, product formats, ebook, audiobook, linked products
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -48,6 +48,13 @@ Many shops sell one work as separate products, one per format: a printed book, i
 * "Publication details" table on the product page (format, ISBN, pages, year, binding, dimensions, language, edition, series; only filled rows), below the product meta, above the tabs, or with `[nox_book_details]`.
 * "Pages from the description" tool: finds "176 pages" style phrases in descriptions, shows a preview, writes only the checked rows to a "Pages" attribute (never over an existing value), and undoes exactly what it wrote.
 
+**Fixed book price (1.6.0)**
+
+* Tab "Ενιαία τιμή", off by default: a book may not be sold below a share of the publisher's price for some months from its release. Greek defaults (law 4549/2018): at most −10 % for 18 months, a reprint at most −20 % for 12 months. Every number is a setting, for any country. Not legal advice.
+* Release month and reprint month per product; without them the Pre-Orders date, the catalogue's date (Book Feed) or the publication year. Books without a date are listed.
+* Safety net: the price shown, the cart (also with bundles and discount rules) and coupons never take a book in its window below the floor. Trade accounts, gift cards and non-books are not limited.
+* Products list column and filter, warnings, one list of the offers that touch books in the window, notices and orOS Πίνακας signals when a window ends, abilities product-formats/fixed-price-status and fixed-price-set.
+
 **Safe by design:** off until enabled; test mode shows the block to shop managers only; `define( 'PFM_DISABLE', true );` in wp-config.php stops every front-end hook. No database writes on visitor requests: the member list of each work is stored when a product is saved, and caches (WooCommerce, WP Rocket, LiteSpeed) are purged for every product of a work that changes.
 
 * Public API for other plugins: `pfm_get_work( $product_id )` and the `pfm_formats` filter.
@@ -88,6 +95,14 @@ The plugin's options, works, product meta and transients are removed, including 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.6.0 =
+* New: tab "Ενιαία τιμή" (fixed book price, off by default). A book may not be sold below a share of the publisher's price (the regular price) for some months from its release. Greek defaults (law 4549/2018): at most −10 % for 18 months, a reprint at most −20 % for 12 months, a year only counts from January. Every number is a setting. Not legal advice.
+* New: release month and reprint month in the product's "Formats" tab. Without a month: the Pre-Orders date, a date another plugin gives (Book Feed's catalogue), or the publication year.
+* New: safety net (on with the section): the price and sale price shown, every cart line (also from Product Bundles and Discount Rules) and coupons never take a book in its window below the floor. Not limited: trade accounts, gift cards, non-books in a bundle, orders made by hand; a 100 % coupon (free copies) stays whole (setting).
+* New: column and filter "Ενιαία τιμή" in the products list, a warning when a sale price is below the floor, the list "Offers that touch books in the window", a notice when a window ended, books without a date.
+* New: filters noxpress_book_price_floor, noxpress_book_price_info, noxpress_book_price_window (answered) and noxpress_book_price_dates, noxpress_book_price_offers (gathered), for the other plugins. Attention items for the orOS Πίνακας (orOS Connect): books whose window ended in the last 30 days, sale prices below the floor.
+* New: abilities product-formats/fixed-price-status (read) and product-formats/fixed-price-set (release months by id, SKU or ISBN, dry run by default).
 
 = 1.5.0 =
 * New: an issue of a periodical (attribute issn or pa_issn, or Rank Math's additionalProperty issn, with a valid ISSN check digit) gets the type PublicationIssue, its issue number from the product name ("τεύχος 4ο", "issue 4", "#4") and isPartOf a Periodical with the ISSN, when "add Book type" is on. Product and its offer stay. Filter pfm_issue_schema.

@@ -94,6 +94,14 @@ final class PFM_Product_Tab {
 					</p>
 				</div>
 			<?php endif; ?>
+			<?php
+			/**
+			 * More fields in the tab (1.6.0: the fixed book price months).
+			 *
+			 * @param int $pid Product id.
+			 */
+			do_action( 'pfm_product_tab_after', $pid );
+			?>
 		</div>
 		<?php
 	}
