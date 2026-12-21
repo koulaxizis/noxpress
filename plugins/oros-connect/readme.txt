@@ -5,7 +5,7 @@ Tags: oros, newsletter, signup form, woocommerce, offers
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -103,6 +103,9 @@ The settings, the send log, queued sends, the last offers import and the transie
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.9.0 =
+* Data for orOS, «sales»: new slot `daily`, the completed sales of each of the last 56 days (`d` date, `o` orders, `g` gross), for the weekly sales chart of the orOS Πίνακας. Totals only, no customer data. Needs Store Pulse 1.10.0; without it the slot is left out and named in `errors` as `sales.daily`.
 
 = 1.8.0 =
 * Data for orOS, «sales»: each period also carries `processing: { count }`, the paid orders waiting to be sent (WooCommerce status «processing»), next to `pending`.

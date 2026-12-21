@@ -20,6 +20,9 @@
  * Areas of phase 1 (money), each switchable in WP admin:
  *  - sales       store-pulse/overview for today, this month, this year
  *                (1.8.0: + processing: { count } in each period)
+ *                (1.9.0: + slot daily = store-pulse/daily, last 56 days:
+ *                { days, start, end, daily: [{ d, o, g }], total }; optional,
+ *                Store Pulse 1.10.0+, else errors «sales.daily»)
  *  - titles      store-pulse/sales, this year, per product
  *  - stock       store-pulse/stock
  *  - splits      revenue-splitter/balances
@@ -86,6 +89,8 @@ final class ORC_Data {
 				'today' => array( 'store-pulse/overview', array( 'period' => 'today' ) ),
 				'month' => array( 'store-pulse/overview', array( 'period' => 'this_month' ) ),
 				'year'  => array( 'store-pulse/overview', array( 'period' => 'year' ) ),
+				// 1.9.0: completed sales per day, last 56 days (Store Pulse 1.10.0+).
+				'daily' => array( 'store-pulse/daily', array( 'days' => 56 ), true ),
 			),
 			'titles'     => array(
 				'year' => array(
@@ -351,7 +356,7 @@ final class ORC_Data {
 		}
 		$n = (int) wc_orders_count( 'processing' );
 		foreach ( $part as $slot => $v ) {
-			if ( is_array( $v ) ) {
+			if ( is_array( $v ) && 'daily' !== $slot ) {
 				$part[ $slot ]['processing'] = array( 'count' => $n );
 			}
 		}
