@@ -1,6 +1,6 @@
 # Checks the PHP code of the plugins on every PR and every push to main
 # (Bible §10; audit 2026-10-31 #8; push to main and PHPStan bootstrap from the
-# 2026-11 audit; tests, PHPStan level 5 and blocking PHPCS from Bible 1.213).
+# 2026-11 audit; tests, PHPStan level 5 and blocking PHPCS from Bible 1.214).
 #
 #  - lint:    php -l on PHP 7.4 (the suite minimum), 8.4, 8.5 and 8.6 (the newest),
 #             version headers and identical copies of Noxpress Core. Blocks.
