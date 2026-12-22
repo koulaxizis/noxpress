@@ -1,0 +1,3671 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$text of function __ expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/activity-log/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to an undefined method WC_Abstract_Order\:\:get_created_via\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/activity-log/includes/class-watch-wc.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/back-in-stock/includes/class-email-classes.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/back-in-stock/includes/class-emails.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../../plugins/back-in-stock/includes/class-front.php
+
+		-
+			message: '#^Parameter \#1 \$variation of function wc_get_formatted_variation expects array\|WC_Product_Variation, WC_Product given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/back-in-stock/includes/class-front.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/back-in-stock/includes/class-front.php
+
+		-
+			message: '#^Left side of && is always false\.$#'
+			identifier: booleanAnd.leftAlwaysFalse
+			count: 1
+			path: ../../plugins/book-feed/includes/class-admin-ajax.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/book-feed/includes/class-admin-ajax.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''unlink'' and ''sync''\|''take'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/book-feed/includes/class-admin-ajax.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/book-feed/includes/class-admin-ajax.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<non\-empty\-array\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../plugins/book-feed/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/book-feed/includes/class-admin-ui.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/book-feed/includes/class-client.php
+
+		-
+			message: '#^Parameter \#1 \$value of function wc_format_localized_decimal expects string, float given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/book-feed/includes/class-guard.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and non\-empty\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/book-feed/includes/class-guard.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-importer.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product_External\|WC_Product_Simple and ''set_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-importer.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../../plugins/book-feed/includes/class-importer.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/book-feed/includes/class-importer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/book-feed/includes/class-importer.php
+
+		-
+			message: '#^Method BKF_Pub_Price\:\:fetch\(\) never assigns null to &\$read so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-pub-price.php
+
+		-
+			message: '#^Method BKF_Pub_Price\:\:labelled\(\) never assigns null to &\$why so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-pub-price.php
+
+		-
+			message: '#^Method BKF_Pub_Price\:\:price\(\) never assigns null to &\$why so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-pub-price.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/book-feed/includes/class-publishers.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/book-feed/includes/class-record.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/book-feed/includes/class-settings.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/book-feed/includes/class-settings.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-square.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/book-feed/includes/class-square.php
+
+		-
+			message: '#^Method BKF_Square\:\:file\(\) should return string but returns WP_Error\.$#'
+			identifier: return.type
+			count: 3
+			path: ../../plugins/book-feed/includes/class-square.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/book-feed/includes/class-sync.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/book-preview/book-preview.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: ../../plugins/book-preview/includes/class-opens.php
+
+		-
+			message: '#^Offset decimal\-int\-string on array\<string, array\<string, int\>\> in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 2
+			path: ../../plugins/book-preview/includes/class-opens.php
+
+		-
+			message: '#^Offset string\|false on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/book-preview/includes/class-opens.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: ../../plugins/book-preview/includes/class-opens.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and numeric\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/book-preview/includes/class-pages.php
+
+		-
+			message: '#^Offset 2 on array\{1, int\<\-1, max\>, int\}\|array\{2, int, int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/book-preview/includes/class-pdf.php
+
+		-
+			message: '#^Property BPV_Pdf_Reader\:\:\$trailer \(BPV_Pdf_Dict\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: ../../plugins/book-preview/includes/class-pdf.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<int, array\<string, array\<string, array\{schedule\: string\|false, args\: array\<mixed\>, interval\?\: int\<0, max\>\}\>\>\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/book-preview/uninstall.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/broadcast/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/broadcast/includes/class-queue.php
+
+		-
+			message: '#^Static method BRC_Src_Products\:\:cats\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/broadcast/includes/sources/class-src-products.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and decimal\-int\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/broadcast/includes/sources/class-src-products.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/broadcast/includes/sources/class-src-products.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WooCommerce and ''is_store_api_request'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/checkout-extras/checkout-extras.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-coupon.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/checkout-extras/includes/class-coupon.php
+
+		-
+			message: '#^Property WC_Email\:\:\$id \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-coupon.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-coupon.php
+
+		-
+			message: '#^Instanceof between WC_Coupon and WC_Coupon will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-email-classes.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-emails.php
+
+		-
+			message: '#^Instanceof between WC_Coupon and WC_Coupon will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-emails.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-emails.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-emails.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Instanceof between WC_Cart and WC_Cart will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 4
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Instanceof between WP_Error and WP_Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Property WC_Email\:\:\$id \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 2
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-gift.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-privacy.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WooCommerce and ''is_store_api_request'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Instanceof between WP_Admin_Bar and WP_Admin_Bar will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Instanceof between WP_Error and WP_Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/checkout-extras/includes/class-vacation.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/data-migrator/engine/class-nm-dumper.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, array\<string, array\{schedule\: string\|false, args\: array\<mixed\>, interval\?\: int\<0, max\>\}\>\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/data-migrator/includes/class-abilities.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{schedule\: string\|false, args\: array\<mixed\>, interval\?\: int\<0, max\>\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: ../../plugins/data-migrator/includes/class-abilities.php
+
+		-
+			message: '#^Offset ''args'' on array\{schedule\: string\|false, args\: array\<mixed\>, interval\?\: int\<0, max\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/data-migrator/includes/class-abilities.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and ''7w03433gaen9rj3'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/data-migrator/includes/class-dropbox.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/data-migrator/includes/class-storage.php
+
+		-
+			message: '#^Instanceof between WC_Order_Item_Product and WC_Order_Item_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/discount-rules/discount-rules.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/discount-rules/discount-rules.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/discount-rules/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#1 \$value of function wc_format_localized_decimal expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-admin-ui.php
+
+		-
+			message: '#^Method DSR_Cart\:\:current\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-cart.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: ../../plugins/discount-rules/includes/class-cart.php
+
+		-
+			message: '#^Parameter \#1 \$regular_price of function wc_format_sale_price expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-cart.php
+
+		-
+			message: '#^Parameter \#2 \$sale_price of function wc_format_sale_price expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-cart.php
+
+		-
+			message: '#^Parameter \#1 \$regular_price of function wc_format_sale_price expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-front.php
+
+		-
+			message: '#^Parameter \#1 \$value of function wc_format_localized_decimal expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-front.php
+
+		-
+			message: '#^Parameter \#2 \$sale_price of function wc_format_sale_price expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-front.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-history.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_subtotal\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_subtotal_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_taxes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_taxes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/discount-rules/includes/class-order.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/discount-rules/includes/class-rules.php
+
+		-
+			message: '#^Parameter \#1 \$value of function wc_format_localized_decimal expects string, float given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/discount-rules/includes/class-rules.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/easy-withdrawal/easy-withdrawal.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-admin-ui.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-checkout.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-checkout.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-checkout.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-checkout.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-email-classes.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: ../../plugins/easy-withdrawal/includes/class-emails.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-emails.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-form.php
+
+		-
+			message: '#^Parameter \#1 \$text of function __ expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-form.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-privacy.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-requests.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: ../../plugins/easy-withdrawal/includes/class-rules.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-delivery.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-delivery.php
+
+		-
+			message: '#^Instanceof between DOMElement and DOMElement will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 6
+			path: ../../plugins/ebook-delivery/includes/class-epub.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-library.php
+
+		-
+			message: '#^Property WC_Email\:\:\$id \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-library.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-limits.php
+
+		-
+			message: '#^Offset 2 on array\{1, int\<\-1, max\>, int\}\|array\{2, int, int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-pdf.php
+
+		-
+			message: '#^Property EBD_Pdf_Reader\:\:\$trailer \(EBD_Pdf_Dict\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: ../../plugins/ebook-delivery/includes/class-pdf.php
+
+		-
+			message: '#^Call to an undefined method WC_Data_Store\:\:get_downloads\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/ebook-delivery/includes/class-privacy.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/events/events.php
+
+		-
+			message: '#^Offset ''term_id'' on array\{term_id\: decimal\-int\-string, term_taxonomy_id\: decimal\-int\-string\}\|array\{term_id\: int, term_taxonomy_id\: int\|decimal\-int\-string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/events/includes/class-abilities.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/events/includes/class-checkin.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 3
+			path: ../../plugins/events/includes/class-checkin.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/events/includes/class-email-update.php
+
+		-
+			message: '#^Offset ''term_id'' on array\{term_id\: decimal\-int\-string, term_taxonomy_id\: decimal\-int\-string\}\|array\{term_id\: int, term_taxonomy_id\: int\|decimal\-int\-string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/events/includes/class-metabox.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_attributes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/events/includes/class-tickets.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_price\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/events/includes/class-tickets.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 2
+			path: ../../plugins/events/includes/class-tickets.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/events/includes/class-tickets.php
+
+		-
+			message: '#^Parameter \#1 \$variation of function wc_get_formatted_variation expects array\|WC_Product_Variation, WC_Product given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/events/includes/class-tickets.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/events/includes/class-tickets.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 0 and 1\|2\|4\|6\|8\|10\|12 will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_image_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-lcp.php
+
+		-
+			message: '#^Offset 1 on array\{non\-falsy\-string, int, int, bool\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-lcp.php
+
+		-
+			message: '#^Offset 2 on array\{non\-falsy\-string, int, int, bool\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-lcp.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-optimize.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Sitemaps and ''sitemaps_enabled'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-preload.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-preload.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-setup.php
+
+		-
+			message: '#^Call to function token_get_all\(\) on a separate line has no effect\.$#'
+			identifier: function.resultUnused
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-setup.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''0'' and non\-falsy\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/fast-pages/includes/class-tools.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/featured-creators/featured-creators.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-front.php
+
+		-
+			message: '#^Cannot access property \$attribute_public on array\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-front.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-front.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-front.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-import.php
+
+		-
+			message: '#^Access to an undefined property WP_Term\:\:\$object_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../../plugins/featured-creators/includes/class-match.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-match.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: ../../plugins/featured-creators/includes/class-schema.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-schema.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/featured-creators/includes/class-schema.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/forms/forms.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/forms/includes/class-cf7.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/forms/includes/class-entries.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/forms/includes/class-forms.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/forms/includes/class-front.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/forms/includes/class-mailer.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{res\: string, code\: int\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 3
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Offset ''res'' on array\{res\: string, code\: int\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 2
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/forms/includes/class-oros.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/forms/includes/class-spam.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-account.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/gift-cards/includes/class-email-classes.php
+
+		-
+			message: '#^Cannot call method get_order_number\(\) on object\|true\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-email-classes.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-limiter.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-privacy.php
+
+		-
+			message: '#^Parameter \#1 \$from of function wc_format_price_range expects string, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-product-type.php
+
+		-
+			message: '#^Parameter \#2 \$to of function wc_format_price_range expects string, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-product-type.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-product.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<100, 100000000\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/gift-cards/includes/class-product.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-redeem.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: ../../plugins/gift-cards/includes/class-redeem.php
+
+		-
+			message: '#^Parameter \#1 \$value of method WC_Abstract_Order\:\:set_total\(\) expects string, float\|int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-redeem.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/gift-cards/includes/class-redeem.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/gift-cards/includes/class-redeem.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: ../../plugins/gift-cards/includes/class-redeem.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/greeklish-permalinks/includes/class-bulk.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/greeklish-permalinks/includes/class-hooks.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with WP_Term will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/greeklish-permalinks/includes/class-redirects.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and non\-falsy\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/greeklish-permalinks/includes/class-redirects.php
+
+		-
+			message: '#^Instanceof between WP_Query and WP_Query will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/hide-catalog/includes/class-front.php
+
+		-
+			message: '#^Instanceof between WP_REST_Request and WP_REST_Request will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/hide-catalog/includes/class-front.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/home-sections/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/home-sections/includes/class-video.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-aade.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-aade.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-aade.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-aade.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WP_Error and WP_Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Static method IVD_Checkout\:\:cond\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-checkout.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/invoice-details/includes/class-order.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-order.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-order.php
+
+		-
+			message: '#^Instanceof between WP_User and WP_User will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-privacy.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/invoice-details/includes/class-vat.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{path\: string, file\: string, width\: int, height\: int, mime\-type\: string, filesize\: int\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/lean-images/includes/class-convert.php
+
+		-
+			message: '''
+				#^PHPDoc tag @return has invalid value \(array\( 'bytes' \=\> kept size \(0 \= not kept\), 'made' \=\> bool,
+				              'adopted' \=\> bool, 'err' \=\> '' \)\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 57 on line 4$#
+			'''
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../plugins/lean-images/includes/class-convert.php
+
+		-
+			message: '''
+				#^PHPDoc tag @return has invalid value \(array\( 'items', 'files', 'src', 'out' \(per format\), 'secs',
+				              'errors', 'stopped' \)\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 194 on line 6$#
+			'''
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../plugins/lean-images/includes/class-convert.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(array\( ''path'' \=\> temporary file, ''err'' \=\> '''' \)\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 84 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../plugins/lean-images/includes/class-convert.php
+
+		-
+			message: '''
+				#^PHPDoc tag @return has invalid value \(array\( 'state' \=\> done\|retry\|failed\|none, 'made' \=\> files
+				              written, 'kept' \=\> kept, 'src' \=\> source bytes of kept
+				              files, 'out' \=\> their bytes, 'err' \=\> message \)\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 86 on line 4$#
+			'''
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../plugins/lean-images/includes/class-convert.php
+
+		-
+			message: '#^Offset ''basedir'' on array\{path\: non\-empty\-string, url\: non\-empty\-string, subdir\: string, basedir\: non\-empty\-string, baseurl\: non\-empty\-string, error\: non\-empty\-string\|false\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/lean-images/includes/class-files.php
+
+		-
+			message: '#^Offset ''baseurl'' on array\{path\: non\-empty\-string, url\: non\-empty\-string, subdir\: string, basedir\: non\-empty\-string, baseurl\: non\-empty\-string, error\: non\-empty\-string\|false\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/lean-images/includes/class-files.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/lean-images/includes/class-queue.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/lean-images/includes/class-queue.php
+
+		-
+			message: '#^Offset 0 on array\{float, float, float\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/lean-images/includes/class-queue.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(array\( ''checked'', ''deleted'', ''done'' \=\> bool \)\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 93 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../plugins/lean-images/includes/class-tools.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(array\( ''deleted'', ''items'', ''left'' \)\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 141 on line 5$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../plugins/lean-images/includes/class-tools.php
+
+		-
+			message: '#^Offset ''basedir'' on array\{path\: non\-empty\-string, url\: non\-empty\-string, subdir\: string, basedir\: non\-empty\-string, baseurl\: non\-empty\-string, error\: non\-empty\-string\|false\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/lean-images/uninstall.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''AI_Chat_Search_Pro…'' and ''get_instance'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/live-operator/includes/class-purio.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/live-search/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/live-search/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/live-search/includes/class-file.php
+
+		-
+			message: '#^Static property LVS_Front\:\:\$found is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../plugins/live-search/includes/class-front.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_regular_price\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''PFM_Settings'' and ''label'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and decimal\-int\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/live-search/includes/class-index.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/live-search/includes/class-search.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/live-search/includes/class-text.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/includes/class-cli.php
+
+		-
+			message: '#^Instanceof between WP_Error and WP_Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 3
+			path: ../../plugins/login-guard/includes/class-guard.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/includes/class-guard.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/includes/class-profile.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''WP_Application…'' and ''check_password'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/login-guard/includes/class-twofa.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/includes/class-twofa.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/includes/class-twofa.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/includes/class-unlock.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/login-guard/login-guard.php
+
+		-
+			message: '#^Instanceof between WP_User and WP_User will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/magic-login/includes/class-email-link.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/magic-login/includes/class-emails.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/magic-login/includes/class-emails.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/magic-login/includes/class-front.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Safe'' and ''has_salts'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/mail-relay/includes/class-crypt.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Safe'' and ''csv_row'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/mail-relay/includes/class-log.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/mail-relay/includes/class-mailer.php
+
+		-
+			message: '#^Call to function is_object\(\) with PHPMailer\\PHPMailer\\PHPMailer will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/mail-relay/includes/class-mailer.php
+
+		-
+			message: '#^Offset ''function'' on array\{function\: string, line\?\: int, file\?\: string, class\?\: class\-string, type\?\: ''\-\>''\|''\:\:'', args\?\: list\<mixed\>, object\?\: object\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/mail-relay/includes/class-mailer.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Safe'' and ''public_ip'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/mail-relay/includes/class-settings.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/maintenance-mode/includes/class-access.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''no_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/maintenance-mode/includes/class-gate.php
+
+		-
+			message: '#^Instanceof between WP_REST_Request and WP_REST_Request will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/maintenance-mode/includes/class-gate.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/maintenance-mode/maintenance-mode.php
+
+		-
+			message: '#^Call to function is_object\(\) with WP_Admin_Bar will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/maintenance-mode/maintenance-mode.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/maintenance-mode/maintenance-mode.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_meta'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-data.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-newsletter.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-newsletter.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 3
+			path: ../../plugins/oros-connect/includes/class-newsletter.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-newsletter.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-newsletter.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-newsletter.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Order and ''get_edit_order_url'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_meta'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_backup_old\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_cache_off\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_cron_late\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_fatal_errors\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_health_critical\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_order_onhold\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_order_pending\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_order_stuck\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_php_eol\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_preload_stuck\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_rs_owed\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_ssl_expiry\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_stock_low\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_stock_out\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_ta_collect\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_ta_overdue\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:rule_updates\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_consignments\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_orders\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_payouts\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_sales\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_shop_kpis\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_site_health\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_stock\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Static method ORC_Pinakas\:\:w_top_products\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-pinakas.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-privacy.php
+
+		-
+			message: '#^Method ORC_Widget\:\:form\(\) never returns void so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../plugins/oros-connect/includes/class-widget.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/pre-orders/includes/class-admin-product.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/pre-orders/includes/class-admin-product.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''PFM_Settings'' and ''label'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/pre-orders/includes/class-admin-ui.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/pre-orders/includes/class-cart.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/pre-orders/includes/class-email-classes.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/pre-orders/includes/class-emails.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/pre-orders/pre-orders.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-admin-product.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-admin-product.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_price\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<array\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-cart.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-cart.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-cart.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: ../../plugins/product-bundles/includes/class-cart.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: ../../plugins/product-bundles/includes/class-cart.php
+
+		-
+			message: '#^Call to an undefined method WC_Data_Store\:\:update_product_sales\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_subtotal\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_subtotal_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_taxes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_taxes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-bundles/includes/class-order.php
+
+		-
+			message: '#^Instanceof between WC_Order_Item_Product and WC_Order_Item_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/product-bundles/product-bundles.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_prices\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/product-feed/includes/class-item.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-feed/includes/class-item.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-feed/includes/class-item.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/product-feed/includes/class-item.php
+
+		-
+			message: '#^Static property PFD_Item\:\:\$hidden \(array\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: ../../plugins/product-feed/includes/class-item.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/product-formats/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-formats/includes/class-book.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/product-formats/includes/class-book.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/product-formats/includes/class-fixed-price.php
+
+		-
+			message: '#^Method PFM_Fixed_Price\:\:ability_set\(\) never returns WP_Error so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../plugins/product-formats/includes/class-fixed-price.php
+
+		-
+			message: '#^Parameter \#1 \$value of function wc_format_localized_decimal expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/product-formats/includes/class-fixed-price.php
+
+		-
+			message: '#^Parameter \#1 \$text of function __ expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/product-formats/includes/class-settings.php
+
+		-
+			message: '#^Offset 1 on array\{non\-falsy\-string, '''', non\-empty\-string\}\|array\{non\-falsy\-string, non\-empty\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/product-formats/includes/class-suggest.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-formats/includes/class-works.php
+
+		-
+			message: '#^Offset ''term_id'' on array\{term_id\: int, term_taxonomy_id\: int\|decimal\-int\-string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/product-formats/includes/class-works.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/product-formats/product-formats.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/product-tabs/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-tabs/includes/class-front.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/product-tabs/includes/class-import.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/product-tabs/product-tabs.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-admin-ui.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and mixed will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''RS_Copies'' and ''query'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-analysis.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''TRA_Consign'' and ''summary_by_product'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-analysis.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-analysis.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: ../../plugins/production-ledger/includes/class-entries.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-report.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-report.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-report.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-report.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/production-ledger/includes/class-rest.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/publishing-quote/includes/class-front.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/publishing-quote/includes/class-front.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/publishing-quote/includes/class-requests.php
+
+		-
+			message: '#^Method PBQ_Widget\:\:form\(\) never returns void so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../plugins/publishing-quote/includes/class-widget.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-list\<string\|null\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/redirects/includes/class-import.php
+
+		-
+			message: '#^Offset non\-empty\-string on array\{\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/redirects/includes/class-log.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/redirects/includes/class-log.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''GLP_Redirects'' and ''map'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/redirects/includes/class-suggest.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''GLP_Redirects'' and ''upload_url'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/redirects/includes/class-suggest.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/redirects/includes/class-suggest.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<int, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with numeric\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-admin-ui.php
+
+		-
+			message: '#^Offset ''type'' on array\{type\: ''error''\|''info''\|''success'', text\: string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-beneficiaries.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array\<mixed, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-beneficiaries.php
+
+		-
+			message: '#^Offset ''percent'' on non\-empty\-array\<mixed, mixed\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-beneficiaries.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-beneficiaries.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WC_Cart and WC_Cart will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-checkout.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-contracts.php
+
+		-
+			message: '#^Offset ''restored'' does not exist on array\{received\: non\-falsy\-string, sent\?\: string, saved\?\: int, skipped\?\: array\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-contracts.php
+
+		-
+			message: '#^Offset ''restored'' on array\{received\: non\-falsy\-string, sent\?\: string, saved\?\: int, skipped\?\: array\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-contracts.php
+
+		-
+			message: '#^Offset ''skip_n'' on array\{received\: non\-falsy\-string, sent\?\: string, saved\?\: int, skipped\?\: array\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-contracts.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-copies.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and int will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-copies.php
+
+		-
+			message: '#^Offset ''deductions'' does not exist on array\{share\: float, remaining\: float, rows\: array\<int, array\{title\: string, qty\: int, amount\: float, pct\: float\}\>\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-emails.php
+
+		-
+			message: '#^Offset ''deductions'' on array\{share\: float, remaining\: float, rows\: array\<int, array\{title\: string, qty\: int, amount\: float, pct\: float\}\>\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-emails.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-exclude.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-exclude.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-ledger.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: ../../plugins/revenue-splitter/includes/class-ledger.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 2
+			path: ../../plugins/revenue-splitter/includes/class-portal.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-production.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''CRT_Settings'' and ''get'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/revenue-splitter/includes/class-profile.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''POR_Orders'' and ''count_open'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-profile.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-reports.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-reports.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/revenue-splitter/includes/class-statements.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-statements.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/class-statements.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<1, max\>\)\: mixed\)\|null, ''rocket_clean_post'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<1, max\>\)\: mixed\)\|null, ''w3tc_flush_post'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<1, max\>\)\: mixed\)\|null, ''wpsc_delete_post…'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../plugins/search-signals/includes/class-admin-ui.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/search-signals/includes/class-editor.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/search-signals/includes/class-editor.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/search-signals/includes/class-head.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$structured_data \(WC_Structured_Data\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: ../../plugins/search-signals/includes/class-head.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/search-signals/includes/class-head.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/search-signals/includes/class-llms.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/search-signals/includes/class-meta.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/search-signals/includes/class-schema.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/search-signals/includes/class-schema.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/search-signals/includes/class-sitemaps.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: ../../plugins/search-signals/includes/class-sitemaps.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/search-signals/includes/class-social.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-abilities.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-admin-ui.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-admin-ui.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-admin-ui.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_callable\(\) with array\{WC_Order, ''get_shipping_phone''\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-courier-api.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 5
+			path: ../../plugins/shipping-notes/includes/class-courier-api.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-courier-api.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-courier-api.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-courier-api.php
+
+		-
+			message: '#^Call to function is_callable\(\) with array\{WC_Order, ''get_shipping_phone''\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-courier-export.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-courier-export.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order_Refund will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 4
+			path: ../../plugins/shipping-notes/includes/class-courier-export.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-courier-export.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-courier-export.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-fields.php
+
+		-
+			message: '#^Instanceof between WC_Cart and WC_Cart will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-front.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Instanceof between WC_Order_Item_Shipping and WC_Order_Item_Shipping will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Offset 3 on array\{non\-falsy\-string, non\-falsy\-string, numeric\-string, ''''\|non\-falsy\-string, numeric\-string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and numeric\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-parcels.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<WC_Shipping_Rate\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WooCommerce and ''is_store_api_request'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Instanceof between WC_Cart and WC_Cart will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Instanceof between WC_Product and WC_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Static property SHN_Rules\:\:\$cats \(array\<int, array\<int\>\>\|null\) does not accept list\<int\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Static property SHN_Rules\:\:\$cats \(array\<int, array\<int\>\>\|null\) is never assigned array\<int, array\<int\>\> so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-rules.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-settings.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, 65535\> and 65535 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-settings.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-threshold.php
+
+		-
+			message: '#^Instanceof between WC_Cart and WC_Cart will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-threshold.php
+
+		-
+			message: '#^Instanceof between WC_Shipping_Method and WC_Shipping_Method will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-threshold.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 3
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Property WC_Email\:\:\$id \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Property WC_Email\:\:\$object \(bool\|object\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/shipping-notes/includes/class-tracking.php
+
+		-
+			message: '#^Instanceof between WP_Query and WP_Query will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/shop-filters/includes/class-query.php
+
+		-
+			message: '#^Method SHF_Widget\:\:form\(\) never returns void so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../plugins/shop-filters/includes/class-render.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/shop-filters/shop-filters.php
+
+		-
+			message: '#^Parameter &\$error by\-ref type of method SBR_Abilities\:\:peer_cert\(\) expects string, string\|null given\.$#'
+			identifier: parameterByRef.type
+			count: 2
+			path: ../../plugins/site-bridge/includes/class-abilities.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/site-bridge/includes/class-admin-ui.php
+
+		-
+			message: '#^Offset 2 on array\{non\-falsy\-string, '''', '''', non\-falsy\-string\}\|array\{non\-falsy\-string, '''', non\-falsy\-string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-guard.php
+
+		-
+			message: '#^Offset 3 on array\{non\-falsy\-string, '''', '''', non\-falsy\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-guard.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 3
+			path: ../../plugins/site-bridge/includes/class-guard.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-guard.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-site.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with WP_Error will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools-write.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with non\-empty\-array will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools-write.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Updater'' and ''refresh'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools-write.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_meta'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools-write.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools-write.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''suite'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_category'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_description'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_input_schema'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_label'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Ability and ''get_meta'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WP_Theme and ''is_block_theme'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Offset ''args'' on array\{schedule\: string\|false, args\: array\<mixed\>, interval\?\: int\<0, max\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Offset ''created'' on array\{uuid\: string, app_id\: string, name\: string, password\: string, created\: int, last_used\: int\|null, last_ip\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Offset ''schedule'' on array\{schedule\: string\|false, args\: array\<mixed\>, interval\?\: int\<0, max\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and \*NEVER\* will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/site-bridge/includes/class-tools.php
+
+		-
+			message: '#^Call to function is_int\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with array\<int, WP_Term\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#1 \$text of function __ expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 4
+			path: ../../plugins/smart-formatter/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-engine.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and '''' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-engine.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-engine.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-targets.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with WP_Term will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-targets.php
+
+		-
+			message: '#^Instanceof between WP_Term and WP_Term will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/smart-formatter/includes/class-targets.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WooCommerce and ''is_store_api_request'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WC_Order_Item_Shipping and WC_Order_Item_Shipping will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WC_Shipping_Rate and WC_Shipping_Rate will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Instanceof between WP_Error and WP_Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Property WC_Email\:\:\$id \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-checkout.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/store-pickup/includes/class-method.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and decimal\-int\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-admin.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total_tax\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^Instanceof between WC_Order_Item_Product and WC_Order_Item_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''parent'' and bool will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-data.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-sales.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/store-pulse/includes/class-sp-sales.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-a11y.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-admin-ui.php
+
+		-
+			message: '#^Parameter \#1 \$text of function __ expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-areas.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/theme-patcher/includes/class-badges.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-badges.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-badges.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-badges.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-care.php
+
+		-
+			message: '#^Call to function is_callable\(\) with array\{WC_Product, ''get_global_unique_id''\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-care.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/theme-patcher/includes/class-categories.php
+
+		-
+			message: '#^Offset ''function'' on array\{function\: string, line\?\: int, file\?\: string, class\?\: class\-string, type\?\: ''\-\>''\|''\:\:'', args\?\: list\<mixed\>, object\?\: object\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-categories.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-categories.php
+
+		-
+			message: '#^Static property TP_Categories\:\:\$fallback is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-categories.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-checks.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-consent.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-page.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-empty\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-page.php
+
+		-
+			message: '#^Access to an undefined property WP_Term\:\:\$object_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-prices.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_prices\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-prices.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-runtime.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-sale.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-theme.php
+
+		-
+			message: '#^Offset ''function'' on array\{function\: string, line\?\: int, file\?\: string, class\?\: class\-string, type\?\: ''\-\>''\|''\:\:'', args\?\: list\<mixed\>, object\?\: object\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/theme-patcher/includes/class-theme.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/theme-patcher/theme-patcher.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-accounts.php
+
+		-
+			message: '#^Instanceof between WP_Error and WP_Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-accounts.php
+
+		-
+			message: '#^Offset ''app_id'' on array\{uuid\: string, app_id\: string, name\: string, password\: string, created\: int, last_used\: int\|null, last_ip\: string\|null\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-accounts.php
+
+		-
+			message: '#^Offset ''created'' on array\{uuid\: string, app_id\: ''5d3c8f0e\-6a1b\-4c2d…'', name\: string, password\: string, created\: int, last_used\: int\|null, last_ip\: string\|null\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-accounts.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-accounts.php
+
+		-
+			message: '#^Call to function is_callable\(\) with array\{WC_Order, ''set_order_stock…''\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Instanceof between WC_Order and WC_Order will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Parameter \#1 \$value of method WC_Order_Item_Product\:\:set_subtotal\(\) expects string, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Parameter \#1 \$value of method WC_Order_Item_Product\:\:set_total\(\) expects string, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and '''' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 2
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-consign.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-feed.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-feed.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-orders.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_visible_children\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-pricing.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/trade-accounts/includes/class-pricing.php
+
+		-
+			message: '#^Offset ''app_id'' on array\{uuid\: string, app_id\: string, name\: string, password\: string, created\: int, last_used\: int\|null, last_ip\: string\|null\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/trade-accounts/uninstall.php
+
+		-
+			message: '#^Offset ''uuid'' on array\{uuid\: string, app_id\: string, name\: string, password\: string, created\: int, last_used\: int\|null, last_ip\: string\|null\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/trade-accounts/uninstall.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''POR_Product'' and ''set'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-feed-import/includes/class-importer.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''WC_Product'' and ''set_cogs_value'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-feed-import/includes/class-importer.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''set_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/trade-feed-import/includes/class-importer.php
+
+		-
+			message: '#^Offset ''term_id'' on array\{term_id\: int, term_taxonomy_id\: int\|decimal\-int\-string\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../plugins/trade-feed-import/includes/class-importer.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: ../../plugins/trade-feed-import/trade-feed-import.php
+
+		-
+			message: '#^Property WP_Screen\:\:\$taxonomy \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: ../../plugins/variation-picker/includes/class-admin-terms.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_attributes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/variation-picker/includes/class-front.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_attributes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/variation-picker/includes/class-guide.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_attributes\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: ../../plugins/variation-picker/includes/class-map.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-admin-ui.php
+
+		-
+			message: '#^Call to function is_object\(\) with WP_Post will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-meta-box.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-meta-box.php
+
+		-
+			message: '#^Call to an undefined method WC_Session\:\:has_session\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: ../../plugins/visitor-language/includes/class-orders.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-orders.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-orders.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''no_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-router.php
+
+		-
+			message: '#^Static property VLG_Router\:\:\$original is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../plugins/visitor-language/includes/class-router.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Noxpress_Core'' and ''purge_page_cache'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/visitor-language/visitor-language.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/wish-shelf/includes/class-account.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-account.php
+
+		-
+			message: '#^Call to an undefined method WC_Email\:\:trigger\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-alerts.php
+
+		-
+			message: '#^Instanceof between WP_User and WP_User will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-email-alert.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-front.php
+
+		-
+			message: '#^Call to function is_object\(\) with stdClass will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-front.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: ../../plugins/wish-shelf/includes/class-front.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 2
+			path: ../../plugins/wish-shelf/includes/class-front.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:child_is_in_stock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:get_variation_attributes\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Instanceof between WC_Order_Item_Product and WC_Order_Item_Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 4
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:add_meta_data\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-list.php
+
+		-
+			message: '#^Call to an undefined method WC_Product\:\:child_is_in_stock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-report.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: ../../plugins/wish-shelf/includes/class-report.php
+
+		-
+			message: '#^Instanceof between WP_Query and WP_Query will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../plugins/wish-shelf/includes/class-report.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../../plugins/wish-shelf/includes/class-report.php
