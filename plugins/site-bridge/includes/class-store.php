@@ -120,10 +120,7 @@ final class SBR_Store {
 	public static function log( array $row ): int {
 		global $wpdb;
 		$args = isset( $row['args'] ) && is_array( $row['args'] ) ? SBR_Guard::redact_args( $row['args'] ) : array();
-		$json = Site_Bridge::json( $args );
-		if ( strlen( $json ) > 4000 ) {
-			$json = substr( $json, 0, 4000 ) . '…';
-		}
+		$json = self::args_json( $args );
 		$extra = '';
 		if ( ! empty( $row['extra'] ) ) {
 			$extra = Site_Bridge::json( $row['extra'] );
@@ -153,6 +150,68 @@ final class SBR_Store {
 			array( '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s' )
 		);
 		return $ok ? (int) $wpdb->insert_id : 0;
+	}
+
+	/**
+	 * 1.16.1: the stored arguments, at most 4000 bytes and always valid
+	 * JSON: long strings are cut first (on a character boundary), then the
+	 * values of the largest top-level fields; what identifies the call
+	 * (route, method, name, id, path, site) is kept.
+	 */
+	public static function args_json( array $args ): string {
+		$json = Site_Bridge::json( $args );
+		if ( strlen( $json ) <= 4000 ) {
+			return $json;
+		}
+		$args = SBR_Guard::redact_args( $args, 0, 200 );
+		$json = Site_Bridge::json( $args );
+		if ( strlen( $json ) <= 4000 ) {
+			return $json;
+		}
+		$keep = array( 'route', 'method', 'name', 'id', 'path', 'site', 'tool', 'log', 'slug', 'plugin', 'theme' );
+		$out  = array( '_truncated' => true );
+		foreach ( $args as $k => $v ) {
+			if ( in_array( (string) $k, $keep, true ) && is_scalar( $v ) ) {
+				$out[ $k ] = is_string( $v ) ? SBR_Guard::cut( $v, 300 ) : $v;
+			} else {
+				$out[ $k ] = is_array( $v ) ? '[' . count( $v ) . ' items]' : ( is_string( $v ) ? SBR_Guard::cut( $v, 100 ) : $v );
+			}
+		}
+		$json = Site_Bridge::json( $out );
+		return strlen( $json ) <= 4000 ? $json : Site_Bridge::json( array( '_truncated' => true ) );
+	}
+
+	/**
+	 * 1.16.1: completes the row that log() wrote with status 'start' before
+	 * the tool ran. Returns whether the row was updated.
+	 */
+	public static function finish( int $id, array $row ): bool {
+		global $wpdb;
+		if ( $id <= 0 ) {
+			return false;
+		}
+		$extra = '';
+		if ( ! empty( $row['extra'] ) ) {
+			$extra = Site_Bridge::json( $row['extra'] );
+			if ( strlen( $extra ) > 200000 ) {
+				$extra = Site_Bridge::json( array( 'truncated' => true ) );
+			}
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- our own table.
+		$ok = $wpdb->update(
+			self::log_table(),
+			array(
+				'status'  => substr( (string) ( $row['status'] ?? '' ), 0, 8 ),
+				'message' => function_exists( 'mb_substr' ) ? mb_substr( (string) ( $row['message'] ?? '' ), 0, 250 ) : substr( (string) ( $row['message'] ?? '' ), 0, 250 ),
+				'bytes'   => max( 0, (int) ( $row['bytes'] ?? 0 ) ),
+				'ms'      => max( 0, (int) ( $row['ms'] ?? 0 ) ),
+				'extra'   => $extra,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%s', '%d', '%d', '%s' ),
+			array( '%d' )
+		);
+		return false !== $ok;
 	}
 
 	/**

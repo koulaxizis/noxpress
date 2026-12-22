@@ -773,10 +773,21 @@ final class SBR_Tools {
 		$error = (string) $db->last_error;
 		// 1.13.10: two columns with one name would be merged into one, so
 		// the masking could read the wrong one.
-		$dup = false;
+		$dup    = false;
+		$origin = array();
 		if ( '' === $error && is_array( $rows ) && $rows && method_exists( $db, 'get_col_info' ) ) {
 			$cols = $db->get_col_info( 'name' );
 			$dup  = is_array( $cols ) && count( $cols ) !== count( array_unique( array_map( 'strtolower', array_map( 'strval', $cols ) ) ) );
+			// 1.16.1: on MySQL / MariaDB the server tells which table column
+			// each result column is (empty for an expression), so the masking
+			// does not rely on the names alone.
+			if ( is_array( $cols ) && in_array( $engine, array( 'mysql', 'mariadb' ), true ) ) {
+				$org = $db->get_col_info( 'orgname' );
+				$tbl = $db->get_col_info( 'table' );
+				foreach ( $cols as $i => $c ) {
+					$origin[ strtolower( (string) $c ) ] = array( strtolower( (string) ( $org[ $i ] ?? '' ) ), (string) ( $tbl[ $i ] ?? '' ) );
+				}
+			}
 		}
 		if ( null !== $limit ) {
 			$db->query( $db->prepare( 'SET SESSION max_execution_time = %d', (int) $limit ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -800,7 +811,7 @@ final class SBR_Tools {
 			$rows = array_slice( $rows, 0, $max );
 		}
 		return array(
-			'rows'      => SBR_Guard::clean_rows( $rows, $v['sql'] ),
+			'rows'      => SBR_Guard::clean_rows( $rows, $v['sql'], $origin ),
 			'count'     => count( $rows ),
 			'truncated' => $truncated,
 			'ms'        => $ms,
@@ -852,9 +863,10 @@ final class SBR_Tools {
 		$server = rest_get_server();
 		$data   = $server->response_to_data( $res, false );
 		// 1.14.0: a widget's "encoded" instance is its serialized settings
-		// in base64, which the masking cannot see into: left out while
-		// personal data is masked (instance.raw and rendered stay).
-		if ( SBR_Settings::v( 'pii_mask' ) && 1 === preg_match( '#^/wp/v2/widgets(/|$)#i', $route ) ) {
+		// in base64, which the masking cannot see into: left out
+		// (instance.raw and rendered stay). 1.16.1: always, since it can
+		// hold secrets as well as personal data.
+		if ( 1 === preg_match( '#^/wp/v2/widgets(/|$)#i', $route ) ) {
 			$data = self::hide_encoded( $data );
 		}
 		$h      = $res->get_headers();
@@ -928,7 +940,7 @@ final class SBR_Tools {
 			'headers'   => $headers,
 			'bytes'     => strlen( $body ),
 			'truncated' => strlen( $body ) > $max,
-			'html'      => SBR_Guard::mask_text( substr( $body, 0, $max ) ),
+			'html'      => SBR_Guard::mask_file_text( substr( $body, 0, $max ) ), // 1.16.1: keys and secrets too.
 		);
 	}
 
@@ -1002,7 +1014,10 @@ final class SBR_Tools {
 		if ( false !== strpos( substr( $text, 0, 8000 ), "\0" ) ) {
 			return new WP_Error( 'sbr_path', 'Binary file.' );
 		}
-		$lines = preg_split( '/\r\n|\r|\n/', $text );
+		// 1.16.1: the whole file is masked first and the window is cut from
+		// the masked text, so a key that spans lines stays hidden whatever
+		// from_line the caller picks (the masks keep the line count).
+		$lines = preg_split( '/\r\n|\r|\n/', SBR_Guard::mask_file_text( $text ) );
 		$from  = self::a_int( $a, 'from_line', 1, 1, max( 1, count( $lines ) ) );
 		$max   = self::a_int( $a, 'max_lines', 400, 1, 2000 );
 		$part  = array_slice( $lines, $from - 1, $max );
@@ -1013,7 +1028,7 @@ final class SBR_Tools {
 			'total_lines' => count( $lines ),
 			'from_line'   => $from,
 			'to_line'     => $from + count( $part ) - 1,
-			'content'     => SBR_Guard::mask_file_text( implode( "\n", $part ) ), // 1.13.11: secrets, keys and personal data masked.
+			'content'     => implode( "\n", $part ), // 1.13.11: secrets, keys and personal data masked (above).
 		);
 	}
 
@@ -1067,19 +1082,17 @@ final class SBR_Tools {
 				continue;
 			}
 			++$scanned;
-			$h = fopen( $f->getPathname(), 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-			if ( ! $h ) {
+			$raw = file_get_contents( $f->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+			if ( ! is_string( $raw ) || ( false === strpos( $text, '*' ) && ( $cs ? strpos( $raw, $text ) : stripos( $raw, $text ) ) === false ) ) {
 				continue;
 			}
+			// 1.13.11: the text is matched against the lines as the caller
+			// may see them (masked), so a match never tells a hidden value.
+			// 1.16.1: the file is masked as a whole, so keys that span lines
+			// stay hidden too.
 			$n = 0;
-			while ( false !== ( $line = fgets( $h ) ) ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+			foreach ( preg_split( '/\r\n|\r|\n/', SBR_Guard::mask_file_text( $raw ) ) as $seen ) {
 				++$n;
-				// 1.13.11: the text is matched against the line as the caller
-				// may see it (masked), so a match never tells a hidden value.
-				if ( false === strpos( $text, '*' ) && ( $cs ? strpos( $line, $text ) : stripos( $line, $text ) ) === false ) {
-					continue;
-				}
-				$seen = SBR_Guard::mask_file_text( rtrim( $line ) );
 				if ( ( $cs ? strpos( $seen, $text ) : stripos( $seen, $text ) ) !== false ) {
 					$path   = str_replace( '\\', '/', substr( $f->getPathname(), strlen( (string) $root ) + 1 ) );
 					$hits[] = array(
@@ -1092,7 +1105,6 @@ final class SBR_Tools {
 					}
 				}
 			}
-			fclose( $h ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		}
 		return array(
 			'matches'       => $hits,
@@ -1135,12 +1147,23 @@ final class SBR_Tools {
 		if ( $size > $max ) {
 			return new WP_Error( 'sbr_path', sprintf( 'The file is %d bytes, more than max_bytes (%d).', $size, $max ) );
 		}
-		$data = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
-		$type = wp_check_filetype( $file );
+		$data   = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+		$type   = wp_check_filetype( $file );
+		$mime   = $type['type'] ? (string) $type['type'] : 'application/octet-stream';
+		$masked = false;
+		// 1.16.1: a text file (plugin exports, settings, CSV, JSON, XML, SVG)
+		// is masked like file_read; media and other binary files come as
+		// they are.
+		if ( ! preg_match( '#^(image/(?!svg)|audio/|video/|font/|application/pdf)#', $mime ) && false === strpos( substr( $data, 0, 8000 ), "\0" ) ) {
+			$seen   = SBR_Guard::mask_file_text( $data );
+			$masked = $seen !== $data;
+			$data   = $seen;
+		}
 		return array(
 			'path'   => ltrim( str_replace( '\\', '/', self::a_str( $a, 'path' ) ), '/' ),
 			'size'   => $size,
-			'mime'   => $type['type'] ? $type['type'] : 'application/octet-stream',
+			'mime'   => $mime,
+			'masked' => $masked,
 			'sha256' => hash( 'sha256', $data ),
 			'base64' => base64_encode( $data ),
 		);

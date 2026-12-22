@@ -35,19 +35,29 @@ final class SBR_Tools_Write {
 		if ( false !== strpos( $route, '?' ) ) {
 			parse_str( (string) substr( $route, strpos( $route, '?' ) + 1 ), $more );
 		}
+		$path = '/' . ltrim( strtolower( (string) strtok( $route, '?' ) ), '/' );
 		foreach ( array( $body, $query, (array) $more ) as $part ) {
 			$why = SBR_Guard::blocked_meta_deep( $part );
 			if ( '' !== $why ) {
 				return new WP_Error( 'sbr_meta', $why );
 			}
+			// 1.16.1: downloadable files of products only from the uploads.
+			if ( 1 === preg_match( '#^/wc/#', $path ) ) {
+				$why = SBR_Guard::blocked_downloads( $part );
+				if ( '' !== $why ) {
+					return new WP_Error( 'sbr_downloads', $why );
+				}
+			}
 		}
-		$path = '/' . ltrim( strtolower( (string) strtok( $route, '?' ) ), '/' );
 		if ( 1 !== preg_match( '#^/wp/v2/(widgets|sidebars)(/|$)#', $path ) ) {
 			return SBR_Tools::rest( $method, $route, $query, $body );
 		}
 		// 1.14.0: widgets and sidebars (Access → «Widgets»). The route is
 		// checked by SBR_Tools::rest; the body and the backup are here.
 		$why = SBR_Guard::blocked_widget_route( $path );
+		if ( '' === $why ) {
+			$why = SBR_Guard::blocked_widget_ids( $path, $method, array( $body, $query, (array) $more ) );
+		}
 		if ( '' !== $why ) {
 			return new WP_Error( 'sbr_route', $why );
 		}

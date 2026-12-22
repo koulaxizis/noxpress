@@ -172,6 +172,25 @@ final class SBR_Site {
 			);
 		}
 
+		// 1.16.1: the audit row is written before the tool runs, and a tool
+		// whose row cannot be written does not run. A tool that ends the
+		// request itself (a route that prints and exits) leaves its output
+		// discarded and the row marked, by cut_short().
+		$log_id = self::log( $tool, $class, $args, $ctx, 'start', '', 0, $start );
+		if ( ! $log_id ) {
+			return array(
+				'ok'    => false,
+				'error' => array(
+					'code'    => 'audit',
+					'message' => 'The audit log of this site could not be written, so the tool did not run.',
+				),
+			);
+		}
+		$state = (object) array( 'done' => false );
+		$level = ob_get_level();
+		ob_start();
+		register_shutdown_function( array( __CLASS__, 'cut_short' ), $state, $level, $log_id, $start );
+
 		$prev = get_current_user_id();
 		// 1.13.9: tools never write unfiltered HTML or files: content goes
 		// through the same filters as an author's (kses is set up again on
@@ -194,9 +213,13 @@ final class SBR_Site {
 		remove_action( 'http_api_curl', array( 'Noxpress_Safe', 'pin_curl' ), 11 );
 		wp_set_current_user( $prev );
 		kses_init();
+		$state->done = true;
+		while ( ob_get_level() > $level ) {
+			ob_end_clean(); // Tools answer with their result, never with printed output.
+		}
 
 		if ( is_wp_error( $res ) ) {
-			$log_id = self::log( $tool, $class, $args, $ctx, 'error', $res->get_error_message(), 0, $start );
+			self::finish( $log_id, 'error', $res->get_error_message(), 0, $start );
 			self::announce( 'sbr_call_end', $tool, 'error', $log_id );
 			return array(
 				'ok'    => false,
@@ -212,7 +235,7 @@ final class SBR_Site {
 			unset( $res['_log_extra'] );
 		}
 		$bytes = strlen( Site_Bridge::json( $res ) );
-		$log_id = self::log( $tool, $class, $args, $ctx, 'ok', '', $bytes, $start, $extra );
+		self::finish( $log_id, 'ok', '', $bytes, $start, $extra );
 		self::announce( 'sbr_call_end', $tool, 'ok', $log_id );
 		if ( 'admin' === $class && SBR_Settings::v( 'email_admin' ) ) {
 			self::mail_admin( $tool, $args, $ctx );
@@ -275,6 +298,36 @@ final class SBR_Site {
 		} catch ( \Throwable $e ) {
 			unset( $e ); // Another plugin's failure stays out of the tool's result.
 		}
+	}
+
+	private static function finish( int $id, string $status, string $msg, int $bytes, float $start, array $extra = array() ): void {
+		SBR_Store::finish(
+			$id,
+			array(
+				'status'  => $status,
+				'message' => $msg,
+				'bytes'   => $bytes,
+				'ms'      => (int) round( 1000 * ( microtime( true ) - $start ) ),
+				'extra'   => $extra,
+			)
+		);
+	}
+
+	/**
+	 * 1.16.1: shutdown handler of a tool call. When the tool ended the
+	 * request before execute() finished (a route that prints its own body
+	 * and exits), what it printed is discarded and the audit row says so.
+	 *
+	 * @param object $state done = true once execute() is back.
+	 */
+	public static function cut_short( $state, int $level, int $id, float $start ): void {
+		if ( ! empty( $state->done ) ) {
+			return;
+		}
+		while ( ob_get_level() > $level ) {
+			ob_end_clean();
+		}
+		self::finish( $id, 'error', 'The tool ended the request with its own output, which was discarded.', 0, $start );
 	}
 
 	private static function log( string $tool, string $class, array $args, array $ctx, string $status, string $msg, int $bytes, float $start, array $extra = array() ): int {

@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.16.0
+Stable tag: 1.16.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -102,6 +102,13 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.16.1 =
+* Security hardening from a full review before stable: stricter `db_select` checks on select lists, aliases, subqueries, sorting and value comparisons; masking of JSON, XML, `key=value` and `print_r` text, and of whole files before they are cut into windows or lines; `upload_read` masks text files; widget instances never come back encoded.
+* Connections and paired phones end when the approving administrator is deleted, demoted or leaves the site; the approval screen starts with read only and no sites, and Approve opens after a short delay and a real interaction.
+* The audit row is written before a tool runs (a tool does not run without it) and stays valid JSON; output printed by a tool or a REST route is discarded.
+* Hub: site ids are never reused, removed sites leave every connection, requests to sites go only to checked public addresses, and a failed unpair is reported. The signing key is sealed with WordPress' own salts when wp-config.php has none of its own.
+* Fewer things change through tools: `ping_sites` and related options, WooCommerce settings with any gateway id, product download files outside the uploads folder, and widget ids that differ from the route.
 
 = 1.16.0 =
 * `bridge_status` now lists who can reach the site: the paired Android app devices (name, user, paired, last used), the active Claude connector connections (client, user, created, last used, consent end, uses) and the administrators' application passwords (count and dates only, never names, values or IPs).

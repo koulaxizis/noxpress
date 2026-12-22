@@ -20,6 +20,7 @@ abstract class Nox_TestCase extends WP_UnitTestCase {
 		'DSR_Engine'       => array( 'cats' => array(), 'eligible' => array(), 'sale' => array(), 'rules_for' => array(), 'floor' => array() ),
 		'LGD_Settings'     => array( 'cache' => null ),
 		'MGL_Settings'     => array( 'cache' => null ),
+		'SBR_Settings'     => array( 'cache' => null ),
 	);
 
 	public function set_up() {
