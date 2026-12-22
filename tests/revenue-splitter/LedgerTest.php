@@ -111,19 +111,42 @@ class RS_LedgerTest extends Nox_TestCase {
 	}
 
 	/**
-	 * Known bug (reported 2026-12-22, not fixed in the tests PR): the amount
-	 * goes through wc_format_decimal(), which drops the store's thousands
-	 * separator. With WooCommerce's default separators «100,50» is saved as
-	 * 10050, and with the Greek ones (decimal «,», thousands «.») «100.50»
-	 * is. The test runs fully once the amount is read safely.
+	 * 1.26.2: the amount is read with either decimal mark, whatever the
+	 * store's separators (it went through wc_format_decimal() before, which
+	 * dropped the mark the store does not use: «100,50» became 10050 with
+	 * WooCommerce's default separators and «1.500» became 1.50 with the
+	 * Greek ones). A single mark followed by exactly three digits is
+	 * ambiguous and refused.
 	 */
 	public function test_amount_with_the_other_decimal_mark_is_not_multiplied() {
-		$res = $this->entry( array( 'type' => 'income', 'amount' => '100,50' ) );
-		$all = RS_Ledger::all();
-		if ( true === $res && 10050.0 === $all[0]['amount'] ) {
-			$this->markTestIncomplete( 'Known bug: «100,50» is saved as 10050 (Revenue Splitter ledger amount).' );
+		$cases = array(
+			'100,50'   => 100.5,
+			'100.50'   => 100.5,
+			'1.234,50' => 1234.5,
+			'1,234.50' => 1234.5,
+			'1.234.567' => 1234567.0,
+			'-12,5'    => -12.5,
+			'0,125'    => 0.13,
+		);
+		foreach ( array( array( '.', ',' ), array( ',', '.' ) ) as $seps ) {
+			update_option( 'woocommerce_price_decimal_sep', $seps[0] );
+			update_option( 'woocommerce_price_thousand_sep', $seps[1] );
+			foreach ( $cases as $typed => $want ) {
+				RS_Ledger::wipe();
+				$this->assertTrue( $this->entry( array( 'type' => 'income', 'amount' => $typed ) ), "«{$typed}» with decimal «{$seps[0]}»" );
+				$this->assertSame( $want, RS_Ledger::all()[0]['amount'], "«{$typed}» with decimal «{$seps[0]}»" );
+			}
+			foreach ( array( '1.234', '1,500', '10.005' ) as $typed ) {
+				RS_Ledger::wipe();
+				$res = $this->entry( array( 'type' => 'income', 'amount' => $typed ) );
+				$this->assertIsString( $res, "«{$typed}» is ambiguous" );
+				$this->assertStringContainsString( $typed, $res, 'the message repeats what was typed' );
+				$this->assertSame( array(), RS_Ledger::all() );
+			}
 		}
-		$this->assertTrue( true !== $res || 100.5 === $all[0]['amount'], 'either refused or read as 100.50' );
+		foreach ( array( '1.2.3', '1,23.4', '12,', 'abc', '1e5' ) as $typed ) {
+			$this->assertIsString( $this->entry( array( 'type' => 'income', 'amount' => $typed ) ), "«{$typed}» is refused" );
+		}
 	}
 
 	public function test_period_bounds_are_inclusive() {

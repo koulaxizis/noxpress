@@ -324,11 +324,14 @@ final class RS_Ledger {
 			return array( 'ok' => false, 'error' => __( 'Άγνωστος δικαιούχος — αποθηκεύεις πρώτα τους δικαιούχους στις Ρυθμίσεις;', 'revenue-splitter' ) );
 		}
 
-		$amount_raw = isset( $entry['amount'] ) ? wc_format_decimal( $entry['amount'] ) : '';
-		if ( '' === $amount_raw || ! is_numeric( $amount_raw ) ) {
-			return array( 'ok' => false, 'error' => __( 'Μη έγκυρο ποσό.', 'revenue-splitter' ) );
+		// 1.26.2: read the amount ourselves, whichever decimal mark was typed
+		// (wc_format_decimal() drops the mark the store does not use, so
+		// «100,50» became 10050 and «1.500» became 1.50).
+		$parsed = self::parse_amount( $entry['amount'] ?? '' );
+		if ( ! $parsed['ok'] ) {
+			return array( 'ok' => false, 'error' => $parsed['error'] );
 		}
-		$amount_f = round( (float) $amount_raw, 2 );
+		$amount_f = round( $parsed['amount'], 2 );
 
 		if ( 'payment' === $type && $amount_f <= 0 ) {
 			return array( 'ok' => false, 'error' => __( 'Η πληρωμή πρέπει να είναι θετικό ποσό (για ποσά που κρατάμε από τον δικαιούχο διάλεξε «Κράτηση»).', 'revenue-splitter' ) );
@@ -373,6 +376,91 @@ final class RS_Ledger {
 				'product_id'  => $product_id,
 			),
 		);
+	}
+
+	/**
+	 * 1.26.2: reads an amount typed with a dot or a comma as the decimal
+	 * mark, whatever the store's own separators are.
+	 *
+	 * - Numbers (int/float, e.g. from abilities or JSON) are taken as they are.
+	 * - Both marks present: the last one is the decimal mark and the other
+	 *   one must group thousands in threes («1.234,50», «1,234.50»).
+	 * - One mark, more than once: thousands («1.234.567»).
+	 * - One mark, once: decimal («100.50», «100,5»), except exactly three
+	 *   digits after it with a non-zero whole part («1.234», «1,500»): that
+	 *   could be thousands or decimals, so it is refused with a message that
+	 *   says how to write it. Ledger amounts are in cents, so a real amount
+	 *   never needs three decimals.
+	 * - Spaces, non-breaking spaces and «€» are ignored; a leading + or −.
+	 *
+	 * @param mixed $raw Typed or given amount.
+	 * @return array ['ok'=>true,'amount'=>float] or ['ok'=>false,'error'=>string]
+	 */
+	public static function parse_amount( $raw ): array {
+		$bad = array( 'ok' => false, 'error' => __( 'Μη έγκυρο ποσό.', 'revenue-splitter' ) );
+
+		if ( is_int( $raw ) || is_float( $raw ) ) {
+			$f = (float) $raw;
+			return is_finite( $f ) ? array( 'ok' => true, 'amount' => $f ) : $bad;
+		}
+		if ( ! is_string( $raw ) ) {
+			return $bad;
+		}
+
+		$s = preg_replace( '/[\s\x{00A0}\x{2007}\x{2009}\x{202F}€]+/u', '', $raw );
+		if ( ! is_string( $s ) ) {
+			return $bad;
+		}
+		$s = str_replace( "\u{2212}", '-', $s ); // minus sign.
+		if ( ! preg_match( '/^([+-]?)([0-9.,]*[0-9])$/', $s, $m ) || ! preg_match( '/[0-9]/', $m[2] ) ) {
+			return $bad;
+		}
+		$sign   = '-' === $m[1] ? '-' : '';
+		$body   = $m[2];
+		$dots   = substr_count( $body, '.' );
+		$commas = substr_count( $body, ',' );
+
+		$grouped = static function ( string $int, string $sep ): bool {
+			return 1 === preg_match( '/^[0-9]{1,3}(?:' . preg_quote( $sep, '/' ) . '[0-9]{3})+$/', $int );
+		};
+
+		if ( $dots > 0 && $commas > 0 ) {
+			$dec  = strrpos( $body, '.' ) > strrpos( $body, ',' ) ? '.' : ',';
+			$thou = '.' === $dec ? ',' : '.';
+			if ( 1 !== substr_count( $body, $dec ) ) {
+				return $bad;
+			}
+			list( $int, $frac ) = explode( $dec, $body, 2 );
+			if ( '' === $frac || ! $grouped( $int, $thou ) ) {
+				return $bad;
+			}
+			$num = str_replace( $thou, '', $int ) . '.' . $frac;
+		} elseif ( $dots + $commas > 1 ) {
+			$mark = $dots > 0 ? '.' : ',';
+			if ( ! $grouped( $body, $mark ) ) {
+				return $bad;
+			}
+			$num = str_replace( $mark, '', $body );
+		} elseif ( $dots + $commas === 1 ) {
+			$mark               = $dots > 0 ? '.' : ',';
+			list( $int, $frac ) = explode( $mark, $body, 2 );
+			if ( 3 === strlen( $frac ) && '' !== ltrim( $int, '0' ) ) {
+				return array(
+					'ok'    => false,
+					'error' => sprintf(
+						/* translators: %s: the amount as typed */
+						__( 'Το ποσό «%s» είναι αμφίσημο: χιλιάδες ή δεκαδικά; Γράψε τις χιλιάδες χωρίς τελεία ή κόμμα (π.χ. 1234 ή 1234,50) και τα δεκαδικά με ένα ή δύο ψηφία (π.χ. 1,23).', 'revenue-splitter' ),
+						trim( $raw )
+					),
+				);
+			}
+			$num = ( '' === $int ? '0' : $int ) . '.' . $frac;
+		} else {
+			$num = $body;
+		}
+
+		$f = (float) ( $sign . $num );
+		return is_finite( $f ) ? array( 'ok' => true, 'amount' => $f ) : $bad;
 	}
 
 	/**
@@ -697,9 +785,16 @@ final class RS_Ledger {
 			$res = self::add( $entry );
 
 			if ( true === $res ) {
+				// 1.26.2: say the amount as it was read, so a wrong reading
+				// shows at once.
+				$read      = self::parse_amount( $entry['amount'] );
 				$notices[] = array(
 					'type' => 'success',
-					'text' => __( 'Η εγγραφή καταχωρήθηκε.', 'revenue-splitter' ),
+					'text' => sprintf(
+						/* translators: %s: amount as saved */
+						__( 'Η εγγραφή καταχωρήθηκε: %s.', 'revenue-splitter' ),
+						number_format_i18n( round( (float) ( $read['amount'] ?? 0 ), 2 ), 2 )
+					),
 				);
 				// 1.17.0 (Christos: a deduction larger than the balance is
 				// allowed): say so, the next sales cover the minus.
@@ -1054,7 +1149,8 @@ final class RS_Ledger {
 				value="<?php echo esc_attr( ( new DateTimeImmutable( 'now', wp_timezone() ) )->format( 'Y-m-d' ) ); ?>" />
 
 			<input type="text" name="rs_ledger_amount" id="rs-ledger-amount" class="rs-search" style="min-width:110px;"
-				placeholder="<?php esc_attr_e( 'Ποσό (π.χ. 150 ή -40)', 'revenue-splitter' ); ?>" required />
+				inputmode="decimal" autocomplete="off"
+				placeholder="<?php esc_attr_e( 'Ποσό (π.χ. 150, 12,50 ή -40)', 'revenue-splitter' ); ?>" required />
 
 			<input type="text" name="rs_ledger_note" class="rs-search" style="min-width:280px;"
 				placeholder="<?php esc_attr_e( 'Αιτιολογία (υποχρεωτική)…', 'revenue-splitter' ); ?>" required />
