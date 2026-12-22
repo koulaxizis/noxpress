@@ -279,10 +279,11 @@ final class EVT_Tickets {
 
 	/** Tickets of an event already in the visitor's cart. */
 	private static function in_cart( int $eid ): int {
-		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		$cart = function_exists( 'WC' ) ? WC()->cart : null;
+		if ( ! $cart instanceof WC_Cart ) {
 			return 0;
 		}
-		return self::counts( WC()->cart->get_cart() )[ $eid ] ?? 0;
+		return self::counts( $cart->get_cart() )[ $eid ] ?? 0;
 	}
 
 	/**
