@@ -5,7 +5,7 @@ Tags: woocommerce, variation swatches, color swatches, image swatches, size guid
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -88,6 +88,9 @@ The settings, size guides, availability maps and background jobs are removed. Th
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.2.3 =
+* Noxpress Core 1.6.6: requests to outside addresses are refused when WordPress would send them through a proxy, since the connection then cannot be tied to the checked address.
 
 = 1.2.2 =
 * The stored variation map is always built with the prices a visitor sees, never the prices of the logged-in user who triggered the rebuild.

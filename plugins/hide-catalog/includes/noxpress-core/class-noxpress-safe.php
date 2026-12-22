@@ -33,7 +33,9 @@ final class Noxpress_Safe {
 	 * => list of IPs. The http_api_curl hook ties every connection of that
 	 * request (redirects included) to them, so a DNS answer that changes
 	 * between the check and the connection (rebinding) cannot reach an
-	 * internal address (Core 1.6.2).
+	 * internal address (Core 1.6.2). A request that WordPress would send
+	 * through its proxy is refused instead, since the proxy looks the name
+	 * up again (Core 1.6.6).
 	 */
 	private static $pins = array();
 
@@ -161,6 +163,23 @@ final class Noxpress_Safe {
 			$list[] = $hp . ':' . implode( ',', $v );
 		}
 		curl_setopt( $handle, CURLOPT_RESOLVE, $list ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- the WordPress HTTP API hands us its own cURL handle.
+		// Core 1.6.6: no proxy from the environment either (a proxied request
+		// was refused before it started), so the pin is always used.
+		curl_setopt( $handle, CURLOPT_PROXY, '' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- as above.
+	}
+
+	/** Whether WordPress would send a request to this URL through its proxy (Core 1.6.6). */
+	private static function proxied( string $url ): bool {
+		if ( ! class_exists( 'WP_HTTP_Proxy' ) ) {
+			return false;
+		}
+		$proxy = new WP_HTTP_Proxy();
+		return $proxy->is_enabled() && $proxy->send_through_proxy( $url );
+	}
+
+	/** Whether a checked target needs an address pin (a name, not an IP). */
+	private static function needs_pin( array $t ): bool {
+		return $t['ips'] && ! filter_var( $t['host'], FILTER_VALIDATE_IP );
 	}
 
 	/** True for a public IPv4 / IPv6 address. */
@@ -212,7 +231,7 @@ final class Noxpress_Safe {
 	 */
 	public static function check_redirect( $location ): void {
 		$t = self::resolve_public( (string) $location );
-		if ( null !== $t ) {
+		if ( null !== $t && ! ( self::needs_pin( $t ) && self::proxied( (string) $location ) ) ) {
 			self::add_pin( $t );
 			return;
 		}
@@ -242,6 +261,10 @@ final class Noxpress_Safe {
 			// Core 1.6.4: without cURL's CURLOPT_RESOLVE the connection
 			// cannot be tied to the checked addresses.
 			return new WP_Error( self::PRIVATE_ERROR, __( 'Ο server δεν έχει cURL, οπότε η σύνδεση δεν δένεται με τη δημόσια διεύθυνση που ελέγχθηκε: το αίτημα δεν στάλθηκε.', 'noxpress' ) );
+		}
+		if ( self::needs_pin( $t ) && self::proxied( $url ) ) {
+			// Core 1.6.6: the proxy would look the name up again.
+			return new WP_Error( self::PRIVATE_ERROR, __( 'Ο server στέλνει τα αιτήματα μέσω proxy, οπότε η σύνδεση δεν δένεται με τη δημόσια διεύθυνση που ελέγχθηκε: το αίτημα δεν στάλθηκε.', 'noxpress' ) );
 		}
 		$outer      = self::$pins;
 		self::$pins = array();
