@@ -1,0 +1,137 @@
+# Promote to stable (Bible §13, 1.213): turns tested beta releases into
+# stable ones in one run, instead of unticking «Set as a pre-release» on each
+# release page by hand.
+#
+# Only Chris runs it: Actions → «Promote to stable» → Run workflow, with the
+# tags he has said "stable" for, e.g. `nox-bf-1.15.0 nox-hc-1.1.10`
+# (spaces, commas or new lines between them). Any other actor is refused.
+# Claude never runs it.
+#
+# What it does:
+#  1. Checks every tag first (format nox-<code>-<version>, the release
+#     exists, it is not a draft). If one tag is wrong, nothing changes.
+#  2. Removes the pre-release flag from each release that still has it,
+#     without marking any of them «Latest». A tag that is already stable is
+#     skipped.
+#  3. Starts «Release plugin» once, so its manifest job rebuilds and signs
+#     updates.json (§16). A release edited with the workflow token fires no
+#     release event, so this step is what moves the sites' Stable channel.
+#
+# Dry run (default on): shows what would change and changes nothing.
+name: Promote to stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Release tags to make stable (e.g. nox-bf-1.15.0 nox-hc-1.1.10)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry run: only show what would change'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-stable
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check, promote, rebuild updates.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAGS: ${{ inputs.tags }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+
+          list="$(printf '%s' "$TAGS" | tr ',\r\n\t' '    ' | xargs -n1 | sort -u)"
+          if [ -z "$list" ]; then
+            echo "::error::No tags given."
+            exit 1
+          fi
+          count="$(printf '%s\n' "$list" | wc -l)"
+          if [ "$count" -gt 100 ]; then
+            echo "::error::$count tags given; at most 100 in one run."
+            exit 1
+          fi
+
+          # 1. Check every tag before changing anything.
+          todo=""
+          bad=0
+          for tag in $list; do
+            if ! printf '%s' "$tag" | grep -Eq '^nox-[a-z]{2}-[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::$tag is not a plugin release tag (nox-<code>-<version>)."
+              bad=1
+              continue
+            fi
+            if ! info="$(gh api "repos/$REPO/releases/tags/$tag" --jq '[.id, .draft, .prerelease] | @tsv' 2>/dev/null)"; then
+              echo "::error::No release for $tag."
+              bad=1
+              continue
+            fi
+            id="$(printf '%s' "$info" | cut -f1)"
+            draft="$(printf '%s' "$info" | cut -f2)"
+            pre="$(printf '%s' "$info" | cut -f3)"
+            if [ "$draft" = "true" ]; then
+              echo "::error::$tag is a draft; publish it first."
+              bad=1
+            elif [ "$pre" = "false" ]; then
+              echo "$tag is already stable: skipped."
+            else
+              todo="$todo $id:$tag"
+            fi
+          done
+          if [ "$bad" -ne 0 ]; then
+            echo "::error::Nothing was changed. Fix the tags above and run again."
+            exit 1
+          fi
+          if [ -z "$todo" ]; then
+            echo "Every tag is already stable. Nothing to do."
+            exit 0
+          fi
+
+          {
+            echo "## Promote to stable"
+            echo
+            [ "$DRY_RUN" = "true" ] && echo "**Dry run:** nothing was changed." && echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # 2. Remove the pre-release flag.
+          for item in $todo; do
+            id="${item%%:*}"
+            tag="${item#*:}"
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Would make $tag stable."
+              echo "- $tag: would become stable" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            gh api -X PATCH "repos/$REPO/releases/$id" -F prerelease=false -f make_latest=false > /dev/null
+            now="$(gh api "repos/$REPO/releases/$id" --jq '.prerelease')"
+            if [ "$now" != "false" ]; then
+              echo "::error::$tag is still a pre-release after the change."
+              exit 1
+            fi
+            echo "$tag is stable."
+            echo "- $tag: stable" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+          # 3. Rebuild and sign updates.json once.
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: «Release plugin» not started."
+            exit 0
+          fi
+          gh workflow run release.yml --repo "$REPO" --ref main
+          echo "Started «Release plugin»: its manifest job rebuilds updates.json." | tee -a "$GITHUB_STEP_SUMMARY"
