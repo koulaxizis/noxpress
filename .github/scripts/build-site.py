@@ -21,6 +21,8 @@ This script writes what is derived from it and from the repo:
      its EL string, [data-i18n-attr] its attributes), with lang, title,
      description, canonical, og:* and JSON-LD in Greek, so search engines see
      the Greek text without JavaScript.
+  5. The plugin count at the start of the tagline (`tagline`, EN and EL, and
+     the page's default text), from the number of plugin cards.
 
 Usage:
   build-site.py            write index.html and el/index.html
@@ -223,7 +225,7 @@ def jsonld(manifest, lang):
             '@type': 'WebSite',
             '@id': SITE + '/#website',
             'url': base,
-            'name': 'noxpress',
+            'name': 'Noxpress',
             'inLanguage': lang,
             'publisher': {'@id': SITE + '/#author'},
         },
@@ -407,6 +409,17 @@ def build_el(page, manifest, errors, warnings):
     return out.replace('<!DOCTYPE html>\n', '<!DOCTYPE html>\n' + stamp, 1)
 
 
+def tagline_count(page):
+    """The tagline opens with the number of plugins (taste review 2026-12-22)."""
+    start = page.find('<section class="plugins" id="plugins">')
+    end = page.find('</section>', start)
+    n = len(re.findall(r'<article class="card" id="[a-z0-9-]+">', page[start:end])) if start >= 0 else 0
+    if not n:
+        return page
+    page = re.sub(r'(<p class="tagline" data-i18n="tagline">)\d+ ', lambda m: '%s%d ' % (m.group(1), n), page, count=1)
+    return re.sub(r"(\ttagline: ')\d+ ", lambda m: '%s%d ' % (m.group(1), n), page)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='write nothing, report stale parts')
@@ -417,6 +430,7 @@ def main():
     errors, warnings = [], []
 
     page = update_cards(src, manifest, errors)
+    page = tagline_count(page)
     page = put_jsonld(page, jsonld(manifest, 'en'), errors)
     el = build_el(page, manifest, errors, warnings)
     old_readme = read('README.md') if os.path.exists(os.path.join(ROOT, 'README.md')) else ''
@@ -425,7 +439,7 @@ def main():
 
     if args.check:
         if page != src:
-            warnings.append('index.html: requirements lines, «What’s new» links or JSON-LD are stale (run python3 .github/scripts/build-site.py, or let «Site build» fix it on main)')
+            warnings.append('index.html: requirements lines, «What’s new» links, the tagline count or JSON-LD are stale (run python3 .github/scripts/build-site.py, or let «Site build» fix it on main)')
         if readme != old_readme:
             warnings.append('README.md: the plugin list is stale (rebuilt on main by «Site build»)')
         if el != old_el:
