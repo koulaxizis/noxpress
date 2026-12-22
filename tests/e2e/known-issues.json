@@ -6,7 +6,7 @@
       "env": "*",
       "page": "plugins",
       "match": "Translation loading for the <code>woocommerce</code> domain was triggered too early",
-      "note": "Existing on 2026-12-22 (Revenue Splitter 1.26.1): activating the plugin loads WooCommerce translations before init. Fix in a later Revenue Splitter release."
+      "note": "Existing on 2026-12-22 (Revenue Splitter 1.26.1 and 1.26.2): activating the plugin loads WooCommerce translations before init. Fix in a later Revenue Splitter release."
     }
   ]
 }
