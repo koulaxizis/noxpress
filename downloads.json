@@ -1,8 +1,8 @@
 {
-  "display": 2668,
-  "total": 2668,
+  "display": 2676,
+  "total": 2676,
   "offset": 5,
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "assets": {
     "588348470": {
       "file": "nox-rs-1.5.0/revenue-splitter.zip",
@@ -2914,7 +2914,7 @@
     },
     "834329481": {
       "file": "nox-sf-1.5.9/smart-formatter.zip",
-      "count": 4
+      "count": 5
     },
     "834329679": {
       "file": "nox-tp-1.9.3/theme-patcher.zip",
@@ -2922,7 +2922,7 @@
     },
     "834329827": {
       "file": "nox-sh-1.3.10/shop-filters.zip",
-      "count": 3
+      "count": 4
     },
     "834330015": {
       "file": "nox-pf-1.3.7/product-formats.zip",
@@ -2930,7 +2930,7 @@
     },
     "834330224": {
       "file": "nox-ew-1.3.4/easy-withdrawal.zip",
-      "count": 4
+      "count": 5
     },
     "834330394": {
       "file": "nox-sn-1.5.4/shipping-notes.zip",
@@ -3154,7 +3154,7 @@
     },
     "870819413": {
       "file": "nox-tp-1.10.1/theme-patcher.zip",
-      "count": 3
+      "count": 4
     },
     "870819670": {
       "file": "nox-pf-1.5.0/product-formats.zip",
@@ -3258,7 +3258,7 @@
     },
     "915105679": {
       "file": "nox-sn-1.8.0/shipping-notes.zip",
-      "count": 3
+      "count": 4
     },
     "915398630": {
       "file": "nox-oc-1.8.0/oros-connect.zip",
@@ -3266,7 +3266,7 @@
     },
     "915572441": {
       "file": "nox-pf-1.6.0/product-formats.zip",
-      "count": 3
+      "count": 4
     },
     "915572850": {
       "file": "nox-pb-1.3.0/product-bundles.zip",
@@ -3290,7 +3290,7 @@
     },
     "916170890": {
       "file": "nox-rs-1.26.1/revenue-splitter.zip",
-      "count": 3
+      "count": 4
     },
     "916171550": {
       "file": "nox-pb-1.3.1/product-bundles.zip",
@@ -3298,7 +3298,7 @@
     },
     "918324966": {
       "file": "nox-sp-1.11.0/store-pulse.zip",
-      "count": 2
+      "count": 3
     },
     "918325359": {
       "file": "nox-oc-1.10.0/oros-connect.zip",
@@ -3308,7 +3308,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 600,
+      "github": 605,
       "manager": 15
     },
     "net.glarolykoi.android": {
