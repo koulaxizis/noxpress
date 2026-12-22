@@ -247,7 +247,49 @@ final class Noxpress_Updater {
 				}
 			}
 		}
-		update_site_option( self::OPT_TRUST, array( 'serial' => $serial, 'problem' => $data ? '' : $problem ) );
+		// 1.6.5: every slug a signed list has named stays known to this site,
+		// so that a slug never falls back to WordPress.org when the list is
+		// missing later.
+		$slugs = self::seen_slugs();
+		foreach ( array_keys( $data ) as $slug ) {
+			if ( is_string( $slug ) && preg_match( Noxpress_Core::SLUG_RE, $slug ) ) {
+				$slugs[] = $slug;
+			}
+		}
+		$slugs = array_values( array_unique( $slugs ) );
+		sort( $slugs );
+		update_site_option(
+			self::OPT_TRUST,
+			array(
+				'serial'  => $serial,
+				'problem' => $data ? '' : $problem,
+				'slugs'   => array_slice( $slugs, 0, 500 ),
+			)
+		);
+	}
+
+	/** Slugs that a signed list has named on this site (Core 1.6.5). */
+	private static function seen_slugs(): array {
+		$t = get_site_option( self::OPT_TRUST, array() );
+		return is_array( $t ) && isset( $t['slugs'] ) && is_array( $t['slugs'] ) ? array_values( array_filter( $t['slugs'], 'is_string' ) ) : array();
+	}
+
+	/** Whether a slug belongs to the suite: in the catalog, the cached list, or a list seen before. */
+	public static function known( string $slug ): bool {
+		$suite = Noxpress_Core::suite();
+		return isset( $suite[ $slug ] ) || in_array( $slug, self::seen_slugs(), true );
+	}
+
+	/**
+	 * A suite slug with no fresh signed release (Core 1.6.5): plugins_api
+	 * answers with an error, so WordPress never looks the slug up on
+	 * WordPress.org and installs a package of the same name.
+	 */
+	private static function no_release( $action, $args ): ?WP_Error {
+		if ( 'plugin_information' !== $action || ! is_object( $args ) || empty( $args->slug ) || ! is_string( $args->slug ) || ! self::known( $args->slug ) ) {
+			return null;
+		}
+		return new WP_Error( 'noxpress_no_release', __( 'Δεν υπάρχει τώρα έγκυρη υπογεγραμμένη έκδοση για αυτό το plugin του Noxpress. Δοκίμασε ξανά αργότερα.', 'noxpress' ) );
 	}
 
 	/** Ed25519 check of a message against PUBLIC_KEY. */
@@ -523,7 +565,11 @@ final class Noxpress_Updater {
 	/** plugins_api: details popup and install source for suite plugins. */
 	public static function plugins_api( $result, $action, $args ) {
 		$info = self::info( $action, $args );
-		return $info ? $info : $result;
+		if ( $info ) {
+			return $info;
+		}
+		$none = self::no_release( $action, $args );
+		return $none ? $none : $result;
 	}
 
 	/**
@@ -535,7 +581,11 @@ final class Noxpress_Updater {
 			return $result;
 		}
 		$info = self::info( $action, $args );
-		return $info ? $info : $result;
+		if ( $info ) {
+			return $info;
+		}
+		$none = self::no_release( $action, $args );
+		return $none ? $none : $result;
 	}
 
 	/** Plugin details of a suite plugin for plugins_api(), or null. */
@@ -594,7 +644,15 @@ final class Noxpress_Updater {
 	 * @return false|string|WP_Error
 	 */
 	public static function pre_download( $reply, $package, $upgrader ) {
-		if ( false !== $reply || ! is_string( $package ) || 0 !== strpos( $package, self::PACKAGE_PREFIX ) ) {
+		if ( false !== $reply || ! is_string( $package ) ) {
+			return $reply;
+		}
+		// Core 1.6.5: a WordPress.org package with the name of a suite plugin
+		// is never installed in its place.
+		if ( 0 !== strpos( $package, self::PACKAGE_PREFIX ) ) {
+			if ( preg_match( '#^https?://downloads\.wordpress\.org/plugin/([a-z0-9-]+?)(?:\.[0-9][^/]*)?\.zip(?:$|\?)#i', $package, $m ) && self::known( strtolower( $m[1] ) ) ) {
+				return new WP_Error( 'noxpress_foreign_package', __( 'Αυτό το πακέτο του WordPress.org έχει το όνομα ενός plugin του Noxpress και δεν εγκαθίσταται στη θέση του.', 'noxpress' ) );
+			}
 			return $reply;
 		}
 

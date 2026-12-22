@@ -3,7 +3,7 @@
  * Plugin Name:          Trade Accounts
  * Plugin URI:           https://noxpress.tech
  * Description:          Λογαριασμοί χονδρικής για βιβλιοπωλεία και μεταπωλητές. Modules που ενεργοποιείς ένα-ένα: Τιμές χονδρικής (ρόλος «Χονδρική» με προκαθορισμένη έκπτωση μόνο στα προϊόντα που ορίζεις, στο κατάστημα, στο καλάθι και στην παραγγελία, με υποχρεωτικό τιμολόγιο αν θέλεις) Trade Feed (API με όνομα χρήστη και Application Password ανά λογαριασμό, JSON ή XML, με φίλτρα, όριο κλήσεων και ημερολόγιο) και Παρακαταθήκες (βιβλία σε βιβλιοπωλεία: απόθεμα, εκκαθάριση, είσπραξη).
- * Version:              1.13.1
+ * Version:              1.13.2
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -101,7 +101,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TRA_VERSION', '1.13.1' );
+define( 'TRA_VERSION', '1.13.2' );
 define( 'TRA_FILE', __FILE__ );
 define( 'TRA_PATH', plugin_dir_path( __FILE__ ) );
 define( 'TRA_URL', plugin_dir_url( __FILE__ ) );
@@ -125,6 +125,7 @@ add_action(
 require_once TRA_PATH . 'includes/class-lang.php';
 
 register_activation_hook( TRA_FILE, array( 'Trade_Accounts', 'activate' ) );
+register_deactivation_hook( TRA_FILE, array( 'Trade_Accounts', 'deactivate' ) );
 
 final class Trade_Accounts {
 
@@ -137,6 +138,11 @@ final class Trade_Accounts {
 				load_plugin_textdomain( 'trade-accounts', false, dirname( plugin_basename( TRA_FILE ) ) . '/languages' );
 			}
 		);
+
+		// 1.13.2: feed passwords are scoped before the WooCommerce check, so
+		// that they never sign in elsewhere while WooCommerce is not loaded.
+		require_once TRA_PATH . 'includes/class-accounts.php';
+		add_action( 'wp_authenticate_application_password_errors', array( 'TRA_Accounts', 'scope_password' ), 10, 3 );
 
 		if ( ! self::woo() ) {
 			add_action( 'admin_notices', array( __CLASS__, 'notice_no_wc' ) );
@@ -189,6 +195,13 @@ final class Trade_Accounts {
 	public static function activate(): void {
 		require_once TRA_PATH . 'includes/class-accounts.php';
 		TRA_Accounts::add_role();
+		TRA_Accounts::unpark();
+	}
+
+	/** Deactivation (1.13.2): feed passwords are parked until the plugin is back. */
+	public static function deactivate(): void {
+		require_once TRA_PATH . 'includes/class-accounts.php';
+		TRA_Accounts::park();
 	}
 
 	public static function notice_no_wc(): void {

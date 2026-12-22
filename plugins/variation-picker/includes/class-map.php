@@ -275,6 +275,23 @@ final class VPK_Map {
 	 * @param WC_Product $product Variable product.
 	 */
 	public static function build( WC_Product $product ): array {
+		// 1.2.2: the map is stored and shown to every visitor, so its prices
+		// are the guest's, never a logged-in user's own (trade, member or
+		// test prices of other plugins).
+		$uid = get_current_user_id();
+		if ( 0 === $uid ) {
+			return self::compute( $product );
+		}
+		wp_set_current_user( 0 );
+		try {
+			return self::compute( $product );
+		} finally {
+			wp_set_current_user( $uid );
+		}
+	}
+
+	/** The map of a product for the current user. */
+	private static function compute( WC_Product $product ): array {
 		$keys = array();
 		foreach ( array_keys( $product->get_variation_attributes() ) as $name ) {
 			$keys[] = 'attribute_' . sanitize_title( $name );

@@ -35,6 +35,7 @@ const NOX_TEST_PLUGINS = array(
 	'login-guard',
 	'magic-login',
 	'site-bridge',
+	'trade-accounts',
 );
 
 tests_add_filter(
