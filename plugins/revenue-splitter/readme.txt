@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.26.1
+Stable tag: 1.26.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -65,6 +65,10 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.26.2 =
+* Fix: a Ledger amount typed with the decimal mark the store does not use was read wrongly. With WooCommerce's default separators «100,50» was saved as 10050, and with Greek separators «1.500» was saved as 1.50. The Ledger now reads both marks itself, whatever the store's settings: «100.50» and «100,50» are 100.50, «1.234,50» and «1,234.50» are 1234.50, «1.234.567» is 1234567. A single mark followed by exactly three digits («1.234», «1,500») could be thousands or decimals, so it is refused with a message that says how to write it, instead of being guessed. The same reading applies to the Ledger form, WP-CLI (`wp rs ledger-add`) and the `revenue-splitter/ledger-add` ability; numbers given as numbers (JSON) are taken as they are.
+* Change: after an entry is added, the message shows the amount as it was saved (e.g. «Η εγγραφή καταχωρήθηκε: 1.234,50.»), and the amount field opens the decimal keyboard on phones.
 
 = 1.26.1 =
 * Privacy: the Author Portal no longer shows coupon codes. Its products table and CSV show «Με κουπόνι», the number of copies sold with a coupon (paid and free), so a beneficiary sees that a coupon was used but never the shop's codes. The admin dashboard and exports keep the codes.
