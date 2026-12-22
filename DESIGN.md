@@ -52,8 +52,11 @@ Supporting values (Bible §2, used by every plugin through Noxpress Core):
 
 `--bg #0d0f14`, `--surface #14161d`, `--border #262a35`, `--text #e4e2f5`, `--muted #9b97b8`, `--accent #6d4aff`, `--accent-bright #b3a4ff`. Bilingual EN/EL.
 
-- Layout: one column, `max-width: 960px`, 24px side padding.
-- The site may use a soft accent glow and a faint radial gradient on buttons and highlight cards; the admin never does.
+- Layout: `max-width: 1120px`, 24px side padding; the hero has two columns (text, and the hub screenshot that opens the hub video), one below 860px. Sections are about 120px apart and open with an `h2.section-title` in sentence case; cards use `h3`. The wordmark is the page's `h1`.
+- Type: five sizes as tokens: `--fs-display` (wordmark), `--fs-h2` 28px, `--fs-h3` 20px, `--fs-body` 16px, `--fs-small` 14px. Nothing smaller. Reading text in `--text`; `--muted` only for meta lines and notes.
+- Flat surfaces (Bible 1.223): no glow, gradient, backdrop blur or shadow at rest, on the site as in the admin. Surfaces differ by a tone step (`--surface`, `#1d2029`, `#1a1630`), not by 1px outlines; cards keep the 3px accent line on the left. Radius 10px for cards, 6px for buttons, pills only for chips and the «▶ Video» pill.
+- Motion: transform, opacity and colour only; hover and press up to 150ms, entering with ease-out, leaving shorter; dialogs grow from `scale(0.95)`; no reveal animations on the cards; `prefers-reduced-motion` turns movement off.
+- Name: «Noxpress» in running text; lowercase only in the «noxpress.» wordmark.
 - Beta badge (orange): border `#e0a84f`, text `#f5c97e`, background `rgba(224, 168, 79, .14)`.
 
 ## Typography
