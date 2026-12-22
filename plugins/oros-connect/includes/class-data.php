@@ -285,7 +285,9 @@ final class ORC_Data {
 		$lang  = ORC_Pinakas::lang( (string) $req->get_param( 'lang' ) );
 		$fresh = (bool) $req->get_param( 'fresh' );
 
-		$key  = self::CACHE . md5( implode( ',', $list ) . '|' . $lang );
+		// 1.10.2: an administrator's copy (with sources only they may read) is
+		// never served to a shop manager, and the other way round.
+		$key  = self::CACHE . md5( implode( ',', $list ) . '|' . $lang . '|' . ORC_Pinakas::viewer() );
 		$hold = get_transient( $key );
 		if ( is_array( $hold ) && isset( $hold['t'], $hold['body'] ) ) {
 			$age = time() - (int) $hold['t'];
