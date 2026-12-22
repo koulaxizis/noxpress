@@ -539,7 +539,8 @@ class RS_Beneficiaries {
 
 		$total = 0.0;
 		foreach ( $list as $row ) {
-			$p = ( is_array( $row ) && isset( $row['percent'] ) ) ? self::parse_percent( $row['percent'] ) : null;
+			// Every row is an array with a valid percent here (loop above).
+			$p = isset( $row['percent'] ) ? self::parse_percent( $row['percent'] ) : null;
 			if ( null !== $p ) {
 				$total += $p;
 			}
