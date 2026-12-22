@@ -1625,19 +1625,30 @@ final class ORC_Pinakas {
 	public static function forget(): void {
 		foreach ( array( 'a', 'w' ) as $w ) {
 			foreach ( array( 'el', 'en' ) as $l ) {
-				delete_transient( self::key( $w . '_' . $l ) );
+				foreach ( array( 'o', 'm' ) as $who ) {
+					delete_transient( self::key( $w . '_' . $l, $who ) );
+				}
 			}
 		}
 	}
 
+	/**
+	 * Who may see a copy: 'o' for a user who can manage_options, 'm' for a
+	 * shop manager. Some sources (backups, page cache) answer only the
+	 * first, so the two never share a copy (1.10.2).
+	 */
+	public static function viewer(): string {
+		return current_user_can( 'manage_options' ) ? 'o' : 'm';
+	}
+
 	/** Transient name; the settings' hash makes a changed rule a new copy. */
-	private static function key( string $what ): string {
+	private static function key( string $what, ?string $who = null ): string {
 		$s = ORC_Settings::get();
 		$p = array( $s['od_areas'], $s['pn_rules'] );
 		foreach ( array_keys( self::rules() ) as $r ) {
 			$p[] = isset( $s[ 'pn_' . $r ] ) ? $s[ 'pn_' . $r ] : null;
 		}
-		return ORC_Data::CACHE . 'pn_' . $what . '_' . substr( md5( (string) wp_json_encode( $p ) ), 0, 10 );
+		return ORC_Data::CACHE . 'pn_' . $what . '_' . ( $who ?? self::viewer() ) . '_' . substr( md5( (string) wp_json_encode( $p ) ), 0, 10 );
 	}
 
 	/** 5-minute copy (fresh = skip a copy older than 60 s), as the digest. */
