@@ -107,6 +107,32 @@ class RS_ReportsTest extends Nox_TestCase {
 		$this->assertEqualsWithDelta( $r['totals']['net'], array_sum( $this->ben( $r ) ), 0.03, 'beneficiary totals stay within a cent each of the net' );
 	}
 
+	public function test_beneficiary_totals_match_the_product_rows_to_the_cent() {
+		// 1.26.4: the totals add the products' cent-exact splits, so the two
+		// tables never differ by a cent (seen live: 669.60 against 669.61).
+		$split = array(
+			array( 'name' => 'Α', 'percent' => 33.33 ),
+			array( 'name' => 'Β', 'percent' => 33.33 ),
+			array( 'name' => 'Γ', 'percent' => 33.34 ),
+		);
+		foreach ( array( 9.99, 11.11, 13.37, 7.01 ) as $price ) {
+			$p = $this->product( $price );
+			RS_Beneficiaries::set_override( $p->get_id(), $split );
+			$this->order( $p, 1 );
+		}
+		$r    = $this->report();
+		$rows = array();
+		foreach ( $r['products'] as $prod ) {
+			foreach ( $prod['splits'] as $sp ) {
+				$rows[ $sp['name'] ] = ( $rows[ $sp['name'] ] ?? 0.0 ) + $sp['amount'];
+			}
+		}
+		foreach ( $this->ben( $r ) as $name => $amount ) {
+			$this->assertEqualsWithDelta( $rows[ $name ], $amount, 0.0001, $name );
+		}
+		$this->assertEqualsWithDelta( $r['totals']['net'], array_sum( $this->ben( $r ) ), 0.0001 );
+	}
+
 	public function test_only_paid_statuses_count() {
 		$p = $this->product( 12.40 );
 		foreach ( array( 'pending', 'on-hold', 'cancelled', 'failed', 'refunded' ) as $s ) {

@@ -551,7 +551,8 @@ final class RS_Portal {
 		if ( isset( $_POST['rs_portal_reset_confirm'] ) ) {
 
 			if ( ! isset( $_POST['rs_portal_rk_nonce'] )
-				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_rk_nonce'] ) ), 'rs_portal_rk' ) ) {
+				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_rk_nonce'] ) ), 'rs_portal_rk' )
+				|| ! self::same_origin_post() ) {
 				return;
 			}
 
@@ -578,7 +579,8 @@ final class RS_Portal {
 		if ( isset( $_POST['rs_portal_reset'] ) ) {
 
 			if ( ! isset( $_POST['rs_portal_reset_nonce'] )
-				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_reset_nonce'] ) ), 'rs_portal_reset' ) ) {
+				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_reset_nonce'] ) ), 'rs_portal_reset' )
+				|| ! self::same_origin_post() ) {
 				return;
 			}
 
@@ -616,7 +618,8 @@ final class RS_Portal {
 		if ( isset( $_POST['rs_portal_report_toggle'] ) ) {
 
 			if ( ! isset( $_POST['rs_portal_report_nonce'] )
-				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_report_nonce'] ) ), 'rs_portal_report' ) ) {
+				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_report_nonce'] ) ), 'rs_portal_report' )
+				|| ! self::same_origin_post() ) {
 				return;
 			}
 
@@ -637,7 +640,8 @@ final class RS_Portal {
 		if ( isset( $_POST['rs_portal_login'] ) ) {
 
 			if ( ! isset( $_POST['rs_portal_nonce'] )
-				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_nonce'] ) ), 'rs_portal_login' ) ) {
+				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_nonce'] ) ), 'rs_portal_login' )
+				|| ! self::same_origin_post() ) {
 				return;
 			}
 
@@ -667,6 +671,40 @@ final class RS_Portal {
 			wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'bad', $back ) );
 			exit;
 		}
+	}
+
+	/**
+	 * 1.26.4: the portal's forms work for visitors who are not WordPress
+	 * users, whose nonces are the same for everyone. So a POST that the
+	 * browser marks as coming from another site is refused: Sec-Fetch-Site
+	 * «cross-site», or an Origin (else Referer) whose host is not this
+	 * site's. A request with none of these headers (old browsers) passes.
+	 */
+	public static function same_origin_post(): bool {
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput -- compared only.
+		$fetch = isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ? strtolower( (string) wp_unslash( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) : '';
+		if ( 'cross-site' === $fetch ) {
+			return false;
+		}
+		$from = '';
+		if ( isset( $_SERVER['HTTP_ORIGIN'] ) ) {
+			$from = (string) wp_unslash( $_SERVER['HTTP_ORIGIN'] );
+			if ( 'null' === strtolower( trim( $from ) ) ) {
+				return false;
+			}
+		} elseif ( isset( $_SERVER['HTTP_REFERER'] ) ) {
+			$from = (string) wp_unslash( $_SERVER['HTTP_REFERER'] );
+		}
+		// phpcs:enable WordPress.Security.ValidatedSanitizedInput
+		if ( '' === $from ) {
+			return true;
+		}
+		$host  = strtolower( (string) wp_parse_url( $from, PHP_URL_HOST ) );
+		$hosts = array(
+			strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ),
+			strtolower( (string) wp_parse_url( site_url(), PHP_URL_HOST ) ),
+		);
+		return '' !== $host && in_array( $host, $hosts, true );
 	}
 
 	/* ---------- Rate limiting (rs_rl_*) — v1.7.0: ανά IP (hashed) ---------- */
