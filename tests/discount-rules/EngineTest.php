@@ -304,4 +304,19 @@ class DSR_EngineTest extends Nox_TestCase {
 		}
 		$this->assertEqualsWithDelta( round( $sum + $res['cart']['amount'], 2 ), $res['total'], 0.00001 );
 	}
+
+	public function test_customer_coupon_gives_nothing_on_a_rule_line() {
+		$coupon = new WC_Coupon();
+		$coupon->set_code( 'news5' );
+		$coupon->set_discount_type( 'fixed_cart' );
+		$coupon->set_amount( 5 );
+		$this->assertSame( 0, DSR_Cart::coupon_amount( 2.5, 10, array( 'key' => 'a', DSR_Cart::KEY => array( 'rule' => 1 ) ), false, $coupon ) );
+		$this->assertSame( 2.5, DSR_Cart::coupon_amount( 2.5, 10, array( 'key' => 'b' ), false, $coupon ) );
+
+		$full = new WC_Coupon();
+		$full->set_code( 'free' );
+		$full->set_discount_type( 'percent' );
+		$full->set_amount( 100 );
+		$this->assertSame( 10.0, DSR_Cart::coupon_amount( 10.0, 10, array( 'key' => 'a', DSR_Cart::KEY => array( 'rule' => 1 ) ), false, $full ), 'A 100% coupon still applies.' );
+	}
 }

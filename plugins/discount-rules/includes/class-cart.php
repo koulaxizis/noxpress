@@ -67,6 +67,9 @@ final class DSR_Cart {
 		// Customer coupons skip lines with a rule.
 		add_filter( 'woocommerce_coupon_is_valid_for_product', array( __CLASS__, 'coupon_valid' ), 30, 4 );
 		add_filter( 'woocommerce_coupon_get_items_to_apply', array( __CLASS__, 'coupon_items' ), 30, 2 );
+		// 1.3.3: the same rule on every WooCommerce version (the filter above
+		// exists from 8.8 only), at the amount of each line.
+		add_filter( 'woocommerce_coupon_get_discount_amount', array( __CLASS__, 'coupon_amount' ), 30, 5 );
 
 		// Display in the classic cart.
 		add_filter( 'woocommerce_cart_item_price', array( __CLASS__, 'item_price' ), 30, 3 );
@@ -436,6 +439,33 @@ final class DSR_Cart {
 				}
 			)
 		);
+	}
+
+	/**
+	 * Cart-wide coupons on WooCommerce before 8.8 (1.3.3): a customer coupon
+	 * gives nothing on a line that has a rule, and the plugin's own cart
+	 * coupon gives nothing outside the lines it was made for.
+	 *
+	 * @param mixed $discount           Discount of the line.
+	 * @param mixed $discounting_amount Amount it applies to.
+	 * @param mixed $cart_item          Cart item.
+	 * @param mixed $single             Single item.
+	 * @param mixed $coupon             Coupon.
+	 */
+	public static function coupon_amount( $discount, $discounting_amount = 0, $cart_item = null, $single = false, $coupon = null ) {
+		if ( ! $coupon instanceof WC_Coupon || ! is_array( $cart_item ) ) {
+			return $discount;
+		}
+		$ours = self::code_rule( $coupon->get_code() ) > 0;
+		if ( $ours ) {
+			$res  = self::current();
+			$keys = ! empty( $res ) && isset( $res['cart']['keys'] ) ? $res['cart']['keys'] : array();
+			return isset( $cart_item['key'] ) && in_array( (string) $cart_item['key'], $keys, true ) ? $discount : 0;
+		}
+		if ( self::full_coupon( $coupon ) ) {
+			return $discount;
+		}
+		return isset( $cart_item[ self::KEY ] ) ? 0 : $discount;
 	}
 
 	/* =====================================================================
