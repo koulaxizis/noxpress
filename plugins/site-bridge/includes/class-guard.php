@@ -1653,7 +1653,7 @@ final class SBR_Guard {
 			// A secret key whose value starts on the next line (1.16.1: also
 			// var_dump's ["key"]=> and print_r's [key] => Array).
 			if ( ! preg_match( '/^\s*case\b/i', $line ) && preg_match( '/(?:["\']([^"\'\r\n]{1,200})["\']\s*(?:=>|:|,)|(?:\$|->|\bconst\s+)([A-Za-z_][A-Za-z0-9_]*)\s*=|^\s*([A-Za-z_][A-Za-z0-9_.\-]*)\s*[:=]|\[\s*"([^"\r\n]{1,200})"(?::[^\]\r\n]*)?\]\s*=>)\s*$/', $line, $m ) ) {
-				$key     = (string) current( array_filter( array_slice( $m, 1 ), 'strlen' ) );
+				$key     = (string) current( array_filter( array_slice( $m, 1 ), static function ( $s ): bool { return '' !== $s; } ) );
 				$pending = self::is_secret( $key );
 			}
 			$lines[ $i ] = $line;
