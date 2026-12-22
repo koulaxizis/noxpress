@@ -93,7 +93,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      NOX_E2E_TMP: ${{ runner.temp }}/noxpress-e2e
+      NOX_E2E_TMP: /tmp/noxpress-e2e
       NOX_E2E_THEME: ${{ matrix.theme }}
       NOX_E2E_URL: http://127.0.0.1:8881
       NOX_E2E_ENV: php${{ matrix.php }}-${{ matrix.theme }}
@@ -119,7 +119,7 @@ jobs:
       - name: Downloads cache (WordPress, WooCommerce, Storefront, wp-cli)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/noxpress-e2e/cache
+          path: /tmp/noxpress-e2e/cache
           key: e2e-downloads-${{ matrix.theme }}-${{ hashFiles('tests/e2e/bin/setup-site.sh') }}
       - name: Browser cache
         id: browsers
@@ -161,8 +161,8 @@ jobs:
         with:
           name: e2e-${{ matrix.php }}-${{ matrix.theme }}
           path: |
-            ${{ runner.temp }}/noxpress-e2e/results
-            ${{ runner.temp }}/noxpress-e2e/test-results
-            ${{ runner.temp }}/noxpress-e2e/server.log
+            /tmp/noxpress-e2e/results
+            /tmp/noxpress-e2e/test-results
+            /tmp/noxpress-e2e/server.log
           retention-days: 7
           if-no-files-found: ignore
