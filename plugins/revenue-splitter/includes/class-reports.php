@@ -353,6 +353,7 @@ class RS_Reports {
 
 		$per_product    = array();
 		$ben_totals     = array();
+		$ben_raw        = array(); // 1.26.4: [ pid => [ name => unrounded amount ] ].
 		$warnings       = array();
 		$matched_orders = array(); // Παραγγελίες που συνεισέφεραν τουλάχιστον μία πληρωμένη γραμμή.
 		$per_channel    = array(); // v1.3.8 (#7 στάδιο 3): κανάλι => {qty, free, gross, vat, net}.
@@ -613,14 +614,10 @@ class RS_Reports {
 				$per_channel[ $order_channel ]['vat']   += $vat;
 				$per_channel[ $order_channel ]['net']   += $base;
 
-				$map = RS_Beneficiaries::get_map( $pid );
-
-				foreach ( $map as $ben ) {
-					$name = $ben['name'];
-					if ( ! isset( $ben_totals[ $name ] ) ) {
-						$ben_totals[ $name ] = 0.0;
-					}
-					$ben_totals[ $name ] += $base * ( $ben['percent'] / 100.0 );
+				// 1.26.4: what each beneficiary earns on this line, unrounded;
+				// the totals below use the product's cent-exact splits.
+				foreach ( RS_Beneficiaries::get_map( $pid ) as $ben ) {
+					$ben_raw[ $pid ][ $ben['name'] ] = ( $ben_raw[ $pid ][ $ben['name'] ] ?? 0.0 ) + $base * ( $ben['percent'] / 100.0 );
 				}
 
 				if ( ! RS_VAT::has_explicit_rate( $pid ) ) {
@@ -637,7 +634,12 @@ class RS_Reports {
 		foreach ( $per_product as $pid => $acc ) {
 
 			if ( $acc['qty'] <= 0 && $acc['qty_free'] <= 0 && $acc['gross'] <= 0.005 ) {
-				continue; // Μόνο refunded γραμμές — δεν εμφανίζεται.
+				// Μόνο refunded γραμμές — δεν εμφανίζεται, αλλά μετράει στα
+				// σύνολα ανά δικαιούχο όπως πριν.
+				foreach ( $ben_raw[ $pid ] ?? array() as $name => $amount ) {
+					$ben_totals[ $name ] = ( $ben_totals[ $name ] ?? 0.0 ) + $amount;
+				}
+				continue;
 			}
 
 			$title = get_the_title( $pid );
@@ -645,6 +647,14 @@ class RS_Reports {
 
 			$map    = RS_Beneficiaries::get_map( $pid );
 			$splits = self::reconcile_splits( $map, round( $acc['net'], 2 ) );
+
+			// 1.26.4: the totals per beneficiary add up the same cents as the
+			// product rows, so the two tables never differ by a cent.
+			foreach ( $splits as $sp ) {
+				if ( isset( $ben_raw[ $pid ][ $sp['name'] ] ) ) {
+					$ben_totals[ $sp['name'] ] = ( $ben_totals[ $sp['name'] ] ?? 0.0 ) + (float) $sp['amount'];
+				}
+			}
 
 			$products[] = array(
 				'product_id'  => $pid,

@@ -439,19 +439,25 @@ final class RS_Statements {
 			return 'no_pdf';
 		}
 
-		$file = trailingslashit( get_temp_dir() ) . 'katastasi-' . sanitize_file_name( (string) $st['number'] ) . '.pdf';
-		if ( false === file_put_contents( $file, self::pdf( $st ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- temp attachment, deleted right after.
+		// 1.26.4: the PDF goes into a fresh private folder with a random
+		// name (0700), written with mode x + 0600, and both are removed in
+		// finally, so no other account on the host can read or pre-plant it.
+		$file = self::temp_pdf( (string) $st['number'], self::pdf( $st ) );
+		if ( '' === $file ) {
 			return 'no_file';
 		}
 
-		$ok = wp_mail(
-			$to,
-			self::subject( $st ),
-			self::email_html( $st ),
-			array( 'Content-Type: text/html; charset=UTF-8' ),
-			array( $file )
-		);
-		wp_delete_file( $file );
+		try {
+			$ok = wp_mail(
+				$to,
+				self::subject( $st ),
+				self::email_html( $st ),
+				array( 'Content-Type: text/html; charset=UTF-8' ),
+				array( $file )
+			);
+		} finally {
+			self::temp_pdf_remove( $file );
+		}
 
 		$st['status']  = $ok ? 'sent' : 'failed';
 		$st['sent_at'] = $ok ? gmdate( 'c' ) : '';
@@ -459,6 +465,41 @@ final class RS_Statements {
 		self::put( $st );
 
 		return $ok ? '' : 'mail_failed';
+	}
+
+	/**
+	 * 1.26.4: writes the statement PDF to a private temp folder.
+	 *
+	 * @return string The file path, or '' when it could not be written.
+	 */
+	private static function temp_pdf( string $number, string $bytes ): string {
+		$dir = trailingslashit( get_temp_dir() ) . 'rs-' . strtolower( wp_generate_password( 24, false, false ) );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- private temp folder, removed right after.
+		if ( ! @mkdir( $dir, 0700 ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			return '';
+		}
+		$file = $dir . '/katastasi-' . sanitize_file_name( $number ) . '.pdf';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- x mode refuses an existing file or link.
+		$fh = @fopen( $file, 'xb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $fh ) {
+			@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+			return '';
+		}
+		@chmod( $file, 0600 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_chmod
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+		$written = fwrite( $fh, $bytes );
+		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		if ( strlen( $bytes ) !== $written ) {
+			self::temp_pdf_remove( $file );
+			return '';
+		}
+		return $file;
+	}
+
+	/** 1.26.4: removes the temp PDF and its private folder. */
+	private static function temp_pdf_remove( string $file ): void {
+		wp_delete_file( $file );
+		@rmdir( dirname( $file ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 	}
 
 	public static function skip( string $month, string $ben ): bool {
