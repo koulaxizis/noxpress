@@ -1,25 +1,27 @@
-# Ελέγχει τον PHP κώδικα των plugins σε κάθε PR και σε κάθε push στο main
-# (Bible §2, έλεγχος 2026-10-31 #8· push στο main και bootstrap PHPStan από
-# τον έλεγχο 2026-11).
+# Checks the PHP code of the plugins on every PR and every push to main
+# (Bible §10; audit 2026-10-31 #8; push to main and PHPStan bootstrap from the
+# 2026-11 audit; tests, PHPStan level 5 and blocking PHPCS from Bible 1.213).
 #
-#  - lint:    php -l σε PHP 7.4 (το ελάχιστο της σουίτας), 8.4, 8.5 και 8.6 (η νεότερη),
-#             headers εκδόσεων και ίδια αντίγραφα του Noxpress Core. Μπλοκάρει.
-#             Κανόνας προσωπικών δεδομένων (Bible §12, check-privacy.py):
-#             exporter / eraser / κείμενο πολιτικής. Μπλοκάρει για όσα λείπουν
-#             από plugin του πίνακα, προειδοποιεί για όσα δεν έχουν ταξινομηθεί.
-#  - static:  PHPCS (PHPCompatibilityWP, PHP 7.4 και νεότερη), ενημερωτικό
-#             (continue-on-error), και PHPStan (level 1, stubs WordPress,
-#             WooCommerce, WP-CLI, Action Scheduler, bootstrap σταθερών στο
-#             .github/phpstan/). Το PHPStan μπλοκάρει από τον έλεγχο 2026-11
-#             (Bible 1.85)· τα αποτελέσματα φαίνονται στο summary του run.
+#  - lint:    php -l on PHP 7.4 (the suite minimum), 8.4, 8.5 and 8.6 (the newest),
+#             version headers and identical copies of Noxpress Core. Blocks.
+#             Personal data rule (Bible §12, check-privacy.py): exporter /
+#             eraser / policy text. Blocks for what a plugin of the table lacks,
+#             warns for plugins not yet classified.
+#  - static:  PHPCS (PHPCompatibilityWP, PHP 7.4 and newer) and PHPStan
+#             (.github/scripts/phpstan.sh: level 5, findings already in
+#             .github/phpstan/baseline.neon do not fail). Both block. Tool
+#             versions are pinned so a new release cannot fail a PR on its own.
+#  - tests:   PHPUnit tests of the Tier 1 money and access logic (tests/, never
+#             in a plugin zip) on PHP 7.4 and 8.4 with WordPress, WooCommerce
+#             and MySQL. Blocks.
 name: PHP checks
 
 on:
   pull_request:
-    paths: ['plugins/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/phpstan/**']
+    paths: ['plugins/**', 'tests/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/scripts/phpstan.sh', '.github/phpstan/**']
   push:
     branches: [main]
-    paths: ['plugins/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/phpstan/**']
+    paths: ['plugins/**', 'tests/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/scripts/phpstan.sh', '.github/phpstan/**']
   workflow_dispatch:
 
 permissions:
@@ -75,47 +77,62 @@ jobs:
           mkdir -p "$RUNNER_TEMP/qa" && cd "$RUNNER_TEMP/qa"
           composer init -n --name noxpress/qa >/dev/null
           composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
-          composer require -n --dev dealerdirect/phpcodesniffer-composer-installer:^1 phpcompatibility/phpcompatibility-wp:^2.1 phpstan/phpstan:^2 szepeviktor/phpstan-wordpress:^2 php-stubs/woocommerce-stubs php-stubs/wp-cli-stubs
+          # Pinned: the PHPStan baseline was made with these versions. Raise them
+          # together with a new baseline (Bible §10).
+          composer require -n --dev dealerdirect/phpcodesniffer-composer-installer:^1 phpcompatibility/phpcompatibility-wp:2.1.8 \
+            phpstan/phpstan:2.4.1 szepeviktor/phpstan-wordpress:2.0.5 php-stubs/wordpress-stubs:7.2.0 \
+            php-stubs/woocommerce-stubs:11.3.1 php-stubs/wp-cli-stubs:3.0.0
       - name: PHPCS (PHP 7.4+ compatibility)
-        continue-on-error: true
         run: |
           set -o pipefail
           "$RUNNER_TEMP/qa/vendor/bin/phpcs" --standard=PHPCompatibilityWP --runtime-set testVersion 7.4- \
-            --extensions=php --ignore='*/vendor/*' -q --report=summary plugins | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: PHPStan (level 1)
+            --extensions=php --ignore='*/vendor/*' -q --report=summary plugins tests | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: PHPStan (level 5 with baseline)
         run: |
-          # The 29 copies of Noxpress Core are identical to Revenue Splitter's
-          # (checked by the lint job): analyse that one only, but keep scanning
-          # all, as WordPress loads whichever copy is newest.
-          skip=$(for d in plugins/*/includes/noxpress-core; do
-            [ "$d" = plugins/revenue-splitter/includes/noxpress-core ] || printf '      - %s/%s\n' "$GITHUB_WORKSPACE" "$d"
-          done)
-          cat > "$RUNNER_TEMP/phpstan.neon" <<EOF
-          includes:
-            - $RUNNER_TEMP/qa/vendor/szepeviktor/phpstan-wordpress/extension.neon
-          parameters:
-            level: 1
-            paths: [ $GITHUB_WORKSPACE/plugins ]
-            excludePaths:
-              analyse:
-                - '*/vendor/*'
-          $skip
-            bootstrapFiles: [ $GITHUB_WORKSPACE/.github/phpstan/bootstrap.php ]
-            scanFiles:
-              - $RUNNER_TEMP/qa/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
-              - $GITHUB_WORKSPACE/.github/phpstan/action-scheduler-stubs.php
-            scanDirectories:
-              - $RUNNER_TEMP/qa/vendor/php-stubs/wp-cli-stubs
-            ignoreErrors:
-              # WooCommerce e-mail templates get their variables from wc_get_template().
-              - message: '#^Variable \\\$[a-z_]+ might not be defined\.\$#'
-                path: '*/templates/*'
-            reportUnmatchedIgnoredErrors: false
-          EOF
           set +e
-          "$RUNNER_TEMP/qa/vendor/bin/phpstan" analyse -c "$RUNNER_TEMP/phpstan.neon" --no-progress --memory-limit=2G --error-format=table > "$RUNNER_TEMP/phpstan.txt" 2>&1
+          .github/scripts/phpstan.sh "$RUNNER_TEMP/qa" > "$RUNNER_TEMP/phpstan.txt" 2>&1
           rc=$?
           set -e
           { echo '### PHPStan'; grep -E '\[(OK|ERROR)\]' "$RUNNER_TEMP/phpstan.txt" || echo "exit $rc"; echo '```'; tail -n 300 "$RUNNER_TEMP/phpstan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/phpstan.txt"
           exit $rc
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.4']
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: wp_tests
+          MYSQL_USER: wp
+          MYSQL_PASSWORD: wp
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer
+          extensions: mysqli, sodium, intl, zip
+          ini-values: error_reporting=-1, display_errors=On, memory_limit=1G
+      - name: Install PHPUnit
+        working-directory: tests
+        run: composer install -n --no-progress
+      - name: WordPress and WooCommerce
+        env:
+          NOX_TESTS_TMP: ${{ runner.temp }}/noxpress-tests
+        run: tests/bin/install.sh wp_tests wp wp 127.0.0.1
+      - name: PHPUnit
+        env:
+          NOX_TESTS_TMP: ${{ runner.temp }}/noxpress-tests
+        run: tests/vendor/bin/phpunit -c tests/phpunit.xml.dist

@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!-- Noxpress tests (Bible §13 «Αυτόματα tests»). Run from the repo root:
+     tests/vendor/bin/phpunit -c tests/phpunit.xml.dist -->
+<phpunit
+	bootstrap="bootstrap.php"
+	backupGlobals="false"
+	colors="true"
+	convertErrorsToExceptions="true"
+	convertNoticesToExceptions="true"
+	convertWarningsToExceptions="true"
+	convertDeprecationsToExceptions="true"
+	failOnWarning="true"
+	failOnRisky="true"
+	beStrictAboutOutputDuringTests="true"
+	>
+	<testsuites>
+		<testsuite name="core-updater">
+			<directory suffix="Test.php">core</directory>
+		</testsuite>
+		<testsuite name="revenue-splitter">
+			<directory suffix="Test.php">revenue-splitter</directory>
+		</testsuite>
+		<testsuite name="discount-rules">
+			<directory suffix="Test.php">discount-rules</directory>
+		</testsuite>
+		<testsuite name="gift-cards">
+			<directory suffix="Test.php">gift-cards</directory>
+		</testsuite>
+		<testsuite name="login-guard">
+			<directory suffix="Test.php">login-guard</directory>
+		</testsuite>
+		<testsuite name="magic-login">
+			<directory suffix="Test.php">magic-login</directory>
+		</testsuite>
+	</testsuites>
+	<php>
+		<const name="WP_TESTS_PHPUNIT_POLYFILLS_PATH" value="vendor/yoast/phpunit-polyfills"/>
+	</php>
+</phpunit>
