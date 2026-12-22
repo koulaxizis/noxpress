@@ -3712,7 +3712,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 619,
+      "github": 622,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -3909,7 +3909,8 @@
     },
     "online.useoros.time": {
       "estimate": 6,
-      "github": 24
+      "github": 24,
+      "manager": 1
     },
     "online.useoros.timesheet": {
       "estimate": 6,
