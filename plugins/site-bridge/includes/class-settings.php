@@ -212,6 +212,23 @@ final class SBR_Settings {
 	}
 
 	/** The user tools run as: a valid administrator, or null. */
+	/**
+	 * 1.16.1: whether user $id still exists and may manage this site
+	 * (manage_options; on multisite a member of the site or a network
+	 * administrator). Connections and paired phones live only as long as
+	 * the administrator who approved them stays one.
+	 */
+	public static function admin_ok( int $id ): bool {
+		$u = $id > 0 ? get_userdata( $id ) : false;
+		if ( ! $u instanceof WP_User ) {
+			return false;
+		}
+		if ( is_multisite() && ! is_user_member_of_blog( $u->ID ) && ! is_super_admin( $u->ID ) ) {
+			return false;
+		}
+		return user_can( $u, 'manage_options' );
+	}
+
 	public static function run_as_user(): ?WP_User {
 		$id = (int) self::v( 'run_as' );
 		if ( $id <= 0 ) {

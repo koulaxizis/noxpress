@@ -33,6 +33,15 @@ final class SBR_Crypto {
 		if ( is_array( $raw ) && isset( $raw['pub'], $raw['sealed'] ) ) {
 			$pub = base64_decode( (string) $raw['pub'], true );
 			$sec = self::open( (string) $raw['sealed'] );
+			// 1.16.1: a key sealed the old way without real salts is sealed
+			// again with the new sealing key.
+			if ( null === $sec && ! self::has_salts() ) {
+				$sec = self::open( (string) $raw['sealed'], self::legacy_key() );
+				if ( null !== $sec ) {
+					$raw['sealed'] = self::seal( $sec );
+					update_option( self::OPT, $raw, false );
+				}
+			}
 			if ( false !== $pub && null !== $sec && SODIUM_CRYPTO_SIGN_SECRETKEYBYTES === strlen( $sec ) && sodium_crypto_sign_publickey_from_secretkey( $sec ) === $pub ) {
 				self::$keys = array(
 					'pub' => $pub,
@@ -127,7 +136,38 @@ final class SBR_Crypto {
 	 * Sealing with the site's salts
 	 * =================================================================== */
 
+	/**
+	 * The sealing key. 1.16.1: when wp-config.php has no real AUTH_KEY /
+	 * AUTH_SALT (empty or the sample phrase, which anyone knows), it comes
+	 * from wp_salt( 'auth' ), the random salts WordPress keeps for itself;
+	 * the admin is told that the key is then only as safe as the database.
+	 */
 	private static function box_key(): string {
+		if ( ! self::has_salts() && function_exists( 'wp_salt' ) ) {
+			return sodium_crypto_generichash( wp_salt( 'auth' ) . '|site-bridge-1.16.1', '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
+		}
+		return self::legacy_key();
+	}
+
+	/**
+	 * Noxpress_Safe::has_salts(), also on activation, which runs before the
+	 * suite's Core is loaded on plugins_loaded: then the same check here.
+	 */
+	private static function has_salts(): bool {
+		if ( class_exists( 'Noxpress_Safe' ) ) {
+			return Noxpress_Safe::has_salts();
+		}
+		foreach ( array( 'AUTH_KEY', 'SECURE_AUTH_KEY', 'AUTH_SALT', 'SECURE_AUTH_SALT' ) as $c ) {
+			$v = defined( $c ) ? (string) constant( $c ) : '';
+			if ( strlen( $v ) < 16 || false !== stripos( $v, 'put your unique phrase here' ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** The sealing key up to 1.16.0 (still the key while the salts are real). */
+	private static function legacy_key(): string {
 		$material = ( defined( 'AUTH_KEY' ) ? AUTH_KEY : '' ) . '|' . ( defined( 'AUTH_SALT' ) ? AUTH_SALT : '' ) . '|site-bridge';
 		return sodium_crypto_generichash( $material, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
 	}
@@ -137,7 +177,7 @@ final class SBR_Crypto {
 		return base64_encode( $nonce . sodium_crypto_secretbox( $plain, $nonce, self::box_key() ) );
 	}
 
-	private static function open( string $sealed ): ?string {
+	private static function open( string $sealed, ?string $key = null ): ?string {
 		$raw = base64_decode( $sealed, true );
 		if ( false === $raw || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
 			return null;
@@ -146,7 +186,7 @@ final class SBR_Crypto {
 			$plain = sodium_crypto_secretbox_open(
 				substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ),
 				substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ),
-				self::box_key()
+				null === $key ? self::box_key() : $key
 			);
 		} catch ( \Throwable $e ) {
 			return null;

@@ -34,6 +34,7 @@ const NOX_TEST_PLUGINS = array(
 	'gift-cards',
 	'login-guard',
 	'magic-login',
+	'site-bridge',
 );
 
 tests_add_filter(

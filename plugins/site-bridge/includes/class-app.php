@@ -171,6 +171,22 @@ final class SBR_App {
 		return true;
 	}
 
+	/** 1.16.1: drops every device that user $uid paired. Returns how many. */
+	public static function revoke_user( int $uid ): int {
+		$d = self::devices();
+		$n = 0;
+		foreach ( $d as $id => $dev ) {
+			if ( (int) ( $dev['user'] ?? 0 ) === $uid ) {
+				unset( $d[ $id ] );
+				++$n;
+			}
+		}
+		if ( $n ) {
+			self::save_devices( $d );
+		}
+		return $n;
+	}
+
 	/** A new one-time pairing code (the previous one stops working). */
 	public static function new_code(): string {
 		$token = SBR_Crypto::token();
@@ -547,6 +563,13 @@ final class SBR_App {
 			return self::fail( 401, 'unknown_device', 'This device is not paired with the Hub (or was revoked). Pair it again.' );
 		}
 		$dev = $devs[ $id ];
+		// 1.16.1: a phone works only while the administrator who paired it
+		// is still one; otherwise it is dropped.
+		if ( ! SBR_Settings::admin_ok( (int) ( $dev['user'] ?? 0 ) ) ) {
+			self::revoke( $id );
+			self::audit( 'app_auth', 'denied', 'The pairing administrator is no longer an administrator; device removed', array(), $dev );
+			return self::fail( 401, 'unknown_device', 'This device is not paired with the Hub (or was revoked). Pair it again.' );
+		}
 		if ( ! ctype_digit( $ts ) || abs( time() - (int) $ts ) > SBR_Site::SKEW ) {
 			return self::fail( 401, 'clock', 'The phone\'s clock is too far from the Hub\'s.', array( 'now' => time() ) );
 		}

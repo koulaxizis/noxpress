@@ -24,7 +24,7 @@ final class SBR_Guard {
 	const MASK = '***';
 
 	/** Names whose values are never shown. */
-	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|[._-])pass([._-]|$)|pwd|pswd|passphrase|bearer|cloudflare_?key|(^|[._-])pw$|[.-]key$|(^|[._-])(ftp|smtp|cdn|aws|s3|azure|rscf|gcs|r2)[._-]?(key|pass)|g_url_details_response|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|^_(site_)?transient_(timeout_)?sbr_)/i';
+	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|[._-])pass([._-]|$)|pwd|pswd|passphrase|bearer|cloudflare_?key|(^|[._-])pw$|[.-]key$|(^|[._-])(ftp|smtp|cdn|aws|s3|azure|rscf|gcs|r2)[._-]?(key|pass)|g_url_details_response|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|(^|_)order_key$|^_(site_)?transient_(timeout_)?sbr_)/i';
 
 	/** Names whose values are personal data (masked when the setting is on). */
 	const PII_RE = '/(e-?mail|phone|mobile|address_?[12]|_address$|^address$|ip_?address|remote_?addr|^ip$|_ip$|postcode|post_code|zip_?code|address_index)/i';
@@ -101,7 +101,10 @@ final class SBR_Guard {
 			}
 		}
 		foreach ( $literals as $lit ) {
-			if ( preg_match( self::SECRET_RE, $lit ) ) {
+			// 1.16.1: also as the server compares it (trailing spaces and
+			// accents do not count), so 'nonce_salt ' names nonce_salt too.
+			$plain = rtrim( function_exists( 'remove_accents' ) ? remove_accents( $lit ) : $lit );
+			if ( preg_match( self::SECRET_RE, $lit ) || preg_match( self::SECRET_RE, $plain ) ) {
 				return array( 'error' => 'The query names a secret (' . $lit . '): its value is never readable.' );
 			}
 		}
@@ -127,6 +130,22 @@ final class SBR_Guard {
 		}
 		if ( preg_match( '/\b(mysql|performance_schema|sys)\s*\./i', $bare ) ) {
 			return array( 'error' => 'The server\'s own schemas (mysql, performance_schema, sys) are never readable.' );
+		}
+		// 1.16.1: SHOW only with LIKE (SHOW … WHERE gets no time limit on
+		// MySQL), and EXPLAIN / DESCRIBE of one plain SELECT.
+		if ( 'show' === $kind && preg_match( '/\bWHERE\b/i', $bare ) ) {
+			return array( 'error' => 'SHOW takes LIKE \'pattern\' only, not WHERE: use SELECT on information_schema for more.' );
+		}
+		if ( ( 'explain' === $kind || 'describe' === $kind ) && preg_match_all( '/\bSELECT\b/i', $bare ) > 1 ) {
+			return array( 'error' => 'EXPLAIN and DESCRIBE take one SELECT without subqueries.' );
+		}
+		// 1.16.1: the TABLE statement is SELECT * by another name.
+		if ( 'show' !== $kind && preg_match( '/\bTABLE\b/i', $bare ) ) {
+			return array( 'error' => 'Not allowed in a read-only query: TABLE. Use SELECT with the columns you need.' );
+		}
+		$lists = self::select_lists( $bare );
+		if ( '' !== $lists ) {
+			return array( 'error' => $lists );
 		}
 		$pairs = self::value_pairs( $bare );
 		if ( '' !== $pairs ) {
@@ -226,11 +245,14 @@ final class SBR_Guard {
 	 * sorting or grouping by column number either. Returns the refusal, or ''.
 	 */
 	private static function value_uses( string $bare ): string {
-		if ( preg_match( '/(meta|options)\b/i', $bare ) && preg_match_all( '/\b(?:ORDER|GROUP|PARTITION)\s+BY\b/i', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
+		// 1.16.1: column numbers point at columns the checks never see by
+		// name (a personal column, or one behind *), so they are refused on
+		// every table.
+		if ( preg_match_all( '/\b(?:ORDER|GROUP|PARTITION)\s+BY\b/i', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
 			foreach ( $mm[0] as $hit ) {
 				foreach ( self::clause_items( $bare, $hit[1] + strlen( $hit[0] ) ) as $item ) {
 					if ( preg_match( '/^[0-9]+(\s+(ASC|DESC))?$/i', $item ) ) {
-						return 'With a meta or options table, sort and group by column names, not by column numbers.';
+						return 'Sort and group by column names or aliases, not by column numbers.';
 					}
 				}
 			}
@@ -240,6 +262,8 @@ final class SBR_Guard {
 		}
 		$why = 'option_value and meta_value can be read in the select list, and compared only exactly with quoted text (= \'…\', <> \'…\', IN (\'…\'), IS NULL). LIKE, ranges, functions, joins, sorting or grouping on them are refused, since their masking would not hold; filter by meta_key / option_name and ids instead.';
 		list( $from, $to ) = self::outer_range( $bare );
+		$guesses = 0;
+		$need    = array();
 		foreach ( $mm[0] as $hit ) {
 			$at = $hit[1];
 			if ( $at >= $from && $at < $to ) {
@@ -248,8 +272,62 @@ final class SBR_Guard {
 			if ( ! self::exact_use( $bare, $at, strlen( $hit[0] ) ) ) {
 				return $why;
 			}
+			$n = self::guesses( $bare, $at, strlen( $hit[0] ) );
+			if ( $n > 0 ) {
+				$guesses += $n;
+				preg_match( '/^(?:([A-Za-z0-9_$]+)\s*\.\s*)?(option_value|meta_value)$/i', (string) preg_replace( '/\s+/', '', $hit[0] ), $c );
+				$need[] = array( (string) ( $c[1] ?? '' ), 'option_value' === strtolower( (string) ( $c[2] ?? '' ) ) ? 'option_name' : 'meta_key' );
+			}
+		}
+		if ( ! $need ) {
+			return '';
+		}
+		// 1.16.1: a comparison with a value tells whether a guess was right,
+		// even when the value comes back masked. So the same query must keep
+		// to named, non-secret rows: its WHERE pins option_name / meta_key of
+		// that table exactly (= '…' or IN ('…')), with no OR, NOT, CASE or
+		// IF that could step around the pin, and with 10 values at most.
+		$pin = 'Comparing option_value or meta_value needs the WHERE of the same query to name the rows exactly, with option_name / meta_key = \'…\' or IN (\'…\') of that table, without OR, NOT, CASE or IF, and with 10 values at most.';
+		if ( $guesses > 10 ) {
+			return $pin;
+		}
+		$scan = (string) preg_replace( array( '/\bIS\s+NOT\s+NULL\b/i', '/!=/' ), array( 'IS NULL', '<>' ), $bare );
+		if ( preg_match( '/\b(?:OR|XOR|NOT|CASE|IF|IFNULL|COALESCE|NULLIF|ELT|FIELD)\b|\|\||!/i', $scan ) ) {
+			return $pin;
+		}
+		if ( ! preg_match( '/\bWHERE\b/i', $bare, $w, PREG_OFFSET_CAPTURE ) ) {
+			return $pin;
+		}
+		$where = $w[0][1];
+		$end   = preg_match( '/\b(?:GROUP|HAVING|ORDER|LIMIT|WINDOW)\b/i', $bare, $e, PREG_OFFSET_CAPTURE, $where ) ? $e[0][1] : strlen( $bare );
+		foreach ( $need as $n ) {
+			list( $qual, $name ) = $n;
+			$found = false;
+			if ( preg_match_all( '/(?:([A-Za-z0-9_$]+)\s*\.\s*)?\b' . $name . '\b/i', $bare, $pp, PREG_OFFSET_CAPTURE ) ) {
+				foreach ( $pp[0] as $k => $p ) {
+					$pq = isset( $pp[1][ $k ] ) && -1 !== $pp[1][ $k ][1] ? (string) $pp[1][ $k ][0] : '';
+					if ( $p[1] > $where && $p[1] < $end && ( '' === $pq || '' === $qual || $pq === $qual ) && self::exact_use( $bare, $p[1], strlen( $p[0] ) ) && self::guesses( $bare, $p[1], strlen( $p[0] ) ) > 0 ) {
+						$found = true;
+					}
+				}
+			}
+			if ( ! $found ) {
+				return $pin;
+			}
 		}
 		return '';
+	}
+
+	/** 1.16.1: how many quoted values the exact comparison at $at tries (IS NULL: none). */
+	private static function guesses( string $bare, int $at, int $len ): int {
+		$after = substr( $bare, $at + $len );
+		if ( preg_match( "/^\s+(?:NOT\s+)?IN\s*\(((?:\s*''\s*,?)*)\)/i", $after, $in ) ) {
+			return substr_count( $in[1], "''" );
+		}
+		if ( preg_match( '/^\s+IS\s+(?:NOT\s+)?NULL\b/i', $after ) ) {
+			return 0;
+		}
+		return 1;
 	}
 
 	/**
@@ -288,6 +366,7 @@ final class SBR_Guard {
 			$lists[] = array( $from, self::list_end( $bare, $from ) );
 		}
 		$tables = null;
+		$count  = array();
 		foreach ( $mm[0] as $hit ) {
 			list( $id, $at ) = $hit;
 			if ( ! self::is_pii( $id ) ) {
@@ -312,13 +391,16 @@ final class SBR_Guard {
 			if ( in_array( strtolower( $id ), $tables, true ) ) {
 				continue;
 			}
-			// 1.13.12: at most 10 values in one IN list, so a list cannot try
-			// many guesses at once.
-			if ( preg_match( "/^\s+(?:NOT\s+)?IN\s*\(((?:\s*''\s*,?)*)\)/i", substr( $bare, $at + strlen( $id ) ), $in ) && substr_count( $in[1], "''" ) > 10 ) {
-				return 'Personal data (' . $id . ') may be compared with at most 10 values at once.';
-			}
 			if ( ! self::exact_use( $bare, $at, strlen( $id ) ) ) {
 				return 'Personal data (' . $id . ') can be read in the select list, and compared only exactly with quoted text (= \'…\', IN (\'…\'), IS NULL), so that it stays masked. Filter by ids instead.';
+			}
+			// 1.13.12: at most 10 values in one IN list; 1.16.1: and in the
+			// whole query (IN lists and = / <> together), so OR chains cannot
+			// try more guesses either.
+			$lc            = strtolower( $id );
+			$count[ $lc ]  = ( $count[ $lc ] ?? 0 ) + self::guesses( $bare, $at, strlen( $id ) );
+			if ( $count[ $lc ] > 10 ) {
+				return 'Personal data (' . $id . ') may be compared with at most 10 values in one query.';
 			}
 		}
 		return '';
@@ -375,6 +457,56 @@ final class SBR_Guard {
 					foreach ( $ids[0] as $id ) {
 						if ( self::is_pii( $id ) && ! ( $plain && $col === strtolower( $id ) && self::is_pii( $out ) ) ) {
 							return 'Personal data (' . $id . ') comes back only as a plain column under a personal name, so that it stays masked.';
+						}
+					}
+				}
+			}
+		}
+		return '';
+	}
+
+	/** 1.16.1: functions a select list may use: they keep values in the form the masking reads. */
+	const SAFE_FUNCS = array( 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'LENGTH', 'CHAR_LENGTH', 'CHARACTER_LENGTH', 'OCTET_LENGTH', 'ROUND', 'FLOOR', 'CEIL', 'CEILING', 'ABS', 'SIGN', 'TRUNCATE', 'MOD', 'DATE', 'TIME', 'YEAR', 'MONTH', 'DAY', 'DAYOFMONTH', 'DAYOFWEEK', 'DAYOFYEAR', 'WEEK', 'WEEKDAY', 'YEARWEEK', 'QUARTER', 'HOUR', 'MINUTE', 'SECOND', 'DATE_FORMAT', 'TIME_FORMAT', 'UNIX_TIMESTAMP', 'FROM_UNIXTIME', 'NOW', 'CURDATE', 'CURTIME', 'CURRENT_DATE', 'CURRENT_TIMESTAMP', 'UTC_TIMESTAMP', 'UTC_DATE', 'DATEDIFF', 'TIMESTAMPDIFF', 'DATE_ADD', 'DATE_SUB', 'ADDDATE', 'SUBDATE', 'LAST_DAY', 'STR_TO_DATE', 'COALESCE', 'IFNULL', 'NULLIF', 'IF', 'GREATEST', 'LEAST', 'LOWER', 'UPPER', 'LCASE', 'UCASE', 'TRIM', 'LTRIM', 'RTRIM', 'CAST', 'GROUP_CONCAT', 'ROW_NUMBER', 'RANK', 'DENSE_RANK', 'OVER', 'IN', 'EXISTS', 'AND', 'OR', 'XOR', 'NOT', 'WHEN', 'THEN', 'ELSE', 'CASE', 'ANY', 'ALL', 'SOME', 'LIKE', 'INTERVAL', 'BETWEEN', 'IS', 'DISTINCT' );
+
+	/**
+	 * 1.16.1: what every select list (subqueries included) may hold.
+	 *  - No quoted text in place of a column name: a quoted alias could
+	 *    pose as option_name or meta_key and unmask the value next to it.
+	 *  - No "*" inside a subquery or derived table (EXISTS aside): a whole
+	 *    row compared with a guessed one tells its hidden values.
+	 *  - Only functions that keep values in the form the masking reads.
+	 *    HEX, CONCAT, SUBSTRING, REPLACE and the like would hand back
+	 *    e-mails, phones and keys in a form no mask recognises; so would
+	 *    JSON paths (->), || and GROUP_CONCAT with a SEPARATOR.
+	 * Returns the refusal, or ''.
+	 */
+	private static function select_lists( string $bare ): string {
+		if ( ! preg_match_all( '/\bSELECT\b(\s+(?:DISTINCT|ALL|DISTINCTROW|HIGH_PRIORITY|STRAIGHT_JOIN|SQL_\w+)\b)*/i', $bare, $mm, PREG_OFFSET_CAPTURE ) ) {
+			return '';
+		}
+		foreach ( $mm[0] as $hit ) {
+			$before = substr( $bare, 0, $hit[1] );
+			$depth  = substr_count( $before, '(' ) - substr_count( $before, ')' );
+			$exists = (bool) preg_match( '/\bEXISTS\s*\(\s*$/i', $before );
+			foreach ( self::list_items( $bare, $hit[1] + strlen( $hit[0] ) ) as $item ) {
+				if ( preg_match( '/^(?:[A-Za-z0-9_$]+\s*\.\s*)?\*$/', $item ) ) {
+					if ( $depth > 0 && ! $exists ) {
+						return 'SELECT * is allowed only in the outer query (and in EXISTS): name the columns of a subquery or derived table.';
+					}
+					continue;
+				}
+				if ( preg_match( "/\bAS\s*''$/i", $item ) || ( preg_match( "/^(.*\S)\s+''$/s", $item, $q ) && ! preg_match( '/(?:[=<>!,(+\-*\/%|&^~]|\b(?:LIKE|ESCAPE|REGEXP|RLIKE|AND|OR|XOR|NOT|IS|IN|BETWEEN|THEN|ELSE|WHEN|BINARY|COLLATE|SOUNDS|INTERVAL|USING|DISTINCT|ALL|SELECT))$/i', $q[1] ) ) ) {
+					return 'A column name may not be quoted text: give names without quotes or in `backticks`.';
+				}
+				if ( false !== strpos( $item, '->' ) || false !== strpos( $item, '||' ) || preg_match( '/\bSEPARATOR\b/i', $item ) ) {
+					return 'JSON paths (->), || and GROUP_CONCAT … SEPARATOR are not allowed in a select list: select the column itself.';
+				}
+				// CAST( … AS CHAR(n) ) and DECIMAL(m, n) are types, not functions.
+				$scan = (string) preg_replace( '/\bAS\s+[A-Za-z]+\s*\(/i', 'AS [', $item );
+				if ( preg_match_all( '/([A-Za-z_][A-Za-z0-9_]*)\s*\(/', $scan, $fn ) ) {
+					foreach ( $fn[1] as $f ) {
+						if ( ! in_array( strtoupper( $f ), self::SAFE_FUNCS, true ) ) {
+							return 'Not allowed in a select list: ' . strtoupper( $f ) . '(). Select the column itself; counts, sums, dates, rounding, LOWER / UPPER, COALESCE, IF and CAST are allowed.';
 						}
 					}
 				}
@@ -574,7 +706,7 @@ final class SBR_Guard {
 	 * personal-data values, serialized meta / option values (decoded,
 	 * cleaned, returned as arrays).
 	 */
-	public static function clean_rows( array $rows, string $sql ): array {
+	public static function clean_rows( array $rows, string $sql, array $origin = array() ): array {
 		if ( ! $rows ) {
 			return $rows;
 		}
@@ -589,6 +721,22 @@ final class SBR_Guard {
 		foreach ( array( 'option_value' => 'option_name', 'meta_value' => 'meta_key' ) as $val => $name ) {
 			if ( $sensitive && in_array( $val, $cols, true ) && ! in_array( $name, $cols, true ) ) {
 				$blind[ $val ] = $name;
+			}
+			// 1.16.1: when the server says where each column comes from
+			// ($origin: lowercased name => array( column, table alias )), a
+			// value is judged by its name only when both are those very
+			// columns of one table; anything else under these names is masked.
+			if ( isset( $origin[ $val ] ) || isset( $origin[ $name ] ) ) {
+				$ov = $origin[ $val ] ?? null;
+				$on = $origin[ $name ] ?? null;
+				$fake_v = null !== $ov && $ov[0] !== $val;
+				$fake_n = null !== $on && $on[0] !== $name;
+				if ( $fake_v || $fake_n || ( null !== $ov && null !== $on && $ov[1] !== $on[1] ) ) {
+					$blind[ $val ] = $name;
+					if ( $fake_n ) {
+						$blind[ $name ] = $name;
+					}
+				}
 			}
 		}
 		// The value read under another name (alias, CONCAT, SUBSTR…): every
@@ -648,7 +796,9 @@ final class SBR_Guard {
 				if ( $pii && self::is_pii( (string) $col ) ) {
 					$row[ $col ] = self::mask_value( (string) $col, $v );
 				} elseif ( is_string( $v ) ) {
-					$row[ $col ] = self::mask_text( self::mask_tokens( $v ) ); // E-mails, phones and keys under any column name.
+					// E-mails, phones and keys under any column name; 1.16.1:
+					// JSON cells cleaned by their keys, and key = value text.
+					$row[ $col ] = self::clean_string( $v );
 				}
 			}
 			$out[] = $row;
@@ -691,11 +841,15 @@ final class SBR_Guard {
 			return $data;
 		}
 		$pii = (bool) SBR_Settings::v( 'pii_mask' );
-		if ( isset( $data['key'] ) && is_string( $data['key'] ) && array_key_exists( 'value', $data ) ) {
-			if ( self::is_secret( $data['key'] ) ) {
-				$data['value'] = self::MASK;
-			} elseif ( $pii && self::is_pii( $data['key'] ) ) {
-				$data['value'] = self::mask_value( $data['key'], $data['value'] );
+		// 1.16.1: {name, value} pairs (option_set arguments, settings
+		// lists) are judged by their name, as {key, value} meta entries.
+		foreach ( array( 'key', 'name' ) as $label ) {
+			if ( isset( $data[ $label ] ) && is_string( $data[ $label ] ) && array_key_exists( 'value', $data ) ) {
+				if ( self::is_secret( $data[ $label ] ) ) {
+					$data['value'] = ( null === $data['value'] || '' === $data['value'] || false === $data['value'] ) ? $data['value'] : self::MASK;
+				} elseif ( $pii && self::is_pii( $data[ $label ] ) ) {
+					$data['value'] = self::mask_value( $data[ $label ], $data['value'] );
+				}
 			}
 		}
 		foreach ( $data as $k => $v ) {
@@ -707,6 +861,8 @@ final class SBR_Guard {
 				$data[ $k ] = self::clean_tree( $v, $depth + 1 );
 			} elseif ( is_string( $v ) ) {
 				$data[ $k ] = self::clean_string( $v, $depth );
+			} elseif ( $pii && ( is_int( $v ) || is_float( $v ) ) && self::mask_text( (string) $v ) !== (string) $v ) {
+				$data[ $k ] = self::mask_text( (string) $v ); // 1.16.1: a phone stored as a number.
 			}
 		}
 		return $data;
@@ -719,13 +875,43 @@ final class SBR_Guard {
 	 * masked: e-mails, phone numbers, IPv4 addresses).
 	 */
 	public static function clean_string( string $v, int $depth = 0 ) {
+		if ( $depth > 40 ) {
+			return self::MASK;
+		}
 		if ( is_serialized( $v ) ) {
 			$data = @unserialize( trim( $v ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- no objects.
 			if ( is_array( $data ) ) {
 				return self::clean_tree( $data, $depth + 1 );
 			}
 		}
-		return self::mask_text( self::mask_tokens( $v ) );
+		$json = self::clean_json( $v, $depth );
+		if ( null !== $json ) {
+			return $json;
+		}
+		return self::mask_text( self::mask_tokens( self::secret_words( $v ) ? self::mask_secrets_text( $v ) : $v ) );
+	}
+
+	/**
+	 * 1.16.1: JSON text (an object or a list) cleaned like any structure,
+	 * and given back as the JSON of the cleaned structure, never as the
+	 * raw text (which can hold keys json_decode dropped, such as an earlier
+	 * duplicate). Null when $v is not JSON.
+	 */
+	public static function clean_json( string $v, int $depth = 0 ): ?string {
+		$t = ltrim( $v );
+		if ( '' === $t || ( '{' !== $t[0] && '[' !== $t[0] ) ) {
+			return null;
+		}
+		$data = json_decode( $v, true, 64 );
+		if ( ! is_array( $data ) ) {
+			return null;
+		}
+		return (string) wp_json_encode( self::clean_tree( $data, $depth + 1 ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	}
+
+	/** 1.16.1: whether a text holds a word that a secret's name could hold (a cheap test before mask_secrets_text). */
+	private static function secret_words( string $v ): bool {
+		return (bool) preg_match( '/pass|secret|token|key|pwd|pswd|salt|bearer|credential|hmac|signature/i', $v );
 	}
 
 	/**
@@ -734,12 +920,19 @@ final class SBR_Guard {
 	 * keys, JSON web tokens and PEM private keys.
 	 */
 	public static function mask_tokens( string $text ): string {
-		if ( ! preg_match( '/sk_|rk_|AKIA|ASIA|gh[pousr]_|github_pat_|xox|AIza|SG\.|sk-|eyJ|PRIVATE KEY/', $text ) ) {
+		if ( ! preg_match( '/sk_|rk_|AKIA|ASIA|gh[pousr]_|github_pat_|xox|AIza|SG\.|sk-|eyJ|PRIVATE KEY|c[ks]_[0-9a-f]/', $text ) ) {
 			return $text;
 		}
-		$text = (string) preg_replace( '/-----BEGIN ([A-Z ]*)PRIVATE KEY-----.*?(?:-----END \1PRIVATE KEY-----|$)/s', '-----BEGIN $1PRIVATE KEY----- ' . self::MASK . ' -----END $1PRIVATE KEY-----', $text );
+		// 1.16.1: the key body is hidden line by line, so line numbers stay.
+		$text = (string) preg_replace_callback(
+			'/-----BEGIN ([A-Z ]*)PRIVATE KEY-----(.*?)(?:-----END \1PRIVATE KEY-----|$)/s',
+			static function ( $m ) {
+				return '-----BEGIN ' . $m[1] . 'PRIVATE KEY----- ' . self::MASK . str_repeat( "\n", substr_count( $m[2], "\n" ) ) . ' -----END ' . $m[1] . 'PRIVATE KEY-----';
+			},
+			$text
+		);
 		return (string) preg_replace(
-			'/\b(?:(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_\-]{35}|SG\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,}|sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,})/',
+			'/\b(?:(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|c[ks]_[0-9a-f]{40}|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_\-]{35}|SG\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,}|sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,})/',
 			self::MASK,
 			$text
 		);
@@ -867,14 +1060,28 @@ final class SBR_Guard {
 	}
 
 	/** Arguments for the audit log: secrets out, long strings cut. */
-	public static function redact_args( array $args, int $depth = 0 ): array {
+	/** 1.16.1: at most $max bytes of $v, cut on a UTF-8 character boundary. */
+	public static function cut( string $v, int $max ): string {
+		if ( strlen( $v ) <= $max ) {
+			return $v;
+		}
+		return ( function_exists( 'mb_strcut' ) ? mb_strcut( $v, 0, $max, 'UTF-8' ) : (string) wp_check_invalid_utf8( substr( $v, 0, $max ), true ) ) . '…';
+	}
+
+	public static function redact_args( array $args, int $depth = 0, int $max = 1000 ): array {
+		// 1.16.1: a {name, value} or {key, value} pair (option_set) by its name.
+		foreach ( array( 'name', 'key' ) as $label ) {
+			if ( isset( $args[ $label ] ) && is_string( $args[ $label ] ) && array_key_exists( 'value', $args ) && self::is_secret( $args[ $label ] ) ) {
+				$args['value'] = self::MASK;
+			}
+		}
 		foreach ( $args as $k => $v ) {
 			if ( is_string( $k ) && self::is_secret( $k ) ) {
 				$args[ $k ] = self::MASK;
 			} elseif ( is_array( $v ) ) {
-				$args[ $k ] = $depth > 8 ? self::MASK : self::redact_args( $v, $depth + 1 );
-			} elseif ( is_string( $v ) && strlen( $v ) > 1000 ) {
-				$args[ $k ] = substr( $v, 0, 1000 ) . '…';
+				$args[ $k ] = $depth > 8 ? self::MASK : self::redact_args( $v, $depth + 1, $max );
+			} elseif ( is_string( $v ) && strlen( $v ) > $max ) {
+				$args[ $k ] = self::cut( $v, $max );
 			}
 		}
 		return $args;
@@ -964,6 +1171,12 @@ final class SBR_Guard {
 		// choosing (link previews, oEmbed proxy) or render blocks server side.
 		if ( preg_match( '#(url-details|oembed/[^/]+/proxy|block-renderer)#', $route ) ) {
 			return 'Routes that make the site fetch other addresses are not reachable through Site Bridge.';
+		}
+		// 1.16.1: routes that print their own body and end the request (an
+		// export download), or that write on a GET (the navigation
+		// fallback creates a menu), so their answer would skip the masking.
+		if ( preg_match( '#^/wp-block-editor/v1/(export|navigation-fallback)(/|$)#', $route ) ) {
+			return 'This route sends its own download or writes on a read, so it is not reachable through Site Bridge.';
 		}
 		if ( 'GET' !== $method && 'HEAD' !== $method ) {
 			if ( preg_match( '#^/wp/v2/(users|plugins|themes|settings|global-styles|font-families|font-collections)(/|$)#', $route ) ) {
@@ -1058,7 +1271,20 @@ final class SBR_Guard {
 				return strlen( (string) $b ) - strlen( (string) $a );
 			}
 		);
-		return $map ? strtr( $new, $map ) : $new;
+		if ( ! $map ) {
+			return $new;
+		}
+		$out = strtr( $new, $map );
+		// 1.16.1: a real value put back where the masking would no longer
+		// see it (digits or letters stuck to it) would show unmasked in the
+		// next answer, so such a text keeps its masked form and is refused.
+		$seen = self::mask_text( $out );
+		foreach ( $map as $real ) {
+			if ( false !== strpos( $seen, $real ) ) {
+				return $new;
+			}
+		}
+		return $out;
 	}
 
 	/** 1.14.0: true when a string anywhere in $data holds a mask (*** or a masked IPv4). */
@@ -1140,7 +1366,7 @@ final class SBR_Guard {
 		if ( 'user_roles' === substr( $name, -10 ) ) {
 			return 'Roles do not change through Site Bridge.';
 		}
-		$core = array( 'siteurl', 'home', 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', strtolower( $wpdb->prefix . 'user_roles' ), 'upload_path', 'upload_url_path', 'uploads_use_yearmonth_folders', 'active_plugins', 'active_sitewide_plugins', 'recently_activated', 'uninstall_plugins', 'template', 'stylesheet', 'cron', 'db_version', 'initial_db_version', 'auto_update_plugins', 'auto_update_themes', 'auto_update_core_dev', 'auto_update_core_minor', 'auto_update_core_major' );
+		$core = array( 'siteurl', 'home', 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', strtolower( $wpdb->prefix . 'user_roles' ), 'upload_path', 'upload_url_path', 'uploads_use_yearmonth_folders', 'active_plugins', 'active_sitewide_plugins', 'recently_activated', 'uninstall_plugins', 'template', 'stylesheet', 'cron', 'db_version', 'initial_db_version', 'auto_update_plugins', 'auto_update_themes', 'auto_update_core_dev', 'auto_update_core_minor', 'auto_update_core_major', 'ping_sites', 'enable_xmlrpc', 'default_pingback_flag' );
 		if ( in_array( $name, $core, true ) ) {
 			return 'This core option does not change through Site Bridge.';
 		}
@@ -1152,7 +1378,7 @@ final class SBR_Guard {
 		}
 		// 1.13.9: widgets and theme settings print on every page, and shop
 		// settings hold payment credentials and e-mail recipients.
-		if ( 'sidebars_widgets' === $name || 0 === strpos( $name, 'widget_' ) || 0 === strpos( $name, 'theme_mods_' ) || 'woocommerce_bacs_accounts' === $name || preg_match( '/^woocommerce_[a-z0-9_]+_settings$/', $name ) ) {
+		if ( 'sidebars_widgets' === $name || 0 === strpos( $name, 'widget_' ) || 0 === strpos( $name, 'theme_mods_' ) || 'woocommerce_bacs_accounts' === $name || preg_match( '/^woocommerce_.+_settings$/', $name ) ) {
 			return 'Widgets, theme settings and WooCommerce payment or e-mail settings do not change through option_set: change them on the site.';
 		}
 		// 1.13.2: settings that say where a stored password is sent. Other
@@ -1266,6 +1492,86 @@ final class SBR_Guard {
 	}
 
 	/**
+	 * 1.16.1: why the downloadable files of a shop write are refused, or ''.
+	 * WooCommerce serves a product's downloads[].file to buyers, so a file
+	 * is accepted only as an address of this site inside the uploads
+	 * folder that names an existing file the file tools could serve (no
+	 * keys, backups or configuration). Checked at any depth (variations,
+	 * batch items).
+	 */
+	public static function blocked_downloads( $data, int $depth = 0 ): string {
+		if ( $depth > 20 ) {
+			return 'The request is nested too deeply.';
+		}
+		if ( ! is_array( $data ) ) {
+			return '';
+		}
+		if ( isset( $data['downloads'] ) ) {
+			foreach ( (array) $data['downloads'] as $d ) {
+				if ( is_array( $d ) && array_key_exists( 'file', $d ) && ! self::download_ok( (string) ( is_scalar( $d['file'] ) ? $d['file'] : '' ) ) ) {
+					return 'A downloadable file must be an address of this site inside the uploads folder, of a file that exists there: upload it to the media library first.';
+				}
+			}
+		}
+		foreach ( $data as $v ) {
+			if ( is_array( $v ) ) {
+				$why = self::blocked_downloads( $v, $depth + 1 );
+				if ( '' !== $why ) {
+					return $why;
+				}
+			}
+		}
+		return '';
+	}
+
+	/** 1.16.1: whether $url is a file of this site's uploads folder that the file tools could serve. */
+	private static function download_ok( string $url ): bool {
+		$up   = wp_upload_dir( null, false );
+		$base = wp_parse_url( (string) $up['baseurl'] );
+		$u    = wp_parse_url( $url );
+		if ( ! is_array( $u ) || ! is_array( $base ) || isset( $u['user'] ) || isset( $u['pass'] ) || isset( $u['query'] ) || false !== strpos( $url, '\\' ) ) {
+			return false;
+		}
+		if ( ! in_array( strtolower( (string) ( $u['scheme'] ?? '' ) ), array( 'http', 'https' ), true ) || strtolower( (string) ( $u['host'] ?? '' ) ) !== strtolower( (string) ( $base['host'] ?? '' ) ) || ( $u['port'] ?? null ) !== ( $base['port'] ?? null ) ) {
+			return false;
+		}
+		$prefix = rtrim( (string) ( $base['path'] ?? '' ), '/' ) . '/';
+		$path   = rawurldecode( (string) ( $u['path'] ?? '' ) );
+		if ( 0 !== strpos( $path, $prefix ) ) {
+			return false;
+		}
+		$file = self::path_in( (string) $up['basedir'], substr( $path, strlen( $prefix ) ) );
+		return ! is_wp_error( $file ) && is_file( $file ) && ! preg_match( '/\.(php[0-9]?|phtml|phar|log|ini)$/i', $file );
+	}
+
+	/**
+	 * 1.16.1: why the ids of a widget write are refused, or ''. WordPress
+	 * acts on the widget a body or query "id" names, while the backup and
+	 * the unmasking follow the route, so both must name the same one.
+	 *
+	 * @param string $path  Lowercased route (no query string).
+	 * @param array  $parts Body, query and the route's query string.
+	 */
+	public static function blocked_widget_ids( string $path, string $method, array $parts ): string {
+		$path = untrailingslashit( $path );
+		$id   = preg_match( '#^/wp/v2/(?:widgets|sidebars)/([a-z0-9_\-]+)$#', $path, $m ) ? $m[1] : '';
+		$base = preg_match( '#^/wp/v2/widgets/([a-z0-9_\-]+)-[0-9]+$#', $path, $b ) ? $b[1] : '';
+		foreach ( $parts as $part ) {
+			if ( ! is_array( $part ) ) {
+				continue;
+			}
+			if ( array_key_exists( 'id', $part ) && ( '' === $id || strtolower( (string) ( is_scalar( $part['id'] ) ? $part['id'] : '' ) ) !== $id ) ) {
+				return '' === $id ? 'A new widget takes id_base only: WordPress gives it its id.' : 'The widget or sidebar is named by the route only: leave "id" out of the body and query, or give the same one.';
+			}
+			if ( 0 === strpos( $path, '/wp/v2/widgets/' ) && array_key_exists( 'id_base', $part ) && strtolower( (string) ( is_scalar( $part['id_base'] ) ? $part['id_base'] : '' ) ) !== $base ) {
+				return 'The type of an existing widget (id_base) cannot change.';
+			}
+		}
+		unset( $method );
+		return '';
+	}
+
+	/**
 	 * 1.13.10: hides values with secret names in a text file, line by line:
 	 * "key": "…", 'key' => '…', $config['key'] = '…', define( 'KEY', '…' ),
 	 * $key = '…' and KEY=… lines (.env style). 1.13.11: lines of any length,
@@ -1327,14 +1633,71 @@ final class SBR_Guard {
 				},
 				$line
 			);
-			// A secret key whose value starts on the next line.
-			if ( ! preg_match( '/^\s*case\b/i', $line ) && preg_match( '/(?:["\']([^"\'\r\n]{1,200})["\']\s*(?:=>|:|,)|(?:\$|->|\bconst\s+)([A-Za-z_][A-Za-z0-9_]*)\s*=|^\s*([A-Za-z_][A-Za-z0-9_.\-]*)\s*[:=])\s*$/', $line, $m ) ) {
-				$key     = '' !== $m[1] ? $m[1] : ( isset( $m[2] ) && '' !== $m[2] ? $m[2] : ( $m[3] ?? '' ) );
+			// 1.16.1: print_r output ("[key] => value", "[key:protected] => …").
+			$line = (string) preg_replace_callback(
+				'/^(\s*\[)([^\]\r\n:]{1,200})((?::[A-Za-z_:\\\\]+)?\]\s*=>[ \t]*)(\S.*)$/',
+				static function ( $m ) {
+					return self::is_secret( $m[2] ) && ! preg_match( '/^(?:Array|stdClass Object|[A-Za-z_\\\\]+ Object)\s*$/', $m[4] ) ? $m[1] . $m[2] . $m[3] . self::MASK : $m[0];
+				},
+				$line
+			);
+			// 1.16.1: key=value pairs anywhere in a line (query strings,
+			// logged requests, "key=value; other=…").
+			$line = (string) preg_replace_callback(
+				'/(^|[?&;,\s(])([A-Za-z_][A-Za-z0-9_.\-\[\]]{0,100})=([^&\s;,)\'"]+)/',
+				static function ( $m ) {
+					return self::is_secret( $m[2] ) && self::MASK !== $m[3] ? $m[1] . $m[2] . '=' . self::MASK : $m[0];
+				},
+				$line
+			);
+			// A secret key whose value starts on the next line (1.16.1: also
+			// var_dump's ["key"]=> and print_r's [key] => Array).
+			if ( ! preg_match( '/^\s*case\b/i', $line ) && preg_match( '/(?:["\']([^"\'\r\n]{1,200})["\']\s*(?:=>|:|,)|(?:\$|->|\bconst\s+)([A-Za-z_][A-Za-z0-9_]*)\s*=|^\s*([A-Za-z_][A-Za-z0-9_.\-]*)\s*[:=]|\[\s*"([^"\r\n]{1,200})"(?::[^\]\r\n]*)?\]\s*=>)\s*$/', $line, $m ) ) {
+				$key     = (string) current( array_filter( array_slice( $m, 1 ), static function ( $s ): bool { return '' !== $s; } ) );
 				$pending = self::is_secret( $key );
 			}
 			$lines[ $i ] = $line;
 		}
-		return implode( '', (array) $lines );
+		return self::mask_xml( implode( '', (array) $lines ) );
+	}
+
+	/**
+	 * 1.16.1: secrets in XML: the text of an element with a secret name
+	 * (<password>…</password>, <ns:ApiKey>…</ns:ApiKey>, CDATA too), the
+	 * value of an attribute with a secret name, and the value attribute of
+	 * an element whose name / key attribute is secret (<env name="DB_PASSWORD"
+	 * value="…"/>, <add key="ApiKey" value="…"/>). Line breaks stay.
+	 */
+	private static function mask_xml( string $text ): string {
+		if ( false === strpos( $text, '<' ) || ! self::secret_words( $text ) ) {
+			return $text;
+		}
+		$text = (string) preg_replace_callback(
+			'/<((?:[A-Za-z_][\w.\-]*:)?([A-Za-z_][\w.\-]*))(\s[^<>]*)?>((?:[^<]++|<!\[CDATA\[.*?\]\]>)*+)<\/\1\s*>/s',
+			static function ( $m ) {
+				if ( ! self::is_secret( $m[2] ) || '' === trim( $m[4] ) ) {
+					return $m[0];
+				}
+				return '<' . $m[1] . $m[3] . '>' . self::MASK . str_repeat( "\n", substr_count( $m[4], "\n" ) ) . '</' . $m[1] . '>';
+			},
+			$text
+		);
+		return (string) preg_replace_callback(
+			'/<[A-Za-z_][^<>]*>/',
+			static function ( $t ) {
+				$tag    = $t[0];
+				$secret = (bool) preg_match( '/\s(?:name|key|id)\s*=\s*(["\'])([^"\']*)\1/i', $tag, $n ) && self::is_secret( $n[2] );
+				return (string) preg_replace_callback(
+					'/(\s((?:[\w.\-]+:)?([A-Za-z_][\w.\-]*))\s*=\s*)(["\'])([^"\']*)\4/',
+					static function ( $a ) use ( $secret ) {
+						$hide = '' !== $a[5] && ( self::is_secret( $a[3] ) || ( $secret && 'value' === strtolower( $a[3] ) ) );
+						return $hide ? $a[1] . $a[4] . self::MASK . $a[4] : $a[0];
+					},
+					$tag
+				);
+			},
+			$text
+		);
 	}
 
 	/** 1.13.9: true when a value holds a key with a secret name, at any depth. */

@@ -32,6 +32,9 @@
 		<testsuite name="magic-login">
 			<directory suffix="Test.php">magic-login</directory>
 		</testsuite>
+		<testsuite name="site-bridge">
+			<directory suffix="Test.php">site-bridge</directory>
+		</testsuite>
 	</testsuites>
 	<php>
 		<const name="WP_TESTS_PHPUNIT_POLYFILLS_PATH" value="vendor/yoast/phpunit-polyfills"/>

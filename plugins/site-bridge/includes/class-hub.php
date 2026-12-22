@@ -18,7 +18,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class SBR_Hub {
 
-	const SITES   = 'sbr_sites';
+	const SITES    = 'sbr_sites';
+	const USED_IDS = 'sbr_site_ids_used'; // 1.16.1: every id ever given to a paired site.
 	const TIMEOUT = 25;
 	const BUDGET  = 55;
 
@@ -128,7 +129,11 @@ final class SBR_Hub {
 		$base  = '' === $base ? 'site' : substr( $base, 0, 56 );
 		$id    = $base;
 		$n     = 2;
-		while ( isset( $sites[ $id ] ) ) {
+		// 1.16.1: an id is never given twice, so a connection approved for
+		// a removed site never reaches a new one that got its name.
+		$used = get_option( self::USED_IDS, array() );
+		$used = is_array( $used ) ? array_map( 'strval', $used ) : array();
+		while ( isset( $sites[ $id ] ) || in_array( $id, $used, true ) || self::self_id() === $id ) {
 			$id = $base . '-' . $n++;
 		}
 
@@ -178,19 +183,38 @@ final class SBR_Hub {
 			'last_seen' => time(),
 			'status'    => is_array( $data ) && isset( $data['status'] ) ? $data['status'] : array(),
 		);
-		self::save_sites( $sites );
+		// 1.16.1: a fresh read, so a removal during the pairing request stays.
+		wp_cache_delete( self::SITES, 'options' );
+		$fresh        = self::sites();
+		$fresh[ $id ] = $sites[ $id ];
+		self::save_sites( $fresh );
+		$used[] = $id;
+		update_option( self::USED_IDS, array_values( array_unique( $used ) ), false );
 		return $id;
 	}
 
-	/** Removes a site (and asks it to forget this Hub). */
-	public static function remove_site( string $id ): bool {
+	/**
+	 * Removes a site (and asks it to forget this Hub). 1.16.1: its id
+	 * leaves every connection's list of sites, and a site that did not
+	 * answer the unpair request is reported (WP_Error, the site is removed
+	 * from the list all the same).
+	 *
+	 * @return bool|WP_Error
+	 */
+	public static function remove_site( string $id ) {
 		$sites = self::sites();
 		if ( ! isset( $sites[ $id ] ) || ! empty( $sites[ $id ]['self'] ) ) {
 			return false;
 		}
-		self::send( $sites[ $id ], array( 'op' => 'unpair' ), 8 );
+		$r = self::send( $sites[ $id ], array( 'op' => 'unpair' ), 8 );
+		wp_cache_delete( self::SITES, 'options' );
+		$sites = self::sites();
 		unset( $sites[ $id ] );
 		self::save_sites( $sites );
+		SBR_OAuth::drop_site( $id );
+		if ( is_wp_error( $r ) || empty( $r['ok'] ) ) {
+			return new WP_Error( 'sbr_unpair', __( 'Το site αφαιρέθηκε από τη λίστα, αλλά δεν απάντησε για να ξεχάσει το Hub: στο ίδιο το site, Site Bridge → Πρόσβαση → «Ξέχνα το Hub».', 'site-bridge' ) );
+		}
 		return true;
 	}
 
@@ -209,23 +233,27 @@ final class SBR_Hub {
 		$ts              = (string) time();
 		$nonce           = SBR_Crypto::token();
 		$msg             = 'SBR1|REQ|' . self::hub_id() . '|' . $site['id'] . '|' . $ts . '|' . $nonce . '|' . hash( 'sha256', $body );
-		$res             = wp_remote_post(
-			trailingslashit( (string) $site['url'] ) . 'site',
-			array(
-				'timeout'     => $timeout,
-				'redirection' => 0,
-				'headers'     => array(
-					'Content-Type' => 'application/json',
-					'X-SBR-Hub'    => self::hub_id(),
-					'X-SBR-Ts'     => $ts,
-					'X-SBR-Nonce'  => $nonce,
-					'X-SBR-Sig'    => SBR_Crypto::sign( $msg ),
-				),
-				'body'        => $body,
-			)
+		$url             = trailingslashit( (string) $site['url'] ) . 'site';
+		$req             = array(
+			'timeout'     => $timeout,
+			'redirection' => 0,
+			'headers'     => array(
+				'Content-Type' => 'application/json',
+				'X-SBR-Hub'    => self::hub_id(),
+				'X-SBR-Ts'     => $ts,
+				'X-SBR-Nonce'  => $nonce,
+				'X-SBR-Sig'    => SBR_Crypto::sign( $msg ),
+			),
+			'body'        => $body,
 		);
+		// 1.16.1: to the checked public addresses of the site's host, pinned
+		// for the connection (Noxpress_Safe::public_get), as for any address
+		// that came from elsewhere; plain wp_remote_post only on local tests.
+		$res = self::local_ok( $url ) ? wp_remote_post( $url, $req ) : Noxpress_Safe::public_get( $url, $req, 'POST' );
 		if ( is_wp_error( $res ) ) {
-			return new WP_Error( 'sbr_unreachable', 'The site did not answer: ' . $res->get_error_message() );
+			// 1.16.1: a short reason, not the transport's own message.
+			$why = Noxpress_Safe::PRIVATE_ERROR === $res->get_error_code() ? 'its address is not public' : 'no answer';
+			return new WP_Error( 'sbr_unreachable', 'The site could not be reached (' . $why . ').' );
 		}
 		$code = (int) wp_remote_retrieve_response_code( $res );
 		$out  = (string) wp_remote_retrieve_body( $res );
@@ -256,6 +284,8 @@ final class SBR_Hub {
 
 	/** Updates last_seen (and the cached status) of a site. */
 	private static function touch( string $id, ?array $status ): void {
+		// 1.16.1: a fresh read, so a site removed during this call stays removed.
+		wp_cache_delete( self::SITES, 'options' );
 		$raw = get_option( self::SITES, array() );
 		if ( ! is_array( $raw ) || ! isset( $raw[ $id ] ) ) {
 			return;
@@ -317,7 +347,18 @@ final class SBR_Hub {
 	public static function grant_allows( array $grant, string $id ): bool {
 		$allowed = json_decode( (string) $grant['sites'], true );
 		$allowed = is_array( $allowed ) ? $allowed : array();
-		return in_array( '*', $allowed, true ) || in_array( $id, $allowed, true );
+		if ( in_array( '*', $allowed, true ) ) {
+			return true;
+		}
+		if ( ! in_array( $id, $allowed, true ) ) {
+			return false;
+		}
+		// 1.16.1: a site named in a connection must be the one that was
+		// paired when the owner approved it (not one paired later under an
+		// id that a removed site had).
+		$raw   = get_option( self::SITES, array() );
+		$added = is_array( $raw ) && isset( $raw[ $id ]['added'] ) ? (int) $raw[ $id ]['added'] : 0;
+		return ! $added || empty( $grant['created'] ) || $added <= (int) $grant['created'];
 	}
 
 	/**

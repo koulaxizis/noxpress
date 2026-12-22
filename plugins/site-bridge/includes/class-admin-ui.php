@@ -133,6 +133,13 @@ final class SBR_Admin_UI {
 
 	/** After the salts changed, the key pair was replaced: pairings are gone. */
 	public static function key_notice(): void {
+		if ( self::SLUG === self::current_page() && current_user_can( self::CAP ) && ! Noxpress_Safe::has_salts() ) {
+			// 1.16.1: without real salts the signing key is sealed with
+			// WordPress' own random salts, kept in the database.
+			echo '<div class="notice notice-warning"><p>'
+				. esc_html__( 'Το wp-config.php δεν έχει δικά του AUTH_KEY / AUTH_SALT (λείπουν ή έχουν το κείμενο του δείγματος). Το κλειδί υπογραφής του Site Bridge προστατεύεται τότε μόνο όσο και η βάση: πρόσθεσε νέα salts από το api.wordpress.org/secret-key/1.1/salt/ και κάνε ξανά σύζευξη.', 'site-bridge' )
+				. '</p></div>';
+		}
 		$t = (int) get_option( 'sbr_key_reset', 0 );
 		if ( ! $t || self::SLUG !== self::current_page() || ! current_user_can( self::CAP ) ) {
 			return;
@@ -1010,8 +1017,9 @@ final class SBR_Admin_UI {
 				self::redirect( 'sites', array( is_wp_error( $r ) ? self::msg( 'error', $r->get_error_message() ) : self::msg( 'success', sprintf( __( 'Το site προστέθηκε ως «%s».', 'site-bridge' ), $r ) ) ) );
 				break;
 			case 'site_remove':
-				SBR_Hub::remove_site( sanitize_key( self::post( 'sbr_site_id' ) ) );
-				self::redirect( 'sites', array( self::msg( 'success', __( 'Το site αφαιρέθηκε.', 'site-bridge' ) ) ) );
+				$r = SBR_Hub::remove_site( sanitize_key( self::post( 'sbr_site_id' ) ) );
+				// 1.16.1: say so when the site could not be told to forget this Hub.
+				self::redirect( 'sites', array( is_wp_error( $r ) ? self::msg( 'warning', $r->get_error_message() ) : self::msg( 'success', __( 'Το site αφαιρέθηκε.', 'site-bridge' ) ) ) );
 				break;
 			case 'site_refresh':
 			case 'site_window_open':
@@ -1251,6 +1259,15 @@ final class SBR_Admin_UI {
 				if ( '1' === self::post( 'sbr_all_sites' ) ) {
 					$sites[] = '*';
 				}
+				// 1.16.1: against double-click tricks (a window swapped under
+				// the second click of a double click): approval needs the
+				// owner to pick the sites, and comes at least 2 seconds after
+				// the page was shown.
+				$shown = (int) get_transient( 'sbr_ars_' . SBR_Crypto::hash( $rid ) );
+				if ( ! $sites || ! $shown || time() - $shown < 2 ) {
+					wp_safe_redirect( admin_url( 'admin.php?page=sbr-authorize&req=' . rawurlencode( $rid ) . '&again=1' ) );
+					exit;
+				}
 				$url = SBR_OAuth::approve( $rid, array_map( 'sanitize_key', self::post_list( 'sbr_scopes' ) ), $sites, get_current_user_id() );
 			} else {
 				$url = SBR_OAuth::deny( $rid );
@@ -1258,6 +1275,7 @@ final class SBR_Admin_UI {
 			wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- the client's registered redirect URI, validated in SBR_OAuth::authorize().
 			exit;
 		}
+		set_transient( 'sbr_ars_' . SBR_Crypto::hash( $rid ), time(), SBR_OAuth::REQ_TTL );
 		self::consent_page( $rid, $r );
 		exit;
 	}
@@ -1288,7 +1306,8 @@ h1{font-size:20px;margin:0 0 6px;color:#f6f4ff}h2{font-size:13px;text-transform:
 .who{background:#1d2029;border:1px solid #2e3240;border-radius:6px;padding:12px 14px}.host{font-size:18px;color:#f5c97e;font-weight:600}
 label{display:block;margin:0 0 8px;cursor:pointer}input{accent-color:#6d4aff}.muted{color:#b7b2d6;font-size:13px}
 .btns{display:flex;gap:12px;margin-top:24px}button{font:inherit;padding:9px 20px;border-radius:5px;border:1px solid #4a4f66;background:#1e2130;color:#eeeafc;cursor:pointer}
-button.ok{background:#6d4aff;border-color:#6d4aff;color:#fff}code{color:#beb1ff;word-break:break-all}
+button.ok{background:#6d4aff;border-color:#6d4aff;color:#fff}button:disabled{cursor:not-allowed;background:#2a2d3a;border-color:#3a3f52;color:#9a96b8}code{color:#beb1ff;word-break:break-all}
+.warn{background:#3a2a12;border:1px solid #f5c97e;border-radius:6px;padding:10px 12px;color:#f5e3bf}
 </style>
 </head>
 <body>
@@ -1309,26 +1328,57 @@ button.ok{background:#6d4aff;border-color:#6d4aff;color:#fff}code{color:#beb1ff;
 			<p class="muted"><?php esc_html_e( 'Έγκρινε μόνο αν μόλις πάτησες εσύ Connect στο Claude. Ένας σύνδεσμος έγκρισης που σου έστειλε κάποιος άλλος συνδέει τον δικό του λογαριασμό με τα sites σου.', 'site-bridge' ); ?></p>
 		<?php endif; ?>
 	</div>
-	<form method="post" action="">
+	<?php if ( '1' === self::q( 'again' ) ) : ?>
+		<p class="warn"><?php esc_html_e( 'Διάλεξε τουλάχιστον ένα site και πάτησε ξανά Έγκριση.', 'site-bridge' ); ?></p>
+	<?php endif; ?>
+	<form method="post" action="" id="sbr-consent">
 		<?php wp_nonce_field( 'sbr_consent_' . $rid, 'sbr_consent_nonce' ); ?>
 		<h2><?php esc_html_e( 'Scopes', 'site-bridge' ); ?></h2>
+		<?php
+		// 1.16.1: only read starts ticked; write and admin are ticked by the
+		// owner, whatever the request asked for.
+		$asked = array_values( array_intersect( array( 'write', 'admin' ), (array) $r['scopes'] ) );
+		?>
 		<?php foreach ( $labels as $k => $l ) : ?>
-			<label><input type="checkbox" name="sbr_scopes[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( 'read' === $k || in_array( $k, (array) $r['scopes'], true ) ); ?> <?php disabled( 'read' === $k ); ?>> <?php echo esc_html( $l ); ?></label>
+			<label><input type="checkbox" name="sbr_scopes[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( 'read' === $k ); ?> <?php disabled( 'read' === $k ); ?>> <?php echo esc_html( $l ); ?></label>
 		<?php endforeach; ?>
+		<?php if ( $asked ) : ?>
+			<p class="muted"><?php
+				/* translators: %s: requested scopes */
+				echo esc_html( sprintf( __( 'Ο client ζήτησε επίσης: %s. Τίκαρέ τα μόνο αν τα χρειάζεσαι.', 'site-bridge' ), implode( ', ', $asked ) ) );
+			?></p>
+		<?php endif; ?>
 		<input type="hidden" name="sbr_scopes[]" value="read">
 		<p class="muted"><?php esc_html_e( 'Κάθε site εφαρμόζει επιπλέον το δικό του επίπεδο και το παράθυρο εγγραφής.', 'site-bridge' ); ?></p>
 		<h2><?php esc_html_e( 'Sites', 'site-bridge' ); ?></h2>
 		<?php foreach ( SBR_Hub::sites() as $id => $s ) : ?>
-			<label><input type="checkbox" name="sbr_sites[]" value="<?php echo esc_attr( $id ); ?>" checked> <?php echo esc_html( $s['label'] ); ?> <span class="muted">(<?php echo esc_html( $id ); ?>)</span></label>
+			<label><input type="checkbox" class="sbr-site" name="sbr_sites[]" value="<?php echo esc_attr( $id ); ?>"> <?php echo esc_html( $s['label'] ); ?> <span class="muted">(<?php echo esc_html( $id ); ?>)</span></label>
 		<?php endforeach; ?>
-		<label><input type="checkbox" name="sbr_all_sites" value="1"> <?php esc_html_e( 'Και όσα sites προστεθούν αργότερα', 'site-bridge' ); ?></label>
+		<label><input type="checkbox" class="sbr-site" name="sbr_all_sites" value="1"> <?php esc_html_e( 'Και όσα sites προστεθούν αργότερα', 'site-bridge' ); ?></label>
 		<p class="muted"><?php esc_html_e( 'Η έγκριση ισχύει 90 ημέρες. Ανακαλείται όποτε θέλεις από Noxpress → Site Bridge → Συνδέσεις.', 'site-bridge' ); ?></p>
 		<div class="btns">
-			<button type="submit" name="sbr_approve" value="1" class="ok"><?php esc_html_e( 'Έγκριση', 'site-bridge' ); ?></button>
+			<button type="submit" name="sbr_approve" value="1" class="ok" id="sbr-approve" disabled><?php esc_html_e( 'Έγκριση', 'site-bridge' ); ?></button>
 			<button type="submit" name="sbr_approve" value="0"><?php esc_html_e( 'Άρνηση', 'site-bridge' ); ?></button>
 		</div>
 	</form>
 </div>
+<script>
+( function () {
+	// 1.16.1: Approve opens only after the owner has picked a site, moved or
+	// typed on this page, and a second has passed with the page in view.
+	var ok = document.getElementById( 'sbr-approve' ), moved = false, since = Date.now();
+	function check() {
+		var any = Array.prototype.some.call( document.querySelectorAll( '.sbr-site' ), function ( c ) { return c.checked; } );
+		ok.disabled = ! ( any && moved && ! document.hidden && Date.now() - since >= 1000 );
+	}
+	document.addEventListener( 'pointermove', function () { moved = true; check(); } );
+	document.addEventListener( 'keydown', function () { moved = true; check(); } );
+	document.addEventListener( 'change', check );
+	document.addEventListener( 'visibilitychange', function () { since = Date.now(); ok.disabled = true; setTimeout( check, 1100 ); } );
+	window.addEventListener( 'focus', function () { since = Date.now(); ok.disabled = true; setTimeout( check, 1100 ); } );
+	setInterval( check, 500 );
+}() );
+</script>
 </body>
 </html>
 		<?php

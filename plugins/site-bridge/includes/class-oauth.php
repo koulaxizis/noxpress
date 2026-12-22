@@ -38,6 +38,50 @@ final class SBR_OAuth {
 	public static function init(): void {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'parse_request', array( __CLASS__, 'well_known' ), 0 );
+		// 1.16.1: an administrator who is removed or loses the role takes
+		// their connections and paired phones along.
+		add_action( 'delete_user', array( __CLASS__, 'user_gone' ), 10, 1 );
+		add_action( 'wpmu_delete_user', array( __CLASS__, 'user_gone' ), 10, 1 );
+		add_action( 'remove_user_from_blog', array( __CLASS__, 'user_left' ), 99, 2 );
+		add_action( 'set_user_role', array( __CLASS__, 'user_changed' ), 99, 1 );
+		add_action( 'remove_user_role', array( __CLASS__, 'user_changed' ), 99, 1 );
+		add_action( 'revoke_super_admin', array( __CLASS__, 'user_changed' ), 99, 1 );
+	}
+
+	/** 1.16.1: delete_user: the user's connections and phones end. */
+	public static function user_gone( $user_id ): void {
+		self::revoke_user( (int) $user_id, 'The approving administrator was deleted.' );
+	}
+
+	/** 1.16.1: remove_user_from_blog (runs before the removal): leaving this site ends them. */
+	public static function user_left( $user_id, $blog_id = 0 ): void {
+		if ( (int) $blog_id === (int) get_current_blog_id() ) {
+			self::revoke_user( (int) $user_id, 'The approving administrator left this site.' );
+		}
+	}
+
+	/** 1.16.1: a role change: they end unless the user is still an administrator. */
+	public static function user_changed( $user_id ): void {
+		$id = (int) $user_id;
+		if ( $id > 0 && SBR_Settings::admin_ok( $id ) ) {
+			return;
+		}
+		self::revoke_user( $id, 'The approving administrator is no longer an administrator.' );
+	}
+
+	/** 1.16.1: ends every connection approved by $id and drops the phones $id paired. */
+	public static function revoke_user( int $id, string $why ): void {
+		if ( $id <= 0 ) {
+			return;
+		}
+		foreach ( self::grants( true ) as $g ) {
+			if ( (int) $g['user_id'] === $id ) {
+				self::revoke( (int) $g['id'], $why );
+			}
+		}
+		if ( class_exists( 'SBR_App' ) ) {
+			SBR_App::revoke_user( $id );
+		}
 	}
 
 	public static function issuer(): string {
@@ -149,12 +193,30 @@ final class SBR_OAuth {
 
 	/** Loopback redirect (Claude Code): http://localhost|127.0.0.1[:port]/path. */
 	private static function loopback( string $uri ): bool {
+		if ( ! self::clean_uri( $uri ) ) {
+			return false;
+		}
 		$p = wp_parse_url( $uri );
 		return is_array( $p ) && 'http' === ( $p['scheme'] ?? '' ) && in_array( $p['host'] ?? '', array( 'localhost', '127.0.0.1', '[::1]', '::1' ), true );
 	}
 
 	/** Whether a redirect URI is acceptable at all (before the client's list). */
+	/**
+	 * 1.16.1: a redirect address without backslashes, control characters,
+	 * spaces or user info, which browsers and PHP's parser read alike.
+	 */
+	private static function clean_uri( string $uri ): bool {
+		if ( '' === $uri || strlen( $uri ) > 2000 || preg_match( '/[\\\\\x00-\x20\x7f]/', $uri ) ) {
+			return false;
+		}
+		$p = wp_parse_url( $uri );
+		return is_array( $p ) && ! isset( $p['user'] ) && ! isset( $p['pass'] ) && false === strpos( (string) ( $p['host'] ?? '' ), '@' );
+	}
+
 	public static function redirect_policy( string $uri ): bool {
+		if ( ! self::clean_uri( $uri ) ) {
+			return false;
+		}
 		if ( self::loopback( $uri ) ) {
 			return true;
 		}
@@ -266,6 +328,18 @@ final class SBR_OAuth {
 		}
 		if ( '' !== $p['resource'] && untrailingslashit( $p['resource'] ) !== untrailingslashit( self::resource() ) ) {
 			return self::back( $p['redirect_uri'], array( 'error' => 'invalid_target', 'state' => $p['state'] ) );
+		}
+		// 1.16.1: anyone may call /authorize, so what it stores is small and
+		// bounded: a short state, and a limited number of open requests per
+		// address (IPv6 per /64), each kept 15 minutes. No shared counter,
+		// so others' requests never lock the owner out.
+		if ( strlen( $p['state'] ) > 512 ) {
+			return self::html_error( 'The state parameter is too long.' );
+		}
+		$ip  = Site_Bridge::ip();
+		$net = false !== strpos( $ip, ':' ) ? implode( ':', array_slice( explode( ':', (string) inet_ntop( (string) @inet_pton( $ip ) ) ), 0, 4 ) ) : $ip; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a bad address is just its own bucket.
+		if ( ! SBR_Store::hit( 'authz|' . $net, 20, 200 ) ) {
+			return self::html_error( 'Too many authorization requests right now; wait a minute and try again.' );
 		}
 		$scopes = array_values( array_intersect( self::SCOPES, preg_split( '/\s+/', $p['scope'] ) ) );
 		$rid    = SBR_Crypto::token();
@@ -485,6 +559,10 @@ final class SBR_OAuth {
 		if ( self::param( $req, 'client_id' ) !== $g['client_id'] ) {
 			return self::terr( 'invalid_grant', 'Wrong client.' );
 		}
+		if ( ! SBR_Settings::admin_ok( (int) $g['user_id'] ) ) {
+			self::revoke( (int) $g['id'], 'The approving administrator is no longer an administrator.' );
+			return self::terr( 'invalid_grant', 'The connection ended. Connect again from Claude.' );
+		}
 		$access  = SBR_Crypto::token( 'sbr_at_' );
 		$refresh = SBR_Crypto::token( 'sbr_rt_' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- our table.
@@ -590,6 +668,11 @@ final class SBR_OAuth {
 		if ( ! $g ) {
 			return null;
 		}
+		// 1.16.1: the approving administrator must still be one.
+		if ( ! SBR_Settings::admin_ok( (int) $g['user_id'] ) ) {
+			self::revoke( (int) $g['id'], 'The approving administrator is no longer an administrator.' );
+			return null;
+		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- our table.
 		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET uses = uses + 1, last_used = %d, last_ip = %s WHERE id = %d", $now, substr( Site_Bridge::ip(), 0, 45 ), (int) $g['id'] ) );
 		return $g;
@@ -626,6 +709,18 @@ final class SBR_OAuth {
 				'message'  => $why,
 			)
 		);
+	}
+
+	/** 1.16.1: a removed site leaves the list of sites of every connection. */
+	public static function drop_site( string $id ): void {
+		global $wpdb;
+		foreach ( self::grants() as $g ) {
+			$list = json_decode( (string) $g['sites'], true );
+			if ( is_array( $list ) && in_array( $id, $list, true ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- our table.
+				$wpdb->update( SBR_Store::grants_table(), array( 'sites' => Site_Bridge::json( array_values( array_diff( $list, array( $id ) ) ) ) ), array( 'id' => (int) $g['id'] ) );
+			}
+		}
 	}
 
 	public static function revoke_all(): int {

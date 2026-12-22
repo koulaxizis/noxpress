@@ -14,6 +14,7 @@ axe-core) are in [`e2e/`](e2e/README.md) (Bible §13 «Δοκιμές e2e»).
 | `gift-cards` | Codes, issue, balances, refunds, locking on a broken invariant, append-only ledger |
 | `login-guard` | TOTP (RFC 6238), two-factor codes, IP and account lockouts, IPv6 /64 |
 | `magic-login` | Tokens, expiry, single use, staff refusal, rate limits, forwarded headers |
+| `site-bridge` | Read-only SQL checks, secret and personal-data masks, what tools may write, audit rows, connections that end with their administrator |
 
 ## Run locally
 
