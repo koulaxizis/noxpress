@@ -5,7 +5,7 @@ Tags: woocommerce, gift card, store credit, voucher, pdf
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -85,6 +85,9 @@ The settings, the attempt counters, the transients and the background jobs are r
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use. Ask your accountant how gift cards are recorded and taxed in your country.
 
 == Changelog ==
+
+= 1.3.1 =
+* Noxpress Core 1.6.4: requests to outside addresses are refused when the server has no cURL (their connection cannot be tied to the checked address), and the site's own host is trusted only at its own scheme and port.
 
 = 1.3.0 =
 * New: abilities `gift-cards/product-get` (read) and `gift-cards/product-set` (dry run) for AI and remote tools such as Site Bridge: make a simple product a gift card, or change a gift card's amounts (fixed amounts in cents, the customer's own amount with a minimum and a maximum), with the same rules as the product screen: price = the lowest amount, always virtual, tax «None» the first time. A product already on an order never changes type, and variable, grouped and external products are refused. Needs `manage_woocommerce` and the right to edit that product. Nothing here touches cards, codes, balances or the ledger.

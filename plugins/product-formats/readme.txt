@@ -5,7 +5,7 @@ Tags: woocommerce, product formats, ebook, audiobook, linked products
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -95,6 +95,9 @@ The plugin's options, works, product meta and transients are removed, including 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.6.1 =
+* Noxpress Core 1.6.4: requests to outside addresses are refused when the server has no cURL (their connection cannot be tied to the checked address), and the site's own host is trusted only at its own scheme and port.
 
 = 1.6.0 =
 * New: tab "Ενιαία τιμή" (fixed book price, off by default). A book may not be sold below a share of the publisher's price (the regular price) for some months from its release. Greek defaults (law 4549/2018): at most −10 % for 18 months, a reprint at most −20 % for 12 months, a year only counts from January. Every number is a setting. Not legal advice.

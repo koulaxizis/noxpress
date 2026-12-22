@@ -125,6 +125,7 @@ final class Noxpress_Core {
 		'Η λίστα εκδόσεων έχει λήξει. Η εγκατάσταση ακυρώθηκε.' => 'The version list has expired. The installation was cancelled.',
 		'Το πακέτο είναι παλιότερο από την εγκατεστημένη έκδοση. Η εγκατάσταση ακυρώθηκε.' => 'The package is older than the installed version. The installation was cancelled.',
 		'Η διεύθυνση δεν είναι δημόσια (τοπικό ή εσωτερικό δίκτυο): το αίτημα δεν στάλθηκε.' => 'The address is not public (local or internal network): the request was not sent.',
+		'Ο server δεν έχει cURL, οπότε η σύνδεση δεν δένεται με τη δημόσια διεύθυνση που ελέγχθηκε: το αίτημα δεν στάλθηκε.' => 'The server has no cURL, so the connection cannot be tied to the checked public address: the request was not sent.',
 		'Οι αλλαγές αρχείων είναι απενεργοποιημένες σε αυτό το site (DISALLOW_FILE_MODS): οι ενημερώσεις και οι εγκαταστάσεις γίνονται εκτός WordPress.' => 'File changes are disabled on this site (DISALLOW_FILE_MODS): updates and installs happen outside WordPress.',
 		'Οι εγκαταστάσεις και οι ενημερώσεις γίνονται από διαχειριστή του site.' => 'Installs and updates are done by a site administrator.',
 		'Το κανάλι ενημερώσεων αποθηκεύτηκε.'                   => 'The update channel was saved.',

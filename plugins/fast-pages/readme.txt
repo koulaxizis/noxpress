@@ -5,7 +5,7 @@ Tags: cache, page cache, performance, minify, lazy load
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -79,6 +79,9 @@ The drop-in (only if it is ours), the `WP_CACHE` line (only if Fast Pages added 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.1.3 =
+* Noxpress Core 1.6.4: requests to outside addresses are refused when the server has no cURL (their connection cannot be tied to the checked address), and the site's own host is trusted only at its own scheme and port.
 
 = 1.1.2 =
 * Fix: the preload could stay "running" at 0 pages for hours. On sites with the Action Scheduler (WooCommerce) each tick asked for the next one while it was itself still running, which the scheduler counts as already scheduled, so the job stopped after one tick. Now only a waiting tick counts, and the hourly upkeep gives a running job a missing tick.

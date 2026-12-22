@@ -43,16 +43,31 @@ clean_files() {
 	find "$WP_DIR/wp-content/mu-plugins" -mindepth 1 -not -name noxpress-e2e.php -exec rm -rf {} + 2>/dev/null
 }
 
+# File label of a run: the slugs joined with "+", or, when that would be
+# too long for a file name (many plugins together), "together-<n>-plugins".
+# smoke.spec.js names its results the same way.
+label() {
+	local name="${1//,/+}"
+	if [ ${#name} -gt 120 ]; then
+		local n
+		n=$(echo "$1" | tr ',' '\n' | wc -l | tr -d ' ')
+		name="together-$n-plugins"
+	fi
+	echo "$name"
+}
+
 one() {
+	local name
+	name=$(label "$1")
 	wp eval-file "$HERE/db-snapshot.php" restore >/dev/null || return 1
 	clean_files
 	: > "$TMP/debug.log"
-	: > "$TMP/results/${1//,/+}-$NOX_E2E_ENV.jsonl"   # listed in the report even when clean
+	: > "$TMP/results/$name-$NOX_E2E_ENV.jsonl"   # listed in the report even when clean
 	echo "::group::$1 ($NOX_E2E_ENV)"
 	NOX_E2E_BASELINE= NOX_E2E_PLUGINS="$1" npx playwright test
 	local rc=$?
 	echo "::endgroup::"
-	cp "$TMP/debug.log" "$TMP/results/${1//,/+}-$NOX_E2E_ENV.debug.log" 2>/dev/null
+	cp "$TMP/debug.log" "$TMP/results/$name-$NOX_E2E_ENV.debug.log" 2>/dev/null
 	return $rc
 }
 if [ "${NOX_E2E_TOGETHER:-}" = 1 ]; then

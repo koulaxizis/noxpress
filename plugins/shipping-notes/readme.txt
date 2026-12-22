@@ -5,7 +5,7 @@ Tags: woocommerce, free shipping, delivery time, tracking number, printful
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -137,6 +137,9 @@ The free shipping bar does. The parcel names, the "two parcels" message and the 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.8.1 =
+* Noxpress Core 1.6.4: requests to outside addresses are refused when the server has no cURL (their connection cannot be tied to the checked address), and the site's own host is trusted only at its own scheme and port.
 
 = 1.8.0 =
 * New module «Courier (API)» (tab of its own, off by default, test and live): courier vouchers through the courier's web service, first driver AllOver PEL (SOAP, written without ext-soap). Order screen box: create voucher (parcels, weight, cash on delivery), label PDF A6/A4, status (tracking), cancel. Bulk actions: create vouchers (up to 50) and labels as one .zip.

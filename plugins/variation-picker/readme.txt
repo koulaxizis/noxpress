@@ -5,7 +5,7 @@ Tags: woocommerce, variation swatches, color swatches, image swatches, size guid
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -88,6 +88,9 @@ The settings, size guides, availability maps and background jobs are removed. Th
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.2.1 =
+* Noxpress Core 1.6.4: requests to outside addresses are refused when the server has no cURL (their connection cannot be tied to the checked address), and the site's own host is trusted only at its own scheme and port.
 
 = 1.2.0 =
 * Printful size guides: on products with a Printful size guide, a «Size guide» button with a ruler icon (outline in the accent color, or a color of its own) and a short note right after the variations table, which opens Printful's own dialog. Printful's small text link is hidden only once Printful's script is on the page, so without JavaScript nothing changes. Keyboard and focus visible, aria-haspopup="dialog".
