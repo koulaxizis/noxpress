@@ -3307,6 +3307,10 @@
     "919453756": {
       "file": "nox-rs-1.26.2/revenue-splitter.zip",
       "count": 3
+    },
+    "921167482": {
+      "file": "nox-rs-1.26.3/revenue-splitter.zip",
+      "count": 0
     }
   },
   "android": {
@@ -3504,7 +3508,7 @@
     },
     "online.useoros.studioremote": {
       "estimate": 15,
-      "github": 44,
+      "github": 45,
       "manager": 2
     },
     "online.useoros.time": {
