@@ -1,6 +1,6 @@
 {
-  "display": 2676,
-  "total": 2676,
+  "display": 2681,
+  "total": 2681,
   "offset": 5,
   "updated": "2026-12-22",
   "assets": {
@@ -3298,21 +3298,21 @@
     },
     "918324966": {
       "file": "nox-sp-1.11.0/store-pulse.zip",
-      "count": 3
+      "count": 4
     },
     "918325359": {
       "file": "nox-oc-1.10.0/oros-connect.zip",
-      "count": 2
+      "count": 3
     },
     "919453756": {
       "file": "nox-rs-1.26.2/revenue-splitter.zip",
-      "count": 0
+      "count": 3
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 605,
+      "github": 616,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -3321,7 +3321,7 @@
       "play_appilix": 10
     },
     "online.useoros.assistant": {
-      "manager": 19
+      "manager": 20
     },
     "online.useoros.assistant_10035002": {
       "manager": 1
@@ -3334,7 +3334,7 @@
     "online.useoros.bookmarks": {
       "estimate": 6,
       "github": 21,
-      "manager": 15
+      "manager": 16
     },
     "online.useoros.bookmarks_9045001": {
       "manager": 1
@@ -3342,7 +3342,7 @@
     "online.useoros.budget": {
       "estimate": 6,
       "github": 23,
-      "manager": 7
+      "manager": 8
     },
     "online.useoros.budget_10035002": {
       "manager": 1
@@ -3350,12 +3350,12 @@
     "online.useoros.calculator": {
       "estimate": 6,
       "github": 22,
-      "manager": 29
+      "manager": 30
     },
     "online.useoros.calendar": {
       "estimate": 6,
       "github": 21,
-      "manager": 22
+      "manager": 23
     },
     "online.useoros.contacts": {
       "estimate": 6,
@@ -3373,7 +3373,7 @@
       "manager": 3
     },
     "online.useoros.dashboard": {
-      "manager": 1
+      "manager": 2
     },
     "online.useoros.diary": {
       "estimate": 6,
@@ -3397,7 +3397,7 @@
     "online.useoros.games": {
       "estimate": 6,
       "github": 23,
-      "manager": 22
+      "manager": 23
     },
     "online.useoros.habits": {
       "estimate": 6,
@@ -3428,7 +3428,7 @@
     "online.useoros.maps": {
       "estimate": 6,
       "github": 22,
-      "manager": 18
+      "manager": 19
     },
     "online.useoros.mindmap": {
       "estimate": 6,
@@ -3443,7 +3443,7 @@
     "online.useoros.music": {
       "estimate": 6,
       "github": 23,
-      "manager": 26
+      "manager": 27
     },
     "online.useoros.music_8096000": {
       "manager": 2
@@ -3451,12 +3451,12 @@
     "online.useoros.notes": {
       "estimate": 6,
       "github": 23,
-      "manager": 20
+      "manager": 21
     },
     "online.useoros.passwords": {
       "estimate": 6,
       "github": 22,
-      "manager": 22
+      "manager": 23
     },
     "online.useoros.photolab": {
       "estimate": 6,
@@ -3514,12 +3514,12 @@
     "online.useoros.timesheet": {
       "estimate": 6,
       "github": 23,
-      "manager": 6
+      "manager": 7
     },
     "online.useoros.todo": {
       "estimate": 6,
       "github": 21,
-      "manager": 21
+      "manager": 22
     },
     "online.useoros.todo_9009001": {
       "manager": 1
@@ -3532,7 +3532,7 @@
     "online.useoros.twa": {
       "estimate": 120,
       "github": 24,
-      "manager": 38
+      "manager": 41
     },
     "online.useoros.twa_8091000": {
       "manager": 1
@@ -3573,12 +3573,12 @@
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
       "fdroid": 2,
-      "github": 202,
+      "github": 203,
       "manager": 14
     },
     "tech.nulljsfx.remote.mixers": {
       "estimate": 11,
-      "github": 126,
+      "github": 127,
       "manager": 5
     }
   }
