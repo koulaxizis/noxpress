@@ -1,6 +1,6 @@
 {
-  "display": 2681,
-  "total": 2681,
+  "display": 2684,
+  "total": 2684,
   "offset": 5,
   "updated": "2026-12-22",
   "assets": {
@@ -3310,6 +3310,10 @@
     },
     "921167482": {
       "file": "nox-rs-1.26.3/revenue-splitter.zip",
+      "count": 3
+    },
+    "921617833": {
+      "file": "nox-rs-1.26.4/revenue-splitter.zip",
       "count": 0
     }
   },
