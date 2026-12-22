@@ -19,7 +19,9 @@ const { matchKnown } = require('../lib/known');
 const SLUGS = (process.env.NOX_E2E_PLUGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const ENV = process.env.NOX_E2E_ENV || 'local';
 const RECORD = process.env.NOX_E2E_RECORD === '1';
-const LABEL = IS_BASELINE ? 'baseline' : SLUGS.join('+');
+// The same file label as run.sh: too many slugs for a file name become a count.
+const JOINED = SLUGS.join('+');
+const LABEL = IS_BASELINE ? 'baseline' : JOINED.length > 120 ? `together-${SLUGS.length}-plugins` : JOINED;
 const RESULTS = path.join(TMP, 'results');
 const all = [];
 const menuSeen = [];
