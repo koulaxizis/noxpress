@@ -4,15 +4,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>noxpress — WordPress &amp; WooCommerce plugins από τον Christos Koulaxizis</title>
-<meta name="description" content="Το noxpress είναι μια συλλογή δωρεάν, ανοιχτού κώδικα (MIT) plugins WordPress και WooCommerce από τον Christos Koulaxizis: καταμερισμός εσόδων με ΦΠΑ ανά προϊόν, dashboards καταστήματος, φίλτρα, πακέτα, προπαραγγελίες, λίστες επιθυμιών, extras στο ταμείο, αντίγραφα ασφαλείας και άλλα, με ενημερώσεις από ένα hub." />
+<title>Noxpress: WordPress &amp; WooCommerce plugins από τον Christos Koulaxizis</title>
+<meta name="description" content="Το Noxpress είναι μια συλλογή δωρεάν, ανοιχτού κώδικα (MIT) plugins WordPress και WooCommerce από τον Christos Koulaxizis: καταμερισμός εσόδων με ΦΠΑ ανά προϊόν, dashboards καταστήματος, φίλτρα, πακέτα, προπαραγγελίες, λίστες επιθυμιών, extras στο ταμείο, αντίγραφα ασφαλείας και άλλα, με ενημερώσεις από ένα hub." />
 <link rel="canonical" href="https://noxpress.tech/el/" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="noxpress — WordPress &amp; WooCommerce plugins από τον Christos Koulaxizis" />
-<meta property="og:description" content="Το noxpress είναι μια συλλογή δωρεάν, ανοιχτού κώδικα (MIT) plugins WordPress και WooCommerce από τον Christos Koulaxizis: καταμερισμός εσόδων με ΦΠΑ ανά προϊόν, dashboards καταστήματος, φίλτρα, πακέτα, προπαραγγελίες, λίστες επιθυμιών, extras στο ταμείο, αντίγραφα ασφαλείας και άλλα, με ενημερώσεις από ένα hub." />
+<meta property="og:title" content="Noxpress: WordPress &amp; WooCommerce plugins από τον Christos Koulaxizis" />
+<meta property="og:description" content="Το Noxpress είναι μια συλλογή δωρεάν, ανοιχτού κώδικα (MIT) plugins WordPress και WooCommerce από τον Christos Koulaxizis: καταμερισμός εσόδων με ΦΠΑ ανά προϊόν, dashboards καταστήματος, φίλτρα, πακέτα, προπαραγγελίες, λίστες επιθυμιών, extras στο ταμείο, αντίγραφα ασφαλείας και άλλα, με ενημερώσεις από ένα hub." />
 <meta property="og:url" content="https://noxpress.tech/el/" />
-<meta property="og:site_name" content="noxpress" />
+<meta property="og:site_name" content="Noxpress" />
 <meta property="og:locale" content="el_GR" />
 <meta property="og:locale:alternate" content="en_US" />
 <meta property="og:image" content="https://noxpress.tech/media/og-image.png" />
@@ -57,21 +57,50 @@
 	--muted: #9b97b8;
 	--accent: #6d4aff;
 	--accent-bright: #b3a4ff;
+	/* Five type sizes for the whole page (taste review 2026-12-22). */
+	--fs-display: clamp(3.5rem, 8.4vw, 7.5rem);
+	--fs-h2: 1.75rem;
+	--fs-h3: 1.25rem;
+	--fs-body: 1rem;
+	--fs-small: 0.875rem;
+	/* Motion: entering eases out; hover and press feedback stays under 150ms. */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--t-fast: 120ms;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	*, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
+}
 body {
 	background: var(--bg);
 	color: var(--text);
 	font: 16px/1.65 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	max-width: 960px;
+	max-width: 1120px;
 	margin: 0 auto;
 	padding: 0 24px;
 }
 
 [id] { scroll-margin-top: 24px; }
 
-header { padding: 72px 0 48px; text-align: left; }
+header { padding: 64px 0 120px; text-align: left; }
+.hero-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	gap: 48px;
+	align-items: center;
+	margin-top: 8px;
+}
+.hero-shot { display: block; border-radius: 10px; overflow: hidden; background: var(--surface); }
+.hero-shot img { display: block; width: 100%; height: auto; transition: transform 300ms var(--ease-out), opacity var(--t-fast) var(--ease-out); }
+.hero-shot:hover img { transform: scale(1.02); }
+.hero-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.hero-media figcaption { font-size: var(--fs-small); color: var(--muted); margin-top: 10px; }
+@media (max-width: 860px) {
+	.hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+	header { padding: 40px 0 88px; }
+}
 .header-row {
 	display: flex;
 	align-items: flex-start;
@@ -79,124 +108,105 @@ header { padding: 72px 0 48px; text-align: left; }
 	gap: 16px;
 }
 .wordmark {
-	font-size: clamp(2rem, 5vw, 3rem);
+	font-size: var(--fs-display);
 	font-weight: 700;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.045em;
+	line-height: 0.95;
 	color: #f2f0fe;
 }
 .wordmark .dot { color: var(--accent); }
 .tagline {
-	color: var(--muted);
-	margin-top: 12px;
-	font-size: 1.05rem;
-	max-width: 40em;
+	color: var(--text);
+	margin-top: 20px;
+	font-size: var(--fs-h3);
+	line-height: 1.45;
+	max-width: 30em;
 }
 .lang-toggle {
 	flex-shrink: 0;
 	margin-top: 10px;
 	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 8px;
+	border: 0;
+	border-radius: 6px;
 	color: var(--accent-bright);
-	font: 600 0.8rem/1 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	padding: 9px 14px;
+	font: 600 var(--fs-small)/1 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+	padding: 10px 14px;
 	cursor: pointer;
-	transition: border-color 0.15s ease, color 0.15s ease;
+	transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
-.lang-toggle:hover { border-color: var(--accent); color: #fff; }
+.lang-toggle:hover { background: #1d2029; color: #fff; }
+.lang-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a.lang-toggle { display: inline-block; text-decoration: none; }
 
 .download-count {
 	color: var(--muted);
-	margin: 10px 0 14px;
-	font-size: 13px;
+	margin: 14px 0 0;
+	font-size: var(--fs-small);
 }
 .download-count strong { color: var(--text); font-weight: 600; }
-.download-count.dl-android { margin-top: -6px; }
-.dl-line, .apps-banner-body p.dl-line { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
-.dl-line strong { color: var(--text); font-size: 17px; }
+.download-count.dl-android { margin-top: 2px; }
+.dl-line, .apps-banner-body p.dl-line { margin: 10px 0 0; font-size: var(--fs-small); color: var(--muted); }
+.dl-line strong { color: var(--text); font-size: var(--fs-body); }
 .dl-line.sub, .apps-banner-body p.dl-line.sub { margin-top: 2px; }
-.dl-line.sub strong { font-size: 15px; }
-.dl-break, .dl-chans { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.dl-line.sub strong { font-size: var(--fs-small); }
+.dl-break, .dl-chans { margin: 2px 0 0; font-size: var(--fs-small); color: var(--muted); }
 .dl-line[hidden], .dl-break[hidden], .dl-chans[hidden] { display: none; }
 .support-row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px 14px;
-	margin-top: 18px;
+	margin-top: 28px;
 }
-.video-cta {
+.video-cta, .hero-cta {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	padding: 10px 18px;
-	border-radius: 999px;
-	border: 1px solid var(--border);
+	padding: 12px 20px;
+	border-radius: 6px;
+	background: var(--surface);
 	color: var(--text);
-	font-size: 0.92rem;
+	font-size: var(--fs-body);
 	font-weight: 500;
 	text-decoration: none;
+	transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
 }
+.hero-cta { background: var(--accent); color: #fff; font-weight: 600; }
+.hero-cta:hover { background: #8263ff; }
+.video-cta:hover { background: #1d2029; color: #fff; }
+.video-cta:active, .hero-cta:active, .btn:active { transform: scale(0.97); }
+.video-cta:focus-visible, .hero-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hub-line {
-	color: var(--muted);
-	margin-top: 14px;
-	font-size: 0.92rem;
-	max-width: 40em;
-}
-.video-cta:hover { border-color: var(--accent); color: var(--accent-bright); }
-.support-cta {
-	display: inline-flex;
-	align-items: center;
-	gap: 9px;
-	padding: 10px 22px;
-	border-radius: 999px;
-	background: var(--accent);
-	border: 1px solid var(--accent);
-	color: #fff;
-	font-size: 0.92rem;
-	font-weight: 600;
-	text-decoration: none;
-	box-shadow: 0 0 20px rgba(109, 74, 255, 0.28);
-	transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-.support-cta:hover {
-	background: #8263ff;
-	box-shadow: 0 0 30px rgba(109, 74, 255, 0.5);
-	transform: translateY(-1px);
-}
-.support-cta-icon {
-	flex-shrink: 0;
+	color: var(--text);
+	margin-top: 20px;
+	font-size: var(--fs-body);
+	max-width: 34em;
 }
 
-section.plugins { padding-bottom: 40px; }
+section.plugins { padding-bottom: 120px; }
 .section-title {
-	font-size: 0.8rem;
-	text-transform: uppercase;
-	letter-spacing: 0.12em;
-	color: var(--muted);
-	margin-bottom: 20px;
+	font-size: var(--fs-h2);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.2;
+	color: #f2f0fe;
+	margin-bottom: 24px;
 }
 
 .apps-banner {
 	display: flex;
 	align-items: center;
 	gap: 24px;
-	margin-bottom: 40px;
-	padding: 26px 28px;
-	border: 2px solid var(--accent);
-	border-radius: 12px;
-	background: linear-gradient(135deg, rgba(109, 74, 255, 0.22) 0%, rgba(109, 74, 255, 0.04) 70%), var(--surface);
-	box-shadow: 0 0 0 4px rgba(109, 74, 255, 0.14);
+	margin-bottom: 28px;
+	padding: 28px;
+	border-radius: 10px;
+	background: #1a1630;
 }
 .apps-banner-icon { flex-shrink: 0; width: 88px; height: 88px; border-radius: 20px; }
 .apps-banner-body { min-width: 0; }
-.apps-banner-kicker { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-bright); font-weight: 600; }
-.apps-banner h2 { font-size: 1.6rem; font-weight: 600; color: #f2f0fe; margin: 4px 0 8px; }
+.apps-banner h3 { font-size: var(--fs-h3); font-weight: 600; color: #f2f0fe; margin: 0 0 8px; }
 .apps-banner p { margin-bottom: 16px; }
-.apps-banner p.apps-banner-alt { margin: 12px 0 0; font-size: 0.85rem; }
+.apps-banner p.apps-banner-alt { margin: 12px 0 0; font-size: var(--fs-small); }
 .apps-banner p.apps-banner-alt a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .apps-banner p.apps-banner-alt a:hover, .apps-banner p.apps-banner-alt a:focus-visible { color: var(--text); }
 @media (max-width: 600px) {
@@ -204,26 +214,25 @@ section.plugins { padding-bottom: 40px; }
 	.apps-banner-icon { width: 64px; height: 64px; border-radius: 15px; }
 }
 .alt-ways { padding: 18px 28px; border-left-color: var(--border); }
-.alt-ways summary { cursor: pointer; color: var(--muted); font-size: 0.95rem; }
+.alt-ways summary { cursor: pointer; color: var(--text); font-size: var(--fs-body); }
 .alt-ways[open] summary { margin-bottom: 12px; }
 .card {
 	background: var(--surface);
-	border: 1px solid var(--border);
 	border-left: 3px solid var(--accent);
-	border-radius: 8px;
+	border-radius: 10px;
 	padding: 28px;
 	margin-bottom: 28px;
 }
-.card h2 {
-	font-size: 1.35rem;
+.card h3 {
+	font-size: var(--fs-h3);
 	font-weight: 600;
 	color: #f2f0fe;
 	margin-bottom: 4px;
 }
-.card h2 a { color: inherit; text-decoration: none; }
-.card h2 a:hover { color: var(--accent-bright); }
+.card h3 a { color: inherit; text-decoration: none; }
+.card h3 a:hover { color: var(--accent-bright); }
 .card .meta {
-	font-size: 0.85rem;
+	font-size: var(--fs-small);
 	color: var(--muted);
 	margin-bottom: 14px;
 }
@@ -231,7 +240,7 @@ section.plugins { padding-bottom: 40px; }
 	border: 1px solid var(--accent);
 	border-radius: 10px;
 	padding: 1px 9px;
-	font-size: 0.75rem;
+	font-size: var(--fs-small);
 	color: #d4c9ff;
 	background: rgba(109, 74, 255, 0.18);
 	margin-left: 6px;
@@ -254,24 +263,23 @@ section.plugins { padding-bottom: 40px; }
 }
 .card p { color: var(--text); max-width: 46em; }
 .mk-shots { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; margin: 10px 0 12px; align-items: start; }
-.mk-shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); }
+.mk-shots img { width: 100%; height: auto; border-radius: 6px; }
 @media (max-width: 640px) { .mk-shots { grid-template-columns: 1fr; } }
-.card p.mk-terms { color: var(--muted); font-size: .9em; margin-top: 12px; }
+.card p.mk-terms { color: var(--muted); font-size: var(--fs-small); margin-top: 12px; }
 #media-kit .card p a { color: var(--accent-bright); }
 .card li a { color: var(--accent-bright); }
 .card ul {
 	margin: 14px 0 0;
 	padding-left: 1.2em;
-	color: var(--muted);
-	font-size: 0.95rem;
+	color: var(--text);
+	font-size: var(--fs-body);
 }
 .card ul li { margin: 3px 0; }
 .card code {
-	background: #1c1f29;
-	border: 1px solid var(--border);
+	background: #1d2029;
 	border-radius: 4px;
 	padding: 1px 5px;
-	font-size: 0.85em;
+	font-size: 0.875em;
 	color: #d4c9ff;
 }
 
@@ -284,10 +292,10 @@ section.plugins { padding-bottom: 40px; }
 }
 #plugins .section-title { grid-column: 1 / -1; margin-bottom: 0; }
 #plugins .card { padding: 22px; margin-bottom: 0; }
-#plugins .card h2 { font-size: 1.2rem; }
+
 #plugins .card .meta { margin-bottom: 10px; }
 #plugins .card > p {
-	font-size: 0.95rem;
+	font-size: var(--fs-body);
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 3;
@@ -302,16 +310,16 @@ section.plugins { padding-bottom: 40px; }
 }
 #plugins .actions { margin-top: 16px; gap: 8px; }
 #plugins .card[hidden] { display: none; }
-.card .reqs { font-size: 0.8rem; color: var(--muted); margin: -6px 0 10px; }
+.card .reqs { font-size: var(--fs-small); color: var(--muted); margin: -6px 0 10px; }
 .card-shot { margin: 12px 0 4px; }
-.card.together ul { color: var(--text); font-size: 0.97rem; }
+.card.together ul { color: var(--text); font-size: var(--fs-body); }
 .card.together li { margin: 8px 0; }
 .card.together li strong { color: #f2f0fe; }
 .card.together .together-end { color: var(--muted); margin-top: 14px; }
-.card-shot a { display: block; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
-.card-shot a:hover, .card-shot a:focus-visible { border-color: var(--accent); }
+.card-shot a { display: block; border-radius: 6px; overflow: hidden; }
+.card-shot a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-shot img { display: block; width: 100%; height: auto; }
-.card-shot figcaption { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+.card-shot figcaption { font-size: var(--fs-small); color: var(--muted); margin-top: 6px; }
 /* Quick navigation: Hub categories and a search box (Bible §13). */
 .nx-filter { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .nx-filter[hidden], .nx-none[hidden] { display: none; }
@@ -320,9 +328,9 @@ section.plugins { padding-bottom: 40px; }
 	width: 100%;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 10px;
+	border-radius: 6px;
 	color: var(--text);
-	font: 400 0.95rem/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+	font: 400 var(--fs-body)/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 	padding: 10px 14px;
 }
 .nx-search input::placeholder { color: var(--muted); }
@@ -330,19 +338,19 @@ section.plugins { padding-bottom: 40px; }
 .nx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .nx-chip {
 	background: var(--surface);
-	border: 1px solid var(--border);
+	border: 0;
 	border-radius: 999px;
-	color: var(--muted);
-	font: 500 0.82rem/1 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+	color: var(--text);
+	font: 500 var(--fs-small)/1 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 	padding: 9px 13px;
 	min-height: 34px;
 	cursor: pointer;
-	transition: border-color 0.15s ease, color 0.15s ease;
+	transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 .nx-chip .n { font-weight: 400; margin-left: 3px; }
-.nx-chip:hover { border-color: var(--accent); color: var(--text); }
+.nx-chip:hover { background: #1d2029; color: #fff; }
 .nx-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.nx-chip[aria-pressed="true"] { background: rgba(109, 74, 255, 0.2); border-color: var(--accent); color: #f2f0fe; }
+.nx-chip[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .nx-none { grid-column: 1 / -1; color: var(--muted); }
 @media (max-width: 600px) {
 	/* One swipeable row of chips instead of six lines on a phone. */
@@ -350,7 +358,7 @@ section.plugins { padding-bottom: 40px; }
 	.nx-chips::-webkit-scrollbar { display: none; }
 	.nx-chip { flex: 0 0 auto; white-space: nowrap; }
 }
-#plugins .btn { padding: 7px 13px; font-size: 0.85rem; }
+#plugins .btn { padding: 8px 14px; font-size: var(--fs-small); }
 .more { margin-top: 12px; }
 .more summary {
 	display: inline-flex;
@@ -359,7 +367,7 @@ section.plugins { padding-bottom: 40px; }
 	cursor: pointer;
 	list-style: none;
 	color: var(--accent-bright);
-	font-size: 0.88rem;
+	font-size: var(--fs-small);
 	font-weight: 500;
 	border-radius: 4px;
 }
@@ -371,7 +379,7 @@ section.plugins { padding-bottom: 40px; }
 	border-right: 2px solid currentColor;
 	border-bottom: 2px solid currentColor;
 	transform: translateY(-2px) rotate(45deg);
-	transition: transform 0.15s ease;
+	transition: transform var(--t-fast) var(--ease-out);
 }
 .more[open] summary::after { transform: translateY(1px) rotate(-135deg); }
 .more summary:hover { color: #fff; }
@@ -388,18 +396,19 @@ section.plugins { padding-bottom: 40px; }
 .card code.fp { word-break: break-all; }
 .btn {
 	display: inline-block;
-	padding: 8px 16px;
+	padding: 9px 16px;
 	border-radius: 6px;
 	text-decoration: none;
-	font-size: 0.9rem;
+	font-size: var(--fs-small);
 	font-weight: 500;
-	border: 1px solid var(--border);
+	background: #1d2029;
 	color: var(--text);
+	transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
 }
-.btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.btn:hover { background: #262a35; color: #fff; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn.primary {
 	background: var(--accent);
-	border-color: var(--accent);
 	color: #fff;
 }
 .btn.primary:hover { background: #8263ff; color: #fff; }
@@ -411,7 +420,7 @@ section.plugins { padding-bottom: 40px; }
 
 .soon-note {
 	margin-top: 18px;
-	font-size: 0.88rem;
+	font-size: var(--fs-small);
 	color: var(--muted);
 	font-style: italic;
 }
@@ -426,89 +435,81 @@ section.plugins { padding-bottom: 40px; }
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 10px;
+	background: #1d2029;
+	border-radius: 6px;
 	color: var(--accent-bright);
 	text-decoration: none;
-	font-size: 1.1rem;
+	font-size: var(--fs-body);
 	line-height: 1;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-	transition: opacity 0.2s ease, transform 0.2s ease;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); /* it floats over the page */
+	/* Out: 150ms, then hide; in: 200ms ease-out from 8px lower. */
+	transition: opacity 150ms ease-in, transform 150ms ease-in, visibility 0s linear 150ms;
 	opacity: 0;
+	transform: translateY(8px);
 	visibility: hidden;
 }
 .back-to-top.visible {
 	opacity: 1;
+	transform: none;
 	visibility: visible;
+	transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s;
 }
 .back-to-top:hover {
-	border-color: var(--accent);
 	color: #fff;
 	background: var(--accent);
 }
 
 .updates-box {
-	background:
-		radial-gradient(ellipse at top left, rgba(109, 74, 255, 0.22), transparent 55%),
-		var(--surface);
-	border: 1px solid #4a3aa8;
-	border-left: 4px solid var(--accent);
-	border-radius: 12px;
-	padding: 32px 36px;
-	margin: 40px 0 24px;
-	text-align: center;
-	box-shadow: 0 0 34px rgba(109, 74, 255, 0.16);
+	background: #1a1630;
+	border-radius: 10px;
+	padding: 40px;
+	margin: 0 0 120px;
+	display: grid;
+	grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	gap: 16px 40px;
+	align-items: center;
 }
-.updates-box .updates-title {
-	font-size: 1.15rem;
-	font-weight: 600;
-	color: #f2f0fe;
-	margin-bottom: 6px;
-}
+.updates-box .section-title { margin-bottom: 8px; }
 .updates-box p {
-	color: var(--muted);
-	font-size: 0.95rem;
+	color: var(--text);
+	font-size: var(--fs-body);
 	max-width: 40em;
-	margin: 0 auto 18px;
 }
+@media (max-width: 720px) { .updates-box { grid-template-columns: minmax(0, 1fr); padding: 28px 20px; } }
 .updates-box .btn-updates {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
 	padding: 11px 26px;
-	border-radius: 8px;
+	border-radius: 6px;
 	background: var(--accent);
-	border: 1px solid var(--accent);
 	color: #fff;
 	text-decoration: none;
-	font-size: 1rem;
+	font-size: var(--fs-body);
 	font-weight: 600;
-	transition: background 0.15s ease, box-shadow 0.15s ease;
+	transition: background-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
 }
-.updates-box .btn-updates:hover {
-	background: #8263ff;
-	box-shadow: 0 0 22px rgba(109, 74, 255, 0.45);
-}
+.updates-box .btn-updates:hover { background: #8263ff; }
+.updates-box .btn-updates:active { transform: scale(0.97); }
 .updates-box .updates-note {
 	margin-top: 12px;
-	font-size: 0.78rem;
+	font-size: var(--fs-small);
 	color: var(--muted);
 }
 
 footer {
 	margin-top: 24px;
-	padding: 24px 0 48px;
-	border-top: 1px solid var(--border);
+	padding: 40px 0 56px;
+	background: transparent;
 	color: var(--muted);
-	font-size: 0.85rem;
+	font-size: var(--fs-small);
 	text-align: center;
 }
 footer a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 2px; }
 footer a:hover { text-decoration-thickness: 2px; }
 footer .credits, footer .footer-links { margin-top: 6px; }
 footer .disclaimer { max-width: 720px; margin: 10px auto 0; }
-.dl-dialog .dl-disclaimer { font-size: 0.85rem; margin-top: -8px; }
+.dl-dialog .dl-disclaimer { font-size: var(--fs-small); margin-top: -8px; }
 footer .heart { color: var(--accent-bright); }
 
 @media (prefers-color-scheme: light) {
@@ -525,9 +526,13 @@ footer .heart { color: var(--accent-bright); }
 	border-radius: 12px;
 	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
-.dl-dialog::backdrop { background: rgba(5, 6, 10, 0.72); backdrop-filter: blur(2px); }
-.dl-dialog h2 { font-size: 1.15rem; margin-bottom: 8px; padding-right: 28px; }
-.dl-dialog p { color: var(--muted); font-size: 0.95rem; margin-bottom: 18px; }
+/* Dialogs grow in from 0.95 with a fade (200ms ease-out) and leave in 150ms. */
+.dl-dialog, .vid-dialog { transform-origin: 50% 40%; transition: opacity 150ms ease-in, transform 150ms ease-in, overlay 150ms allow-discrete, display 150ms allow-discrete; opacity: 0; transform: scale(0.95); }
+.dl-dialog[open], .vid-dialog[open] { opacity: 1; transform: none; transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+@starting-style { .dl-dialog[open], .vid-dialog[open] { opacity: 0; transform: scale(0.95); } }
+.dl-dialog::backdrop { background: rgba(5, 6, 10, 0.72); }
+.dl-dialog h2 { font-size: var(--fs-h3); margin-bottom: 8px; padding-right: 28px; }
+.dl-dialog p { color: var(--text); font-size: var(--fs-body); margin-bottom: 18px; }
 .dl-dialog .dl-actions { display: flex; flex-direction: column; gap: 10px; }
 .dl-dialog .dl-actions .btn { justify-content: center; text-align: center; padding: 11px 16px; }
 .dl-dialog .dl-skip {
@@ -537,7 +542,7 @@ footer .heart { color: var(--accent-bright); }
 	border: 0;
 	color: var(--muted);
 	font: inherit;
-	font-size: 0.82rem;
+	font-size: var(--fs-small);
 	text-decoration: underline;
 	text-underline-offset: 3px;
 	cursor: pointer;
@@ -550,11 +555,11 @@ footer .heart { color: var(--accent-bright); }
 	gap: 8px;
 	margin-top: 10px;
 	color: var(--muted);
-	font-size: 0.85rem;
+	font-size: var(--fs-small);
 	cursor: pointer;
 }
 .dl-dialog .dl-never input { accent-color: var(--accent); width: 16px; height: 16px; }
-.updates-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.updates-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .dl-dialog .dl-close {
 	position: absolute;
 	top: 12px;
@@ -565,27 +570,28 @@ footer .heart { color: var(--accent-bright); }
 	border: 1px solid transparent;
 	border-radius: 6px;
 	color: var(--muted);
-	font-size: 1.2rem;
+	font-size: var(--fs-h3);
 	line-height: 1;
 	cursor: pointer;
 }
 .dl-dialog .dl-close:hover { border-color: var(--border); color: #fff; }
 #plugins .card { position: relative; }
-#plugins .card:has(> .card-video) > h2 { padding-right: 96px; }
+#plugins .card:has(> .card-video) > h3 { padding-right: 96px; }
 .card-video {
 	position: absolute;
 	top: 22px;
 	right: 22px;
-	padding: 4px 11px;
-	border: 1px solid var(--border);
+	padding: 5px 11px;
+	background: #1d2029;
 	border-radius: 999px;
-	color: var(--muted);
-	font-size: 0.8rem;
+	color: var(--text);
+	font-size: var(--fs-small);
 	font-weight: 500;
 	text-decoration: none;
 	white-space: nowrap;
+	transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
-.card-video:hover { border-color: var(--accent); color: var(--accent-bright); }
+.card-video:hover { background: var(--accent); color: #fff; }
 .vid-dialog {
 	width: min(1100px, calc(100vw - 24px));
 	margin: auto;
@@ -597,7 +603,7 @@ footer .heart { color: var(--accent-bright); }
 	overflow: hidden;
 	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
-.vid-dialog::backdrop { background: rgba(5, 6, 10, 0.85); backdrop-filter: blur(2px); }
+.vid-dialog::backdrop { background: rgba(5, 6, 10, 0.85); }
 .vid-dialog video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
 .vid-dialog .vid-bar {
 	display: flex;
@@ -606,8 +612,7 @@ footer .heart { color: var(--accent-bright); }
 	gap: 12px;
 	padding: 10px 14px;
 	background: var(--surface);
-	border-top: 1px solid var(--border);
-	font-size: 0.9rem;
+	font-size: var(--fs-small);
 }
 .vid-dialog .vid-title { font-weight: 600; }
 .vid-dialog .vid-close {
@@ -624,7 +629,7 @@ footer .heart { color: var(--accent-bright); }
 <script type="application/ld+json" id="nx-jsonld">
 {"@context": "https://schema.org", "@graph": [
 {"@type": "Person", "@id": "https://noxpress.tech/#author", "name": "Christos Koulaxizis", "url": "https://koulaxizis.gr"},
-{"@type": "WebSite", "@id": "https://noxpress.tech/#website", "url": "https://noxpress.tech/el/", "name": "noxpress", "inLanguage": "el", "publisher": {"@id": "https://noxpress.tech/#author"}},
+{"@type": "WebSite", "@id": "https://noxpress.tech/#website", "url": "https://noxpress.tech/el/", "name": "Noxpress", "inLanguage": "el", "publisher": {"@id": "https://noxpress.tech/#author"}},
 {"@type": "SoftwareApplication", "@id": "https://noxpress.tech/el/#activity-log", "name": "Activity Log", "description": "Ποιος άλλαξε τι και πότε: προϊόντα, τιμές, παραγγελίες, κουπόνια, σελίδες, χρήστες, plugins και ρυθμίσεις, με την πηγή κάθε αλλαγής (admin, REST, WP-CLI, Site Bridge). Χωρίς μυστικά και χωρίς στοιχεία πελατών, IP με μάσκα, email για τις κρίσιμες αλλαγές.", "url": "https://noxpress.tech/el/#activity-log", "applicationCategory": "BusinessApplication", "applicationSubCategory": "Ασφάλεια & σύστημα", "operatingSystem": "WordPress 6.0+", "softwareRequirements": "WordPress 6.0+ · PHP 7.4+", "softwareVersion": "1.0.8", "downloadUrl": "https://github.com/koulaxizis/noxpress/releases/download/nox-al-1.0.8/activity-log.zip", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "inLanguage": ["en", "el"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://noxpress.tech/#author"}, "datePublished": "2026-12-22"},
 {"@type": "SoftwareApplication", "@id": "https://noxpress.tech/el/#back-in-stock", "name": "Back in Stock", "description": "Φόρμα «Ειδοποίησέ με όταν ξαναέρθει» σε εξαντλημένα προϊόντα και παραλλαγές: επιβεβαίωση με email για τους επισκέπτες, ένα email όταν το προϊόν ξαναμπεί σε απόθεμα, αποστολή σε παρτίδες στο παρασκήνιο και ζήτηση ανά προϊόν, χωρίς newsletter.", "url": "https://noxpress.tech/el/#back-in-stock", "applicationCategory": "BusinessApplication", "applicationSubCategory": "Κατάστημα & προϊόντα", "operatingSystem": "WordPress 6.0+", "softwareRequirements": "WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+", "softwareVersion": "1.0.8", "downloadUrl": "https://github.com/koulaxizis/noxpress/releases/download/nox-bs-1.0.8/back-in-stock.zip", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "inLanguage": ["en", "el"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://noxpress.tech/#author"}, "datePublished": "2026-12-22"},
 {"@type": "SoftwareApplication", "@id": "https://noxpress.tech/el/#book-feed", "name": "Book Feed", "description": "Τίτλοι άλλων εκδοτικών από τον κατάλογο Bookpoint (ΟΣΔΕΛ) ως προϊόντα: αναζήτηση και εισαγωγή, κανόνες ανά εκδότη και καθημερινός συγχρονισμός τιμής και διαθεσιμότητας.", "url": "https://noxpress.tech/el/#book-feed", "applicationCategory": "BusinessApplication", "applicationSubCategory": "Εκδόσεις & δημιουργοί", "operatingSystem": "WordPress 6.0+", "softwareRequirements": "WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+", "softwareVersion": "1.15.2", "downloadUrl": "https://github.com/koulaxizis/noxpress/releases/download/nox-bf-1.15.2/book-feed.zip", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "inLanguage": ["en", "el"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@id": "https://noxpress.tech/#author"}, "datePublished": "2026-12-22"},
@@ -681,44 +686,29 @@ footer .heart { color: var(--accent-bright); }
 
 <header>
 	<div class="header-row">
-		<div>
-			<div class="wordmark">noxpress<span class="dot">.</span></div>
-			<p class="tagline" data-i18n="tagline">Δωρεάν, ανοιχτού κώδικα WordPress &amp; WooCommerce plugins — σκούρα αισθητική, μινιμαλιστικά, privacy-first.</p>
-			<p class="download-count" id="download-count" hidden></p>
-			<p class="download-count dl-android" data-dl="tech.noxpress." data-dl-say="android" hidden></p>
+		<h1 class="wordmark">noxpress<span class="dot">.</span></h1>
+		<a class="lang-toggle" id="langToggle" href="/" hreflang="en" lang="en" aria-label="EN: Switch language / Εναλλαγή γλώσσας" data-i18n="lang_toggle" data-i18n-attr="href:lang_href;hreflang:lang_code;lang:lang_code;aria-label:lang_aria">EN</a>
+	</div>
+	<div class="hero-grid">
+		<div class="hero-text">
+			<p class="tagline" data-i18n="tagline">49 δωρεάν plugins για WordPress και WooCommerce, ένα hub για να τα εγκαθιστάς και να τα ενημερώνεις.</p>
 			<div class="support-row">
-				<a class="support-cta" href="/support/">
-					<svg class="support-cta-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false">
-						<path fill="currentColor" d="M12 20.5s-7.3-4.4-9.3-8.8C1.3 8.5 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.5h2C13.9 6.1 15.4 5 17.4 5c3.4 0 5.3 3.5 3.9 6.7-2 4.4-9.3 8.8-9.3 8.8z"/>
-					</svg>
-					<span data-i18n="sup_cta">Στήριξε το noxpress</span>
-				</a>
+				<a class="hero-cta" href="#plugins" data-i18n="hero_browse">Δες τα plugins</a>
 				<a class="video-cta" href="/media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" data-i18n="video_hub">▶ Ξενάγηση στο hub του Noxpress</a>
 			</div>
 			<p class="hub-line" data-i18n="hub_line">Ένα hub «Noxpress» στο WP admin εγκαθιστά, ενημερώνει και αφαιρεί τα plugins, ένα-ένα ή όλα μαζί, από υπογεγραμμένα releases, στο κανάλι Stable ή Beta που διαλέγεις.</p>
+			<p class="download-count" id="download-count" hidden></p>
+			<p class="download-count dl-android" data-dl="tech.noxpress." data-dl-say="android" hidden></p>
 		</div>
-		<a class="lang-toggle" id="langToggle" href="/" hreflang="en" lang="en" aria-label="EN: Switch language / Εναλλαγή γλώσσας" data-i18n="lang_toggle" data-i18n-attr="href:lang_href;hreflang:lang_code;lang:lang_code;aria-label:lang_aria">EN</a>
+		<figure class="hero-media">
+			<a class="hero-shot" href="/media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" aria-label="Δες την περιήγηση στο hub του Noxpress" data-i18n-attr="aria-label:hero_play"><img src="/media/shots/hub.webp" width="1120" height="700" alt="Το hub του Noxpress στο WP admin: κάθε plugin με την έκδοση, το κανάλι και κουμπί εγκατάστασης ή ενημέρωσης" data-i18n-attr="alt:hero_alt"></a>
+			<figcaption data-i18n="hero_cap">Το hub στο WP admin, σε demo κατάστημα. Πάτησε για την περιήγηση των 40 δευτερολέπτων.</figcaption>
+		</figure>
 	</div>
 </header>
 
-<section class="apps-banner" id="koulaxizis-apps" aria-labelledby="apps-banner-title">
-	<img class="apps-banner-icon" src="/media/apps/koulaxizis-apps.png" width="88" height="88" alt="">
-	<div class="apps-banner-body">
-		<div class="apps-banner-kicker" data-i18n="kab_kicker">Δωρεάν εφαρμογή · Android 8+ · χωρίς Google</div>
-		<h2 id="apps-banner-title" data-i18n="kab_title">Εφαρμογές Koulaxizis</h2>
-		<p data-i18n="kab_desc">Όλες οι εφαρμογές μας για Android σε ένα μέρος: Site Bridge, Live Operator και οι εφαρμογές των orOS, NULL JSFX και Γλαρόλυκοι. Εγκατάσταση με ένα πάτημα· οι ενημερώσεις έρχονται μόνες τους, όλες υπογεγραμμένες από εμάς.</p>
-		<div class="actions">
-			<a class="btn primary" href="https://github.com/koulaxizis/oros/releases/download/koulaxizis-apps/koulaxizis-apps.apk" rel="noopener" data-i18n="fdr_add">Κατέβασε τις Εφαρμογές Koulaxizis</a>
-			<a class="btn" href="https://useoros.online/download/#koulaxizis-apps" rel="noopener" data-i18n="kab_how">Πώς εγκαθίσταται</a>
-		</div>
-		<p class="dl-line" data-dl="gr.koulaxizis.apps" data-dl-say="mgr" hidden></p>
-		<p class="dl-line sub" data-dl="tech.noxpress.,online.useoros.,gr.koulaxizis.apps,tech.nulljsfx.,net.glarolykoi." data-dl-say="all" hidden></p>
-		<p class="apps-banner-alt"><a href="#other-ways" data-i18n="kab_alt">Προτιμάς F-Droid, Droid-ify ή Obtainium;</a></p>
-	</div>
-</section>
-
 <section class="plugins" id="plugins">
-	<div class="section-title" data-i18n="plugins">Plugins</div>
+	<h2 class="section-title" data-i18n="plugins">Plugins</h2>
 	<div class="nx-filter" id="nxFilter" hidden>
 		<label class="nx-search"><span class="nx-sr" data-i18n="flt_label">Αναζήτηση plugins</span><input type="search" id="nxSearch" autocomplete="off" spellcheck="false" placeholder="Αναζήτηση plugins…" data-i18n-attr="placeholder:flt_ph"></label>
 		<div class="nx-chips" role="group" aria-label="Κατηγορίες" data-i18n-attr="aria-label:flt_cats">
@@ -735,7 +725,7 @@ footer .heart { color: var(--accent-bright); }
 	<p class="nx-none" id="nxNone" role="status" hidden data-i18n="flt_none">Κανένα plugin δεν ταιριάζει. Δοκίμασε άλλη λέξη ή κατηγορία.</p>
 
 	<article class="card" id="revenue-splitter">
-		<h2><a href="#revenue-splitter">Revenue Splitter</a></h2>
+		<h3><a href="#revenue-splitter">Revenue Splitter</a></h3>
 		<a class="card-video" href="/media/videos/revenue-splitter.mp4" data-video="revenue-splitter" data-video-title="Revenue Splitter" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.26.6 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="money">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -779,7 +769,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="store-pulse">
-		<h2><a href="#store-pulse">Store Pulse</a></h2>
+		<h3><a href="#store-pulse">Store Pulse</a></h3>
 		<a class="card-video" href="/media/videos/store-pulse.mp4" data-video="store-pulse" data-video-title="Store Pulse" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.11.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="money">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -809,7 +799,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="smart-formatter">
-		<h2><a href="#smart-formatter">Smart Formatter</a></h2>
+		<h3><a href="#smart-formatter">Smart Formatter</a></h3>
 		<a class="card-video" href="/media/videos/smart-formatter.mp4" data-video="smart-formatter" data-video-title="Smart Formatter" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.5.11 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -839,7 +829,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="theme-patcher">
-		<h2><a href="#theme-patcher">Theme Patcher</a></h2>
+		<h3><a href="#theme-patcher">Theme Patcher</a></h3>
 		<a class="card-video" href="/media/videos/theme-patcher.mp4" data-video="theme-patcher" data-video-title="Theme Patcher" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.10.3 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -871,7 +861,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="shop-filters">
-		<h2><a href="#shop-filters">Shop Filters</a></h2>
+		<h3><a href="#shop-filters">Shop Filters</a></h3>
 		<a class="card-video" href="/media/videos/shop-filters.mp4" data-video="shop-filters" data-video-title="Shop Filters" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.3.12 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -886,7 +876,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="sh_li4">Σετ φίλτρων με σειρά από σύρσιμο και διαφορετικό σετ ανά κατηγορία· φίλτρα που ανοιγοκλείνουν, ετικέτες ενεργών φίλτρων και «Καθαρισμός όλων»</li>
 			<li data-i18n="sh_li5">Δουλεύει με θέματα που ζωγραφίζουν δικές τους κάρτες προϊόντων· markup και CSS που αντέχουν τους κανόνες του θέματος· χωρίς jQuery, χωρίς icon fonts, χωρίς εξωτερικές βιβλιοθήκες</li>
 			<li data-i18n="sh_li6">Καθαροί σύνδεσμοι που δουλεύουν χωρίς JavaScript· οι σελίδες με φίλτρα παίρνουν noindex και canonical (Yoast SEO, Rank Math, Search Signals)</li>
-			<li data-i18n="sh_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης SHF_DISABLE· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="sh_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης SHF_DISABLE</li>
 			<li data-i18n="pl_li6">Ανάλυση τίτλου: πωλήσεις ανά κανάλι (e-shop σε πλήρη τιμή, με έκπτωση, σε bundle, εκδηλώσεις, βιβλιοπωλεία απευθείας και σε παρακαταθήκη), τρόπος παράδοσης, δωρεάν αντίτυπα και πού πήγαν, και κόστος προώθησης ανά υλικό από τιμοκατάλογο με ημερομηνίες· οι πωλήσεις σε εκδηλώσεις γίνονται κανονικές παραγγελίες και το orOS διαβάζει και γράφει τα ίδια στοιχεία</li>
 		</ul>
 		</details>
@@ -898,7 +888,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="product-formats">
-		<h2><a href="#product-formats">Product Formats</a></h2>
+		<h3><a href="#product-formats">Product Formats</a></h3>
 		<a class="card-video" href="/media/videos/product-formats.mp4" data-video="product-formats" data-video-title="Product Formats" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.6.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -914,7 +904,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="pf_li5">Παλιά upsells ανάμεσα στις μορφές: απόκρυψη στο front end ή μόνιμος καθαρισμός με προεπισκόπηση, παρτίδες, snapshots και επαναφορά</li>
 			<li data-i18n="pf_li8">Στοιχεία βιβλίου (1.3.0): σελίδες, έτος, γλώσσα, έκδοση, σειρά και ISBN στο schema του προϊόντος (χωρίς δεύτερο κόμβο) και πίνακας «Στοιχεία έκδοσης»· εργαλείο που βρίσκει τις σελίδες στις περιγραφές και γεμίζει ιδιότητα σελίδων, με προεπισκόπηση και αναίρεση</li>
 			<li data-i18n="pf_li6">Καμία εγγραφή στη βάση στις επισκέψεις· markup και CSS που αντέχουν τους κανόνες του θέματος· δημόσιο API για άλλα plugins</li>
-			<li data-i18n="pf_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης PFM_DISABLE· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="pf_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης PFM_DISABLE</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -925,7 +915,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="easy-withdrawal">
-		<h2><a href="#easy-withdrawal">Easy Withdrawal</a></h2>
+		<h3><a href="#easy-withdrawal">Easy Withdrawal</a></h3>
 		<a class="card-video" href="/media/videos/easy-withdrawal.mp4" data-video="easy-withdrawal" data-video-title="Easy Withdrawal" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.3.6 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span><span class="badge compliance" data-i18n="badge_compliance">συμμόρφωση</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -940,7 +930,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="ew_li4">Εξαιρέσεις: εξατομικευμένα προϊόντα, κατηγορίες, προϊόντα, και ψηφιακό περιεχόμενο μόνο όταν ο πελάτης συναίνεσε στο checkout (κλασικό και block checkout)</li>
 			<li data-i18n="ew_li5">Λίστα αιτημάτων με φίλτρα, αναζήτηση και CSV· καταστάσεις Νέα, Σε εξέλιξη, Ολοκληρώθηκε, Αμφισβητείται· φόρμα επιστροφής χρημάτων του WooCommerce συμπληρωμένη</li>
 			<li data-i18n="ew_li6">Τρία email του WooCommerce με το πρότυπο του καταστήματος· χωρίς δικές του καταστάσεις παραγγελίας, ώστε οι αναφορές εσόδων να μένουν σωστές· συμβατό με HPOS</li>
-			<li data-i18n="ew_li7">Ασφαλές εκ σχεδιασμού: λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης EWD_DISABLE· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="ew_li7">Ασφαλές εκ σχεδιασμού: λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης EWD_DISABLE</li>
 			<li data-i18n="ew_li8">Σύνδεσμος «Πατήστε εδώ για υπαναχώρηση» σε κάθε σελίδα από προεπιλογή, προειδοποίηση όταν η φόρμα δεν έχει ορατό σύνδεσμο· εξαγωγή και διαγραφή δεδομένων του WordPress, προτεινόμενο κείμενο πολιτικής απορρήτου</li>
 		</ul>
 		</details>
@@ -952,7 +942,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="shipping-notes">
-		<h2><a href="#shipping-notes">Shipping Notes</a></h2>
+		<h3><a href="#shipping-notes">Shipping Notes</a></h3>
 		<a class="card-video" href="/media/videos/shipping-notes.mp4" data-video="shipping-notes" data-video-title="Shipping Notes" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.8.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -983,7 +973,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="book-preview">
-		<h2><a href="#book-preview">Book Preview</a></h2>
+		<h3><a href="#book-preview">Book Preview</a></h3>
 		<a class="card-video" href="/media/videos/book-preview.mp4" data-video="book-preview" data-video-title="Book Preview" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.3.10 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="publishing">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -998,7 +988,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="bp_li4">Ενσωματωμένος viewer PDF.js που φορτώνει στο πρώτο κλικ: σελίδες κατά την κύλιση, zoom, πλήρης οθόνη, προαιρετική κάρτα «Συνεχίστε την ανάγνωση» με κουμπί αγοράς</li>
 			<li data-i18n="bp_li5">Μαζική δημιουργία ανά κατηγορία (πρώτες Ν σελίδες, παράλειψη Κ) με μπάρα προόδου· αναδημιουργία στο παρασκήνιο όταν αλλάζει το PDF ή οι σελίδες</li>
 			<li data-i18n="bp_li6">Χωρίς cookies, χωρίς εξωτερικές κλήσεις· κείμενα επισκέπτη σε ελληνικά και αγγλικά· πλήρης καθαρισμός κατά την απεγκατάσταση</li>
-			<li data-i18n="bp_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να ενεργοποιηθεί, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης BPV_DISABLE· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="bp_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να ενεργοποιηθεί, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης BPV_DISABLE</li>
 			<li data-i18n="bp_li8">Μετρητής ανοιγμάτων του δείγματος ανά προϊόν, στο πλαίσιο του προϊόντος και στους συγγραφείς μέσα στο portal του Revenue Splitter· χωρίς cookie, χωρίς αποθήκευση στον browser, χωρίς IP, χωρίς το προσωπικό</li>
 		</ul>
 		</details>
@@ -1010,7 +1000,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="featured-creators">
-		<h2><a href="#featured-creators">Featured Creators</a></h2>
+		<h3><a href="#featured-creators">Featured Creators</a></h3>
 		<a class="card-video" href="/media/videos/featured-creators.mp4" data-video="featured-creators" data-video-title="Featured Creators" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.3.12 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="publishing">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1025,7 +1015,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="cr_li4">Τα ονόματα στις «Επιπλέον πληροφορίες» γίνονται σύνδεσμοι· πλαίσιο δημιουργών κάτω από την περιγραφή του προϊόντος και καρτέλα δημιουργού στο προϊόν, με τίτλο κατά ρόλο και φύλο· ευρετήριο με φίλτρο ρόλου και αλφαβητική σειρά (shortcode ή block)· λωρίδα που κυλά με τις φωτογραφίες των δημιουργών και ουδέτερη σιλουέτα όπου λείπει φωτογραφία</li>
 			<li data-i18n="cr_li5">Πρόχειροι δημιουργοί από τα terms των χαρακτηριστικών με ένα κλικ· κλασικά θέματα, Astra και block themes (πρότυπο στον Site Editor)</li>
 			<li data-i18n="cr_li6">Schema ProfilePage και Person, προϊόντα ως Book, Audiobook, MusicAlbum ή Movie με author, illustrator κ.ά.· μέσα στο graph του Rank Math ή του Search Signals όταν είναι ενεργό</li>
-			<li data-i18n="cr_li7">Ασφαλές εκ σχεδιασμού: λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης CRT_DISABLE· χωρίς cookies και εξωτερικές κλήσεις· κείμενα σε ελληνικά και αγγλικά· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="cr_li7">Ασφαλές εκ σχεδιασμού: λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης CRT_DISABLE· χωρίς cookies και εξωτερικές κλήσεις</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1036,7 +1026,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="store-pickup">
-		<h2><a href="#store-pickup">Store Pickup</a></h2>
+		<h3><a href="#store-pickup">Store Pickup</a></h3>
 		<a class="card-video" href="/media/videos/store-pickup.mp4" data-video="store-pickup" data-video-title="Store Pickup" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.2.11 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1051,7 +1041,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="pk_li4">Το κατάστημα που διάλεξε ο πελάτης στην παραγγελία, στη σελίδα ευχαριστίας, στον λογαριασμό του και σε κάθε email παραγγελίας</li>
 			<li data-i18n="pk_li5">Προαιρετική απόκρυψη της διεύθυνσης αποστολής όταν επιλέγεται παραλαβή· οι φόροι ακολουθούν τον κανόνα τοπικής παραλαβής του WooCommerce</li>
 			<li data-i18n="pk_li7">Χωρίς παραλαβή για τα δέματα της Printful ή για όσες κλάσεις αποστολής διαλέξεις (π.χ. εκτύπωση κατά παραγγελία), ανά δέμα, ώστε τα δικά σου προϊόντα να την κρατούν σε μικτό καλάθι· λίστα [pkp_stores] για οποιαδήποτε σελίδα· γραμμή «Παραλαβή από» στο email νέας παραγγελίας του διαχειριστή</li>
-			<li data-i18n="pk_li6">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να ενεργοποιηθεί, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης PKP_DISABLE· χωρίς cookies και εξωτερικές κλήσεις· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="pk_li6">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να ενεργοποιηθεί, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης PKP_DISABLE· χωρίς cookies και εξωτερικές κλήσεις</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1062,7 +1052,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="hide-catalog">
-		<h2><a href="#hide-catalog">Hide Catalog</a></h2>
+		<h3><a href="#hide-catalog">Hide Catalog</a></h3>
 		<a class="card-video" href="/media/videos/hide-catalog.mp4" data-video="hide-catalog" data-video-title="Hide Catalog" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.1.12 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1076,7 +1066,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="hc_li3">Απόκρυψη της ίδιας της κατηγορίας από τις λίστες κατηγοριών, τις κατηγορίες των προϊόντων και τα breadcrumbs, με ένα κλικ για τη «Χωρίς κατηγορία» του WooCommerce που δεν σβήνεται</li>
 			<li data-i18n="hc_li4">Η σελίδα της κατηγορίας μένει ανοιχτή ή γίνεται noindex, 404 ή ανακατεύθυνση στο shop· οι κλειστές σελίδες βγαίνουν από τα sitemaps του WordPress και του Rank Math</li>
 			<li data-i18n="hc_li5">Ίδιοι μετρητές παντού: τα φίλτρα του WooCommerce και το Shop Filters ακολουθούν τους ίδιους κανόνες χωρίς άλλη ρύθμιση</li>
-			<li data-i18n="hc_li6">Ασφαλές εκ σχεδιασμού: όλα γίνονται την ώρα της σελίδας (απενεργοποίηση και όλα επιστρέφουν), λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης HIC_DISABLE, καθαρισμός της page cache στην αποθήκευση· δίγλωσσο περιβάλλον και κοινό μενού «Noxpress»</li>
+			<li data-i18n="hc_li6">Ασφαλές εκ σχεδιασμού: όλα γίνονται την ώρα της σελίδας (απενεργοποίηση και όλα επιστρέφουν), λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης HIC_DISABLE, καθαρισμός της page cache στην αποθήκευση</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1087,7 +1077,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="variation-picker">
-		<h2><a href="#variation-picker">Variation Picker</a></h2>
+		<h3><a href="#variation-picker">Variation Picker</a></h3>
 		<a class="card-video" href="/media/videos/variation-picker.mp4" data-video="variation-picker" data-video-title="Variation Picker" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.2.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1102,7 +1092,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="vp_li4">Οδηγοί μεγεθών ανά κατηγορία ή προϊόν, σε προσβάσιμο παράθυρο, σε ελληνικά και αγγλικά· καθαρό κουμπί και ελληνικά για τους οδηγούς μεγεθών του Printful</li>
 			<li data-i18n="vp_li5">Swatches στις κάρτες του καταστήματος που αλλάζουν την εικόνα και ανοίγουν το προϊόν με την τιμή επιλεγμένη· γρήγορο και με πολλές παραλλαγές (χάρτες διαθεσιμότητας στο παρασκήνιο)</li>
 			<li data-i18n="vp_li6">Εισαγωγή από τα swatches των CartFlows, GetWooPlugins και WCBoost· το dropdown του WooCommerce μένει από κάτω, οπότε τίποτα δεν χαλά χωρίς JavaScript</li>
-			<li data-i18n="vp_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να ενεργοποιηθεί, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης VPK_DISABLE· χωρίς cookies και εξωτερικές κλήσεις· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="vp_li7">Ασφαλές εκ σχεδιασμού: ανενεργό μέχρι να ενεργοποιηθεί, λειτουργία δοκιμής για τους διαχειριστές, διακόπτης έκτακτης ανάγκης VPK_DISABLE· χωρίς cookies και εξωτερικές κλήσεις</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1113,7 +1103,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="greeklish-permalinks">
-		<h2><a href="#greeklish-permalinks">Greeklish Permalinks</a></h2>
+		<h3><a href="#greeklish-permalinks">Greeklish Permalinks</a></h3>
 		<a class="card-video" href="/media/videos/greeklish-permalinks.mp4" data-video="greeklish-permalinks" data-video-title="Greeklish Permalinks" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.3.9 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="speed">WordPress 6.0+ · PHP 7.4+</div>
@@ -1129,7 +1119,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="gl_li5">Μαζική μετατροπή όποτε τη ζητήσεις, για τα υπάρχοντα slugs και αρχεία, με σάρωση, δοκιμή χωρίς αλλαγές, ασφαλείς παρτίδες, ενημέρωση συνδέσμων σε κείμενα και downloads, και αναίρεση της τελευταίας εφαρμογής</li>
 			<li data-i18n="gl_li8">Μετονομασία κάθε αρχείου πολυμέσων με δικό σου όνομα, από τη σελίδα του, τη λίστα της βιβλιοθήκης ή μαζικά από τον τίτλο ή το προϊόν του, με προεπισκόπηση, 301 από κάθε παλιό URL και αναίρεση ανά μετονομασία</li>
 			<li data-i18n="gl_li6">Ανακατευθύνσεις 301 από τις παλιές ελληνικές διευθύνσεις και τα αρχεία στις νέες, για να μη χαθούν σύνδεσμοι και αποτελέσματα αναζήτησης</li>
-			<li data-i18n="gl_li7">Ασφαλές εκ σχεδιασμού: διακόπτης έκτακτης ανάγκης GLP_DISABLE, κρατά το ύφος του AutoConvert Greeklish Permalinks στην πρώτη ενεργοποίηση· χωρίς cookies και εξωτερικές κλήσεις· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="gl_li7">Ασφαλές εκ σχεδιασμού: διακόπτης έκτακτης ανάγκης GLP_DISABLE, κρατά το ύφος του AutoConvert Greeklish Permalinks στην πρώτη ενεργοποίηση· χωρίς cookies και εξωτερικές κλήσεις</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1140,7 +1130,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="oros-connect">
-		<h2><a href="#oros-connect">orOS Connect</a></h2>
+		<h3><a href="#oros-connect">orOS Connect</a></h3>
 		<a class="card-video" href="/media/videos/oros-connect.mp4" data-video="oros-connect" data-video-title="orOS Connect" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.10.3 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="comms">WordPress 6.0+ · PHP 7.4+</div>
@@ -1157,7 +1147,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="oc_li9">Δεδομένα για orOS: πωλήσεις, απόθεμα, μερίσματα, κόστη και παρακαταθήκες στο app «Κατάστημα» του orOS, μόνο ανάγνωση με το κλειδί Read του καταστήματος, χωρίς στοιχεία πελατών</li>
 			<li data-i18n="oc_li5">Κείμενα στα ελληνικά και στα αγγλικά, αυτόματη γλώσσα, προτεινόμενο κείμενο για την πολιτική απορρήτου</li>
 			<li data-i18n="oc_li6">Έρχονται: αλλαγές αποθέματος στο orOS Stock, σύνδεσμοι αποδείξεων από το orOS Invoices, νέα του καταστήματος στο Today του orOS</li>
-			<li data-i18n="oc_li7">Ασφαλές εκ σχεδιασμού: κάθε module κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης ORC_DISABLE· χωρίς cookies και tracking· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="oc_li7">Ασφαλές εκ σχεδιασμού: κάθε module κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης ORC_DISABLE· χωρίς cookies και tracking</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1168,7 +1158,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="product-bundles">
-		<h2><a href="#product-bundles">Product Bundles</a></h2>
+		<h3><a href="#product-bundles">Product Bundles</a></h3>
 		<a class="card-video" href="/media/videos/product-bundles.mp4" data-video="product-bundles" data-video-title="Product Bundles" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.3.3 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 8.8+</div>
@@ -1182,7 +1172,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="pb_li3">Κάθε προϊόν είναι δική του γραμμή στο καλάθι και στην παραγγελία, με δικό του απόθεμα, ΦΠΑ και επιστροφές, δεμένες μαζί ως ένα πακέτο· κλασικό και μπλοκ καλάθι και ταμείο</li>
 			<li data-i18n="pb_li4">Η εξοικονόμηση γράφεται ως έκπτωση, οπότε WooCommerce, Revenue Splitter και Store Pulse βλέπουν κάθε προϊόν στη δική του τιμή, ανά δικαιούχο και ανά κανάλι</li>
 			<li data-i18n="pb_li5">Πακέτα σε χειροκίνητες παραγγελίες από την οθόνη της παραγγελίας· μετατροπή υπάρχοντος προϊόντος σε πακέτο με αντίγραφο και αναίρεση</li>
-			<li data-i18n="pb_li6">Ασφαλές εκ σχεδιασμού: κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης PBN_DISABLE, εξαντλημένα πακέτα όσο το plugin είναι ανενεργό· χωρίς cookies και tracking· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="pb_li6">Ασφαλές εκ σχεδιασμού: κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης PBN_DISABLE, εξαντλημένα πακέτα όσο το plugin είναι ανενεργό· χωρίς cookies και tracking</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1193,7 +1183,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="publishing-quote">
-		<h2><a href="#publishing-quote">Publishing Quote</a></h2>
+		<h3><a href="#publishing-quote">Publishing Quote</a></h3>
 		<a class="card-video" href="/media/videos/publishing-quote.mp4" data-video="publishing-quote" data-video-title="Publishing Quote" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.1.14 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="publishing">WordPress 6.0+ · PHP 7.4+</div>
@@ -1207,7 +1197,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="pq_li3">Υπολογισμός μόνο στον server: η σελίδα έχει τα ονόματα των επιλογών και ο επισκέπτης παίρνει ένα στρογγυλεμένο ποσό ανά υπηρεσία· η κρυφή σελιδοποίηση φαίνεται ως «Περιλαμβάνεται»</li>
 			<li data-i18n="pq_li4">Τιμές με ΦΠΑ για ιδιώτες ή χωρίς ΦΠΑ για επαγγελματίες, τιμή ανά αντίτυπο, ημερομηνία ισχύος, ελάχιστες χρεώσεις, κλίμακες και στρογγύλευση ανά γραμμή</li>
 			<li data-i18n="pq_li5">Αιτήματα «Ενδιαφέρομαι» με email και στο admin, με καταστάσεις, σημειώσεις, εξαγωγή CSV, λήξη και τα εργαλεία απορρήτου του WordPress· API για το orOS Connect</li>
-			<li data-i18n="pq_li6">Ασφαλές εκ σχεδιασμού: λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης PBQ_DISABLE, δουλεύει χωρίς JavaScript και με cache σελίδων, σε κάθε site WordPress· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="pq_li6">Ασφαλές εκ σχεδιασμού: λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης PBQ_DISABLE, δουλεύει χωρίς JavaScript και με cache σελίδων, σε κάθε site WordPress</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1218,7 +1208,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="pre-orders">
-		<h2><a href="#pre-orders">Pre-Orders</a></h2>
+		<h3><a href="#pre-orders">Pre-Orders</a></h3>
 		<a class="card-video" href="/media/videos/pre-orders.mp4" data-video="pre-orders" data-video-title="Pre-Orders" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.2.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1232,7 +1222,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="po_li3">Η ημερομηνία σε κάθε γραμμή του καλαθιού και αποθηκευμένη στη γραμμή της παραγγελίας, σε κλασικό και μπλοκ καλάθι και ταμείο· μικτό καλάθι επιτρέπεται, με προειδοποίηση ή χωριστά</li>
 			<li data-i18n="po_li4">Ημέρα κυκλοφορίας στο παρασκήνιο: το προϊόν πουλιέται κανονικά, οι caches ανανεώνονται, οι ανοιχτές παραγγελίες παίρνουν σημείωση και προαιρετικό email «Κυκλοφόρησε»· νέα ημερομηνία ενημερώνει τις ανοιχτές παραγγελίες</li>
 			<li data-i18n="po_li5">Επερχόμενες κυκλοφορίες με παραγγελίες, τεμάχια και έσοδα, λίστα αποστολής σε CSV, shortcode και block «Έρχονται σύντομα», και χρόνοι παράδοσης του Shipping Notes από την ημέρα κυκλοφορίας</li>
-			<li data-i18n="po_li6">Ασφαλές εκ σχεδιασμού: κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης POR_DISABLE, απόθεμα, τιμές και πληρωμές ανέγγιχτα· χωρίς cookies και tracking· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="po_li6">Ασφαλές εκ σχεδιασμού: κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης έκτακτης ανάγκης POR_DISABLE, απόθεμα, τιμές και πληρωμές ανέγγιχτα· χωρίς cookies και tracking</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1243,7 +1233,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="wish-shelf">
-		<h2><a href="#wish-shelf">Wish Shelf</a></h2>
+		<h3><a href="#wish-shelf">Wish Shelf</a></h3>
 		<a class="card-video" href="/media/videos/wish-shelf.mp4" data-video="wish-shelf" data-video-title="Wish Shelf" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.2.14 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1258,7 +1248,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="ws_li4">Σύνδεσμοι κοινοποίησης χωρίς το όνομα του πελάτη: αντιγραφή ή το μενού κοινοποίησης της συσκευής, χωρίς scripts κοινωνικών δικτύων, noindex· ιδιωτικός σύνδεσμος για συνδεδεμένους πελάτες, που τον αλλάζουν ή τον σταματούν</li>
 			<li data-i18n="ws_li7">Λίστες με όνομα για τους συνδεδεμένους πελάτες («Δώρα», «Για μένα»), η καθεμία με δικό της σύνδεσμο κοινοποίησης· email όταν ένα προϊόν πέφτει σε τιμή ή ξαναμπαίνει σε απόθεμα, μόνο για όσους το ζητήσουν</li>
 			<li data-i18n="ws_li5">Αναφορά με τα πιο επιθυμητά προϊόντα και «αγοράστηκαν από λίστα», εξαγωγή CSV, στήλη ♥ στα Προϊόντα και εισαγωγή από WishSuite, YITH και TI</li>
-			<li data-i18n="ws_li6">Ασφαλές εκ σχεδιασμού: κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές (και όσο είναι ενεργό άλλο plugin λίστας επιθυμιών), διακόπτης έκτακτης ανάγκης WSH_DISABLE, φιλικό στην cache, εξαγωγή και διαγραφή προσωπικών δεδομένων· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="ws_li6">Ασφαλές εκ σχεδιασμού: κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές (και όσο είναι ενεργό άλλο plugin λίστας επιθυμιών), διακόπτης έκτακτης ανάγκης WSH_DISABLE, φιλικό στην cache, εξαγωγή και διαγραφή προσωπικών δεδομένων</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1269,7 +1259,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="checkout-extras">
-		<h2><a href="#checkout-extras">Checkout Extras</a></h2>
+		<h3><a href="#checkout-extras">Checkout Extras</a></h3>
 		<a class="card-video" href="/media/videos/checkout-extras.mp4" data-video="checkout-extras" data-video-title="Checkout Extras" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.5.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1284,7 +1274,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="ce_li4">Κουπόνι ευχαριστίας: μίας χρήσης, για το email χρέωσης, με κανόνες (ελάχιστο σύνολο, ένα ενεργό ανά email, μόνο πρώτη παραγγελία), λήξη, όρια και δικό σου πρόθεμα</li>
 			<li data-i18n="ce_li5">Το κουπόνι στη σελίδα ευχαριστίας με κουμπί αντιγραφής και στο email της παραγγελίας ή σε δικό του email, υπενθύμιση πριν λήξει, στατιστικά και καθημερινός καθαρισμός των ληγμένων</li>
 			<li data-i18n="ce_li7">Διακοπές καταστήματος: κλειστό (χωρίς παραγγελίες) ή «αποστολή μετά τις διακοπές» με υποχρεωτικό checkbox, προαιρετική έναρξη και λήξη με αυτόματο άνοιγμα και κλείσιμο, μπάρα σε κάθε σελίδα, κλασικό και block ταμείο, προστασία Store API, abilities για status και set</li>
-			<li data-i18n="ce_li6">Ασφαλές εκ σχεδιασμού: κάθε μέρος κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης CKE_DISABLE· χωρίς cookies, session ή tracking· δίγλωσσο περιβάλλον και κοινό μενού «Noxpress»</li>
+			<li data-i18n="ce_li6">Ασφαλές εκ σχεδιασμού: κάθε μέρος κλειστό μέχρι να το ενεργοποιήσεις, λειτουργία δοκιμής για διαχειριστές, διακόπτης CKE_DISABLE· χωρίς cookies, session ή tracking</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1295,7 +1285,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="data-migrator">
-		<h2><a href="#data-migrator">Data Migrator</a></h2>
+		<h3><a href="#data-migrator">Data Migrator</a></h3>
 		<a class="card-video" href="/media/videos/data-migrator.mp4" data-video="data-migrator" data-video-title="Data Migrator" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.6.0 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+</div>
@@ -1309,7 +1299,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="nm_li3">Σωστή αλλαγή διεύθυνσης και προθέματος πινάκων: κάθε μορφή του παλιού URL και οι παλιές διαδρομές του server, και μέσα σε serialized δεδομένα και JSON</li>
 			<li data-i18n="nm_li4">Η βάση αλλάζει μονομιάς και τα αρχεία ετοιμάζονται πρώτα· αναίρεση με ένα κλικ μέχρι την οριστικοποίηση, και αυτόματη αναίρεση αν κάτι αποτύχει</li>
 			<li data-i18n="nm_li5">Installer ενός αρχείου για άδειο server, με κλειδί μίας χρήσης· εντολές WP-CLI για αντίγραφο, εισαγωγή, επαναφορά και αναίρεση</li>
-			<li data-i18n="nm_li6">Ασφαλές εκ σχεδιασμού: αντίγραφα έξω από το web root όπου γίνεται, έλεγχος του φακέλου μέσω HTTP, προαιρετική κρυπτογράφηση AES-256 με κωδικό (ανοίγει και με 7-Zip), μόνο για διαχειριστές· χωρίς cookies και tracking· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="nm_li6">Ασφαλές εκ σχεδιασμού: αντίγραφα έξω από το web root όπου γίνεται, έλεγχος του φακέλου μέσω HTTP, προαιρετική κρυπτογράφηση AES-256 με κωδικό (ανοίγει και με 7-Zip), μόνο για διαχειριστές· χωρίς cookies και tracking</li>
 			<li data-i18n="nm_li7">Υγιεινή της βάσης για AI μέσω abilities: μέγεθος και ελεύθερος χώρος πινάκων, πίνακες που δεν χρησιμοποιεί κανένα εγκατεστημένο plugin, μέγεθος autoload, ορφανές ρυθμίσεις και εργασίες cron, καθαρισμός μόνο μετά από δοκιμαστική εκτέλεση και αντίγραφο όσων φεύγουν</li>
 		</ul>
 		</details>
@@ -1321,7 +1311,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="home-sections">
-		<h2><a href="#home-sections">Home Sections</a></h2>
+		<h3><a href="#home-sections">Home Sections</a></h3>
 		<a class="card-video" href="/media/videos/home-sections.mp4" data-video="home-sections" data-video-title="Home Sections" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.5.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1337,7 +1327,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="hs_li6">Το [hs_video] δείχνει το νεότερο book trailer ή την πιο πρόσφατη παρουσίαση βιβλίου από τις καρτέλες βίντεο των προϊόντων, ώστε ένα νέο βίντεο να φτάνει στην αρχική χωρίς αλλαγή στη σελίδα· πρώτα εικόνα, και το YouTube φορτώνει μόνο με το πάτημα</li>
 			<li data-i18n="hs_li7">Το [hs_stats] βάζει ζωντανούς μετρητές του καταστήματος (διαθέσιμα προϊόντα, ολοκληρωμένες παραγγελίες, αγοραστές, και προϊόντα ανά ομάδα κατηγοριών, π.χ. έντυπα, ψηφιακά, μουσική), που μετρώνται στο παρασκήνιο, ανανεώνονται και σε σελίδες από την cache και μετράνε από το 0 όταν φανούν</li>
 			<li data-i18n="hs_li8">Κώδικας σελίδας: το CSS και το JS της αρχικής έξω από το περιεχόμενό της, μόνο σε εκείνη τη σελίδα, με μεταφορά από τη σελίδα με ένα κλικ και λειτουργία δοκιμής, ώστε επεξεργαστές και εργαλεία να την αποθηκεύουν χωρίς να χαλάει· players που φορτώνουν με κλικ χωρίς onclick</li>
-			<li data-i18n="hs_li5">Ασφαλές εκ σχεδιασμού: shortcodes χωρίς marker δίνουν ακριβώς την ίδια έξοδο, τίποτα δεν γράφεται στα προϊόντα, διακόπτης HMS_DISABLE· χωρίς cookies και tracking· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="hs_li5">Ασφαλές εκ σχεδιασμού: shortcodes χωρίς marker δίνουν ακριβώς την ίδια έξοδο, τίποτα δεν γράφεται στα προϊόντα, διακόπτης HMS_DISABLE· χωρίς cookies και tracking</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1348,7 +1338,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="book-feed">
-		<h2><a href="#book-feed">Book Feed</a></h2>
+		<h3><a href="#book-feed">Book Feed</a></h3>
 		<a class="card-video" href="/media/videos/book-feed.mp4" data-video="book-feed" data-video-title="Book Feed" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.15.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="publishing">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1361,7 +1351,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="bf_li2">Πλήρη προϊόντα: περιγραφή, ISBN ως GTIN και SKU, εξώφυλλο στη βιβλιοθήκη πολυμέσων, εκδότης και συντελεστές ως χαρακτηριστικά με τη σειρά που θέλεις, αντιστοίχιση κατηγοριών με τις γονικές τους, υποκατηγορία ανά εκδότη με το λογότυπό του και μικρή λωρίδα που κυλά με τα λογότυπα, ετικέτες από τα θέματα, κλάση φόρου από τον συντελεστή ΦΠΑ, βάρος και διαστάσεις</li>
 			<li data-i18n="bf_li3">Καθημερινός συγχρονισμός στο παρασκήνιο: τιμή και διαθεσιμότητα ακολουθούν πάντα τον κατάλογο, τα άλλα πεδία μέχρι να τα αλλάξεις με το χέρι· οι τιμές και μεγαλύτερα εξώφυλλα μπορούν να έρχονται από τα sites των εκδοτών· οι τίτλοι που φεύγουν από τον κατάλογο γίνονται εξαντλημένοι</li>
 			<li data-i18n="bf_li4">Κανόνες από οποιαδήποτε αναζήτηση φέρνουν τους νέους τίτλους κάθε Χ ημέρες, ως πρόχειρα ή δημοσιευμένους, με συνοπτικό email· προειδοποίηση όταν μια προσφορά παραβιάζει την ενιαία τιμή βιβλίου</li>
-			<li data-i18n="bf_li5">Ασφαλές εκ σχεδιασμού: ο κωδικός της υπηρεσίας φυλάγεται κρυπτογραφημένος και δεν εμφανίζεται ποτέ, https πρώτα, φρένο όταν ο κατάλογος ξαφνικά δεν επιστρέφει τίποτα· ιστορικό με CSV, WP-CLI· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="bf_li5">Ασφαλές εκ σχεδιασμού: ο κωδικός της υπηρεσίας φυλάγεται κρυπτογραφημένος και δεν εμφανίζεται ποτέ, https πρώτα, φρένο όταν ο κατάλογος ξαφνικά δεν επιστρέφει τίποτα· ιστορικό με CSV, WP-CLI</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1372,7 +1362,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="site-bridge">
-		<h2><a href="#site-bridge">Site Bridge</a></h2>
+		<h3><a href="#site-bridge">Site Bridge</a></h3>
 		<a class="card-video" href="/media/videos/site-bridge.mp4" data-video="site-bridge" data-video-title="Site Bridge" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.16.3 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+</div>
@@ -1397,7 +1387,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="live-operator">
-		<h2><a href="#live-operator">Live Operator</a></h2>
+		<h3><a href="#live-operator">Live Operator</a></h3>
 		<a class="card-video" href="/media/videos/live-operator.mp4" data-video="live-operator" data-video-title="Live Operator" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.6.7 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="comms">WordPress 6.0+ · PHP 7.4+</div>
@@ -1412,7 +1402,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="lo_li2">Web Push κατευθείαν από το site σου (VAPID, κρυπτογραφημένο από άκρο σε άκρο), για κάθε νέο αίτημα και κάθε μήνυμα επισκέπτη· χωρίς Firebase και χωρίς Telegram</li>
 			<li data-i18n="lo_li3">Εισερχόμενα, ανάληψη, ανάληψη από το AI, απάντηση και επιστροφή στο AI, μέσα από τις διαδρομές χειριστή του ίδιου του PurioChat</li>
 			<li data-i18n="lo_li4">Εφαρμογή Android για κάθε site (Trusted Web Activity), που συνδέεται με ένα πάτημα από τις ρυθμίσεις· το site δηλώνει μόνο του την επίσημη εφαρμογή στα Digital Asset Links</li>
-			<li data-i18n="lo_li5">Μόνο για διαχειριστές, χωρίς cache, το LOP_DISABLE σταματά τα πάντα και το PurioChat δουλεύει όπως πριν· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="lo_li5">Μόνο για διαχειριστές, χωρίς cache, το LOP_DISABLE σταματά τα πάντα και το PurioChat δουλεύει όπως πριν</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1423,7 +1413,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="trade-accounts">
-		<h2><a href="#trade-accounts">Trade Accounts</a></h2>
+		<h3><a href="#trade-accounts">Trade Accounts</a></h3>
 		<a class="card-video" href="/media/videos/trade-accounts.mp4" data-video="trade-accounts" data-video-title="Trade Accounts" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.13.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1436,7 +1426,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="ta_li2">Μόνο οι κατηγορίες και τα brands που διαλέγεις, μόνο φυσικά προϊόντα· ποτέ τίτλοι άλλων εκδοτών από το Book Feed, και κουτάκι «Εκτός χονδρικής» ανά προϊόν</li>
 			<li data-i18n="ta_li3">Τιμές χονδρικής στο κατάστημα, στο καλάθι, στο Store API (μπλοκ Cart / Checkout) και στην παραγγελία· πληρωμές, μεταφορικά, ΦΠΑ και Revenue Splitter όπως στη λιανική· προαιρετικά υποχρεωτικό τιμολόγιο (OBS Timologia)· χωρίς κουπόνια έκπτωσης και επιβράβευσης στη χονδρική</li>
 			<li data-i18n="ta_li4">Trade Feed: REST σε JSON ή XML, φίλτρα ανά κατηγορία, ISBN, συγγραφέα, ιδιότητα, διαθεσιμότητα, προπαραγγελία και αλλαγές από μια ημερομηνία, με τιμές λιανικής και χονδρικής</li>
-			<li data-i18n="ta_li5">Application Password του WordPress ανά λογαριασμό, που φαίνεται μία φορά και ανακαλείται· όριο κλήσεων με headers, ημερολόγιο χωρίς IP, λειτουργία δοκιμής, TRA_DISABLE· σελίδα οδηγού στο «Ο λογαριασμός μου» του λογαριασμού χονδρικής και στο email του feed· επτά abilities για το Site Bridge (λογαριασμοί, σελίδα οδηγού, και κωδικός feed που πάει με email κατευθείαν στο βιβλιοπωλείο)· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="ta_li5">Application Password του WordPress ανά λογαριασμό, που φαίνεται μία φορά και ανακαλείται· όριο κλήσεων με headers, ημερολόγιο χωρίς IP, λειτουργία δοκιμής, TRA_DISABLE· σελίδα οδηγού στο «Ο λογαριασμός μου» του λογαριασμού χονδρικής και στο email του feed· επτά abilities για το Site Bridge (λογαριασμοί, σελίδα οδηγού, και κωδικός feed που πάει με email κατευθείαν στο βιβλιοπωλείο)</li>
 			<li data-i18n="ta_li6">Παρακαταθήκες: βιβλία σε βιβλιοπωλεία με ημερομηνία παράδοσης, προθεσμία εκκαθάρισης και δελτίο για εκτύπωση· τα τεμάχια φεύγουν από το απόθεμα στην παράδοση, η εκκαθάριση γίνεται παραγγελία σε αναμονή και μετράει στις πωλήσεις και στο Revenue Splitter μόνο όταν εισπραχθεί· ποσά που πληρώνονται κατά διαστήματα μοιράζονται στα πουλημένα τεμάχια ανάλογα με την αξία τους· το orOS τις διαβάζει μέσω REST</li>
 		</ul>
 		</details>
@@ -1448,7 +1438,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="fast-pages">
-		<h2><a href="#fast-pages">Fast Pages</a></h2>
+		<h3><a href="#fast-pages">Fast Pages</a></h3>
 		<a class="card-video" href="/media/videos/fast-pages.mp4" data-video="fast-pages" data-video-title="Fast Pages" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.1.4 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="speed">WordPress 6.0+ · PHP 7.4+</div>
@@ -1461,7 +1451,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="fp_li2">Ποτέ στην cache: συνδεδεμένοι χρήστες, καλάθι, ταμείο, λογαριασμός, επισκέπτες με καλάθι, αναζητήσεις και σελίδες που στέλνουν cookies· διάρκεια 10 ωρών ώστε οι φόρμες να έχουν πάντα φρέσκο nonce</li>
 			<li data-i18n="fp_li3">Έξυπνο καθάρισμα σε αλλαγές άρθρων, προϊόντων, αποθέματος, σχολίων και όρων, hook της σουίτας για τα άλλα plugins, και preload στο παρασκήνιο από το sitemap</li>
 			<li data-i18n="fp_li4">Προαιρετικά minify ανά αρχείο CSS / JS (χωρίς ένωση), lazy load για εικόνες, iframes και φόντα, YouTube με κλικ (youtube-nocookie), διαστάσεις εικόνων και preload στο hover</li>
-			<li data-i18n="fp_li5">Εισαγωγή από το WP Rocket, καθαρισμός βάσης, επτά abilities για το Site Bridge, FPG_DISABLE· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="fp_li5">Εισαγωγή από το WP Rocket, καθαρισμός βάσης, επτά abilities για το Site Bridge, FPG_DISABLE</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1472,7 +1462,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="broadcast">
-		<h2><a href="#broadcast">Broadcast</a></h2>
+		<h3><a href="#broadcast">Broadcast</a></h3>
 		<a class="card-video" href="/media/videos/broadcast.mp4" data-video="broadcast" data-video-title="Broadcast" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.4.11 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="comms">WordPress 6.0+ · PHP 7.4+</div>
@@ -1485,7 +1475,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="br_li2">Webhook «campaign sent» του MailerLite και ειδοποίηση «έφυγε τεύχος» του orOS Newsletter με το θέμα (με έλεγχο υπογραφής), κανάλια YouTube χωρίς κλειδί API και χωρίς Shorts από προεπιλογή, ο λογαριασμός σου στο Instagram (φωτογραφίες, μέσω δικής σου εφαρμογής Meta) και ουρά αναρτήσεων που περιμένει το «Δημοσιεύτηκε» από το κινητό</li>
 			<li data-i18n="br_li3">Viber Channel μέσω του Channels Post API: επικόλληση του token του καναλιού, σύνδεση με ένα κλικ, εικόνες με λεζάντα ή κείμενο</li>
 			<li data-i18n="br_li4">Πρώτα λειτουργία δοκιμής, έγκριση ανά πηγή με δοκιμή 14 ημερών, φρένο για μαζικές αναρτήσεις, καμία διπλή, επανάληψη στο παρασκήνιο και ιστορικό με εξαγωγή CSV</li>
-			<li data-i18n="br_li5">Σφραγισμένο token, BRC_DISABLE, τίποτα στο frontend, τέσσερα abilities για το Site Bridge· δουλεύει και χωρίς WooCommerce· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="br_li5">Σφραγισμένο token, BRC_DISABLE, τίποτα στο frontend, τέσσερα abilities για το Site Bridge· δουλεύει και χωρίς WooCommerce</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1496,7 +1486,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="magic-login">
-		<h2><a href="#magic-login">Magic Login</a></h2>
+		<h3><a href="#magic-login">Magic Login</a></h3>
 		<a class="card-video" href="/media/videos/magic-login.mp4" data-video="magic-login" data-video-title="Magic Login" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.1.6 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1520,7 +1510,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="trade-feed-import">
-		<h2><a href="#trade-feed-import">Trade Feed Import</a></h2>
+		<h3><a href="#trade-feed-import">Trade Feed Import</a></h3>
 		<a class="card-video" href="/media/videos/trade-feed-import.mp4" data-video="trade-feed-import" data-video-title="Trade Feed Import" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.0.14 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
@@ -1533,7 +1523,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="ti_li2">Απλά προϊόντα με εξώφυλλο, ISBN ως GTIN και SKU, συντελεστές και ιδιότητες, διαστάσεις, τον εκδότη ως brand, τη δική σου κατηγορία και κατηγορία ΦΠΑ· όσα βιβλία πουλάς ήδη συνδέονται, ποτέ διπλά</li>
 			<li data-i18n="ti_li3">Καθημερινός συγχρονισμός στο παρασκήνιο: τιμή λιανικής (ενιαία τιμή βιβλίου· η δική σου τιμή προσφοράς δεν αγγίζεται), διαθεσιμότητα (εκτός αν μετράς δικό σου απόθεμα), προπαραγγελίες με ημερομηνία κυκλοφορίας και η τιμή χονδρικής ως κόστος του προϊόντος</li>
 			<li data-i18n="ti_li4">Ό,τι αλλάζεις με το χέρι κλειδώνει και δεν ξαναγράφεται ποτέ· τίτλοι που φεύγουν από το feed γίνονται εξαντλημένοι, και μια μέρα που το feed δεν δίνει τίποτα δεν αλλάζει τίποτα</li>
-			<li data-i18n="ti_li5">Σφραγισμένος κωδικός, μόνο HTTPS, σεβασμός στο όριο κλήσεων του εκδότη, καρτέλα τίτλων και ιστορικό, αντίγραφο ρυθμίσεων, TFI_DISABLE, τίποτα στο frontend· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="ti_li5">Σφραγισμένος κωδικός, μόνο HTTPS, σεβασμός στο όριο κλήσεων του εκδότη, καρτέλα τίτλων και ιστορικό, αντίγραφο ρυθμίσεων, TFI_DISABLE, τίποτα στο frontend</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1544,7 +1534,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="lean-images">
-		<h2><a href="#lean-images">Lean Images</a></h2>
+		<h3><a href="#lean-images">Lean Images</a></h3>
 		<a class="card-video" href="/media/videos/lean-images.mp4" data-video="lean-images" data-video-title="Lean Images" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.0.11 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="speed">WordPress 6.0+ · PHP 7.4+</div>
@@ -1557,7 +1547,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="li_li2">Ήπιο με το shared hosting: μία μικρή παρτίδα κάθε 5 λεπτά με όριο εικόνων, δευτερολέπτων και μνήμης, προαιρετικά μόνο τη νύχτα, και δοκιμή σε 20 εικόνες που εκτιμά πρώτα χρόνο και χώρο</li>
 			<li data-i18n="li_li3">Σερβίρισμα με &lt;picture&gt;: το ίδιο HTML για κάθε επισκέπτη, άρα σωστό για κάθε page cache και την Cloudflare· οι παλιοί browsers κρατούν το πρωτότυπο, και ένα αρχείο που λείπει δεν δείχνει ποτέ σπασμένη εικόνα</li>
 			<li data-i18n="li_li4">Νέες εικόνες περιμένουν την επόμενη παρτίδα, όσες επεξεργάζεσαι ή ξαναφτιάχνεις μετατρέπονται ξανά, όσες σβήνεις παίρνουν μαζί τα αντίγραφά τους· τα WebP του Imagify υιοθετούνται χωρίς νέα μετατροπή</li>
-			<li data-i18n="li_li5">Λειτουργία δοκιμής για διαχειριστές, LIM_DISABLE, στήλη στη βιβλιοθήκη πολυμέσων, «Διαγραφή όλων» και καθαρό uninstall· ο Claude το χειρίζεται μέσω Site Bridge· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="li_li5">Λειτουργία δοκιμής για διαχειριστές, LIM_DISABLE, στήλη στη βιβλιοθήκη πολυμέσων, «Διαγραφή όλων» και καθαρό uninstall· ο Claude το χειρίζεται μέσω Site Bridge</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1568,7 +1558,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="redirects">
-		<h2><a href="#redirects">Redirects</a></h2>
+		<h3><a href="#redirects">Redirects</a></h3>
 		<a class="card-video" href="/media/videos/redirects.mp4" data-video="redirects" data-video-title="Redirects" data-i18n="video_btn">▶ Βίντεο</a>
 		<div class="meta">v1.0.15 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="speed">WordPress 6.0+ · PHP 7.4+</div>
@@ -1581,7 +1571,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="rd_li2">Οι κανόνες τρέχουν μόνο σε 404, άρα μια σελίδα που υπάρχει δεν κρύβεται ποτέ· νέο 301 ξεκινά ως 302 και γίνεται μόνιμο μετά από 7 ημέρες· πρώτα λειτουργία δοκιμής για διαχειριστές</li>
 			<li data-i18n="rd_li3">Βρόχοι απορρίπτονται, αλυσίδες ισιώνουν, αρχική, admin, σύνδεση, καλάθι και ταμείο προστατεύονται· στόχοι με το ID του άρθρου ή του όρου, ώστε να ακολουθούν ένα νέο slug</li>
 			<li data-i18n="rd_li4">Log των 404 σε ιδιωτικό αρχείο: μόνο path, ώρα και host του referrer, ποτέ IP, user agent ή query string· τα paths των σαρωτών δεν γράφονται· έως 3 προτεινόμενοι στόχοι ανά διεύθυνση, και με το Greeklish Permalinks</li>
-			<li data-i18n="rd_li5">Εισαγωγή από Rank Math, Redirection, Yoast Premium, Simple 301 Redirects και CSV με προεπισκόπηση· εξαγωγή CSV, αντίγραφο JSON, abilities για το Site Bridge, RDR_DISABLE· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="rd_li5">Εισαγωγή από Rank Math, Redirection, Yoast Premium, Simple 301 Redirects και CSV με προεπισκόπηση· εξαγωγή CSV, αντίγραφο JSON, abilities για το Site Bridge, RDR_DISABLE</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1591,7 +1581,7 @@ footer .heart { color: var(--accent-bright); }
 		</div>
 	</article>
 	<article class="card" id="search-signals">
-		<h2><a href="#search-signals">Search Signals</a></h2>
+		<h3><a href="#search-signals">Search Signals</a></h3>
 		<div class="meta">v1.1.8 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="speed">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="ss_desc">Τα σήματα SEO που χρειάζεται ένα κατάστημα και τίποτα παραπάνω: τίτλοι, περιγραφές, robots, canonical, ένα γράφημα JSON-LD, Open Graph, sitemaps και llms.txt. Φέρνει τα πάντα από το Rank Math, δείχνει τις διαφορές πριν αλλάξεις και κάνει τη μετάβαση με ένα κλικ.</p>
@@ -1603,7 +1593,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="ss_li2">Ένα γράφημα JSON-LD: Organization με τηλέφωνα, WebSite με πλαίσιο αναζήτησης προϊόντων, WebPage, BreadcrumbList, Article, και ο κόμβος Product από το ίδιο το WooCommerce, ώστε τιμή, απόθεμα και προπαραγγελίες να μένουν σωστά</li>
 			<li data-i18n="ss_li3">Sitemaps στις διευθύνσεις του Rank Math (/sitemap_index.xml), με τις εικόνες των προϊόντων, τη γραμμή στο robots.txt και χωρίς noindex ή κρυφά προϊόντα· llms.txt χωρίς email, τηλέφωνα ή ονόματα χρηστών</li>
 			<li data-i18n="ss_li4">Εισαγωγή από το Rank Math με δοκιμαστική εκτέλεση και αναίρεση, σύγκριση πεδίο προς πεδίο με τις ζωντανές σελίδες και μετά μετάβαση και επιστροφή με ένα κλικ· τα δεδομένα του Rank Math μόνο διαβάζονται</li>
-			<li data-i18n="ss_li5">Κλειστό μέχρι να το ανοίξεις, λειτουργία δοκιμής για διαχειριστές, παθητικό όσο τρέχει άλλο SEO plugin, SSG_DISABLE· χωρίς εξωτερικές κλήσεις και cookies· abilities για το Site Bridge· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="ss_li5">Κλειστό μέχρι να το ανοίξεις, λειτουργία δοκιμής για διαχειριστές, παθητικό όσο τρέχει άλλο SEO plugin, SSG_DISABLE· χωρίς εξωτερικές κλήσεις και cookies· abilities για το Site Bridge</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1614,7 +1604,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="production-ledger">
-		<h2><a href="#production-ledger">Production Ledger</a></h2>
+		<h3><a href="#production-ledger">Production Ledger</a></h3>
 		<div class="meta">v1.4.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="money">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="pl_desc">Τι έφερε πραγματικά κάθε προϊόν: κόστη παραγωγής ανά κατηγορία, μεταφορικά, αναλώσιμα και προμήθειες πληρωμών μοιρασμένα στις παραγγελίες του μήνα, αμοιβές δημιουργών και γενικά έξοδα, ως το καθαρό αποτέλεσμα και το νεκρό σημείο. Όλα τα ποσά καθαρά, με τον ΦΠΑ σε δική του στήλη.</p>
@@ -1626,7 +1616,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="pl_li2">Το τιμολόγιο του μεταφορέα πέφτει ίσα στα δέματά του, τα αναλώσιμα σε κάθε αποστολή, οι προμήθειες πληρωμών στις παραγγελίες που πέρασαν από εκείνον τον πάροχο· τα γενικά έξοδα σε δικό τους βιβλίο</li>
 			<li data-i18n="pl_li3">Αναφορά ανά μήνα ή έτος: έσοδα λιανικής και χονδρικής, αμοιβές δημιουργών από το Revenue Splitter, κόστη, καθαρό ανά προϊόν, τελικό αποτέλεσμα και πόσα τεμάχια μένουν ως το νεκρό σημείο</li>
 			<li data-i18n="pl_li4">CSV των καταχωρίσεων και της σύνοψης (Excel ελληνικά ή τυπικό), και ροή μόνο για ανάγνωση που τραβά το orOS Budget, με σταθερά ids ώστε τίποτα να μη μετρηθεί δύο φορές</li>
-			<li data-i18n="pl_li5">Προαιρετικό module Printful: κάθε ολοκληρωμένη παραγγελία Printful γίνεται κόστος εκτύπωσης των προϊόντων της, με κλειδί μόνο για ανάγνωση που αποθηκεύεται κρυπτογραφημένο· abilities για το Site Bridge· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="pl_li5">Προαιρετικό module Printful: κάθε ολοκληρωμένη παραγγελία Printful γίνεται κόστος εκτύπωσης των προϊόντων της, με κλειδί μόνο για ανάγνωση που αποθηκεύεται κρυπτογραφημένο· abilities για το Site Bridge</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1636,7 +1626,7 @@ footer .heart { color: var(--accent-bright); }
 		</div>
 	</article>
 	<article class="card" id="activity-log">
-		<h2><a href="#activity-log">Activity Log</a></h2>
+		<h3><a href="#activity-log">Activity Log</a></h3>
 		<div class="meta">v1.0.8 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="al_desc">Ποιος άλλαξε τι και πότε: προϊόντα, τιμές, απόθεμα, παραγγελίες, κουπόνια, σελίδες, χρήστες και συνδέσεις, plugins, θέματα και ρυθμίσεις, με την πηγή κάθε αλλαγής: admin, REST API, WP-CLI, cron ή το Claude μέσω Site Bridge. Χωρίς μυστικά και χωρίς στοιχεία πελατών.</p>
@@ -1649,7 +1639,7 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="al_li3">Κωδικοί, κλειδιά και tokens δεν αποθηκεύονται ποτέ· ούτε ονόματα, email και διευθύνσεις πελατών· αποτυχημένες συνδέσεις χωρίς ό,τι πληκτρολογήθηκε· IP με μάσκα από προεπιλογή</li>
 			<li data-i18n="al_li4">Φίλτρα ανά ημερομηνία, πρόσωπο, κατηγορία, πηγή και σημασία, κουτί «Ιστορικό» σε κάθε προϊόν και παραγγελία, εξαγωγή CSV και widget στον πίνακα ελέγχου</li>
 			<li data-i18n="al_li5">Email για κρίσιμες αλλαγές (νέος διαχειριστής, εγκατάσταση ή ενεργοποίηση plugin, αλλαγή θέματος, αλλαγή διεύθυνσης του site), το πολύ ένα κάθε 15 λεπτά</li>
-			<li data-i18n="al_li6">Κρατά 90 ημέρες (το διαλέγεις), εξαγωγή και διαγραφή προσωπικών δεδομένων του WordPress, ability μόνο για ανάγνωση για το Site Bridge· δίγλωσσο UI και κοινό μενού «Noxpress»</li>
+			<li data-i18n="al_li6">Κρατά 90 ημέρες (το διαλέγεις), εξαγωγή και διαγραφή προσωπικών δεδομένων του WordPress, ability μόνο για ανάγνωση για το Site Bridge</li>
 		</ul>
 		</details>
 		<div class="actions">
@@ -1660,7 +1650,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="product-tabs">
-		<h2><a href="#product-tabs">Product Tabs</a></h2>
+		<h3><a href="#product-tabs">Product Tabs</a></h3>
 		<div class="meta">v1.0.10 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="pt_desc">Επιπλέον καρτέλες στη σελίδα προϊόντος: ανά προϊόν ή κοινές ανά κατηγορία, ετικέτα ή είδος, βίντεο που φορτώνουν μόνο όταν ο επισκέπτης πατήσει αναπαραγωγή, και μία σειρά για όλες τις καρτέλες της σελίδας. Μεταφέρει όλα όσα έχεις στο Custom Product Tabs for WooCommerce χωρίς να αγγίξει τα δεδομένα του.</p>
@@ -1683,7 +1673,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="ebook-delivery">
-		<h2><a href="#ebook-delivery">Ebook Delivery</a></h2>
+		<h3><a href="#ebook-delivery">Ebook Delivery</a></h3>
 		<div class="meta">v1.1.5 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="ed_desc">Κάθε PDF και EPUB που πουλά το κατάστημά σου φεύγει με το όνομα του αγοραστή, τον αριθμό της παραγγελίας και έναν σύντομο κωδικό στις σελίδες του, μαζί με σελίδα «Η βιβλιοθήκη μου» στον λογαριασμό του πελάτη και εργαλείο που βρίσκει από ποια παραγγελία βγήκε ένα αρχείο που διέρρευσε.</p>
@@ -1706,7 +1696,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="forms">
-		<h2><a href="#forms">Forms</a></h2>
+		<h3><a href="#forms">Forms</a></h3>
 		<div class="meta">v1.0.9 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="comms">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="fm_desc">Φόρμες επικοινωνίας με block και shortcode, ειδοποίηση με email και προστασία από spam χωρίς υπηρεσίες τρίτων και χωρίς cookies. Κανένα μήνυμα δεν χάνεται όταν αποτύχει το email, και οι φόρμες του Contact Form 7 περνούν μαζί με το shortcode τους.</p>
@@ -1729,7 +1719,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="invoice-details">
-		<h2><a href="#invoice-details">Invoice Details</a></h2>
+		<h3><a href="#invoice-details">Invoice Details</a></h3>
 		<div class="meta">v1.1.8 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="iv_desc">Απόδειξη ή τιμολόγιο στο ταμείο, στο κλασικό και στο block: επωνυμία, ΑΦΜ, ΔΟΥ και δραστηριότητα, με έλεγχο πριν γίνει η παραγγελία, και τα στοιχεία για τον πάροχο τιμολόγησης στην παραγγελία, στα emails και σε λίστα τιμολογίων με CSV. Αντικαθιστά το Timologia και το OBS χωρίς να χαθούν οι παλιές παραγγελίες.</p>
@@ -1753,7 +1743,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="login-guard">
-		<h2><a href="#login-guard">Login Guard</a></h2>
+		<h3><a href="#login-guard">Login Guard</a></h3>
 		<div class="meta">v1.2.5 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="lg_desc">Επαλήθευση σε δύο βήματα με εφαρμογή authenticator, και όριο αποτυχημένων συνδέσεων ανά IP και ανά λογαριασμό σε κάθε είσοδο (φόρμα σύνδεσης, WooCommerce, XML-RPC, Application Passwords), με κλειδώματα που λήγουν μόνα τους και σύνδεσμο ξεκλειδώματος με email για τον πραγματικό κάτοχο, με λειτουργία δοκιμής πρώτα.</p>
@@ -1777,7 +1767,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="live-search">
-		<h2><a href="#live-search">Live Search</a></h2>
+		<h3><a href="#live-search">Live Search</a></h3>
 		<div class="meta">v1.0.9 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="lv_desc">Προτάσεις αναζήτησης καθώς γράφει ο επισκέπτης: τίτλος, ISBN, συγγραφείς και άλλα, χωρίς τόνους, με greeklish και με ανοχή σε μικρά λάθη. Οι φόρμες αναζήτησης του θέματος μένουν ίδιες και απλώς βρίσκουν περισσότερα· ένα ακριβές ISBN ανοίγει κατευθείαν το βιβλίο. Αντικαθιστά το FiboSearch.</p>
@@ -1801,7 +1791,7 @@ footer .heart { color: var(--accent-bright); }
 
 
 	<article class="card" id="gift-cards">
-		<h2><a href="#gift-cards">Gift Cards</a></h2>
+		<h3><a href="#gift-cards">Gift Cards</a></h3>
 		<div class="meta">v1.3.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.2+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="gc_desc">Ψηφιακές δωροκάρτες ως προϊόν: σταθερά ή δικά σου ποσά, για σένα ή ως δώρο σε ημερομηνία που διαλέγεις, με email και εκτυπώσιμο PDF. Εξαργύρωση ως πληρωμή στο κλασικό και στο block ταμείο, ώστε τιμές και ΦΠΑ να μένουν ίδια, με το υπόλοιπο για την επόμενη αγορά και ημερολόγιο κάθε κίνησης.</p>
@@ -1824,7 +1814,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="product-feed">
-		<h2><a href="#product-feed">Product Feed</a></h2>
+		<h3><a href="#product-feed">Product Feed</a></h3>
 		<div class="meta">v1.0.9 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="fd_desc">Feeds προϊόντων για Google Merchant Center, Skroutz, BestPrice και τον κατάλογο Meta, και ένα γενικό CSV: ένα στατικό αρχείο ανά feed με σταθερό URL, που ξαναχτίζεται στο παρασκήνιο, με ISBN / GTIN, εκδότη, προπαραγγελίες και έλεγχο πριν δημοσιευτεί οτιδήποτε.</p>
@@ -1846,7 +1836,7 @@ footer .heart { color: var(--accent-bright); }
 		</div>
 	</article>
 	<article class="card" id="maintenance-mode">
-		<h2><a href="#maintenance-mode">Maintenance Mode</a></h2>
+		<h3><a href="#maintenance-mode">Maintenance Mode</a></h3>
 		<div class="meta">v1.0.9 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="mm_desc">Σελίδα «Σύντομα κοντά σας» ή «Συντήρηση» για τους επισκέπτες, ενώ εσύ, ο πελάτης με σύνδεσμο προεπισκόπησης και το γραφείο σου βλέπετε το κανονικό site. Ο σωστός κωδικός για τις μηχανές αναζήτησης, πρόγραμμα, καθάρισμα της page cache, και πληρωμές, σύνδεση και REST API που δεν κόβονται ποτέ.</p>
@@ -1869,7 +1859,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="discount-rules">
-		<h2><a href="#discount-rules">Discount Rules</a></h2>
+		<h3><a href="#discount-rules">Discount Rules</a></h3>
 		<div class="meta">v1.3.2 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="dr_desc">Κανόνες εκπτώσεων με ημερομηνίες για το WooCommerce: προσφορές σε προϊόντα, κλιμακωτή έκπτωση ποσότητας, «3 για 2» και έκπτωση καλαθιού. Κάθε γραμμή του καλαθιού παίρνει τον έναν κανόνα που συμφέρει περισσότερο τον πελάτη, κάτω από ανώτατο όριο ανά παραγγελία, με τη χαμηλότερη τιμή 30 ημερών της ΕΕ.</p>
@@ -1892,7 +1882,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="mail-relay">
-		<h2><a href="#mail-relay">Mail Relay</a></h2>
+		<h3><a href="#mail-relay">Mail Relay</a></h3>
 		<div class="meta">v1.0.10 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="comms">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="mr_desc">Όλα τα email του site μέσω του λογαριασμού που διαλέγετε: SMTP με έτοιμη ρύθμιση για Proton Mail, ή Brevo, Mailgun, SendGrid, Postmark και Amazon SES. Μια εφεδρική σύνδεση αναλαμβάνει όταν η κύρια αποτύχει, και το αρχείο αποστολών δείχνει τι έφυγε, τι απέτυχε και ποιο plugin το έστειλε. Αντικαθιστά το FluentSMTP και το WP Mail SMTP.</p>
@@ -1915,7 +1905,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="back-in-stock">
-		<h2><a href="#back-in-stock">Back in Stock</a></h2>
+		<h3><a href="#back-in-stock">Back in Stock</a></h3>
 		<div class="meta">v1.0.8 · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+ · WooCommerce 7.1+</div>
 		<p data-i18n="bs_desc">Φόρμα «Ειδοποίησέ με όταν ξαναέρθει» στα εξαντλημένα προϊόντα και στις παραλλαγές: επιβεβαίωση με email για τους επισκέπτες, ένα email όταν το προϊόν ξαναμπεί σε απόθεμα, αποστολή σε παρτίδες στο παρασκήνιο και ζήτηση ανά προϊόν. Χωρίς newsletter, χωρίς εξωτερική υπηρεσία.</p>
@@ -1938,7 +1928,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="events">
-		<h2><a href="#events">Events</a></h2>
+		<h3><a href="#events">Events</a></h3>
 		<div class="meta">v1.1.9 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="orders">WordPress 6.0+ · PHP 7.4+</div>
 		<p data-i18n="ev_desc">Εκδηλώσεις (παρουσιάσεις βιβλίων, αναγνώσεις, υπογραφές, συναυλίες, εργαστήρια, online) με ημερομηνία, χώρο, κατάσταση και είσοδο, συνδεδεμένες με τα προϊόντα και τους δημιουργούς σου: λίστα επερχόμενων, αρχείο, «Πρόσθεσε στο ημερολόγιο» και Event schema. Με το WooCommerce: εισιτήρια με θέσεις, κωδικούς και QR, είσοδος από κινητό και λίστα συμμετεχόντων.</p>
@@ -1961,10 +1951,10 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="visitor-language">
-		<h2><a href="#visitor-language">Visitor Language</a></h2>
+		<h3><a href="#visitor-language">Visitor Language</a></h3>
 		<div class="meta">v1.0.10 · WordPress · WooCommerce · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
 		<div class="reqs" data-cat="shop">WordPress 6.0+ · PHP 7.4+</div>
-		<p data-i18n="vl_desc">Αγγλική έκδοση ενός ελληνικού site στο /en/, για επισκέπτες από το εξωτερικό: το WordPress, το WooCommerce, το καλάθι, το ταμείο, το θέμα και τα plugins του noxpress μιλούν αγγλικά μόνα τους, κι εσύ μεταφράζεις μόνο τα προϊόντα και τις σελίδες που διαλέγεις. Χωρίς αντίγραφα σελίδων, χωρίς υπηρεσία μετάφρασης, και το ελληνικό site μένει ακριβώς όπως είναι.</p>
+		<p data-i18n="vl_desc">Αγγλική έκδοση ενός ελληνικού site στο /en/, για επισκέπτες από το εξωτερικό: το WordPress, το WooCommerce, το καλάθι, το ταμείο, το θέμα και τα plugins του Noxpress μιλούν αγγλικά μόνα τους, κι εσύ μεταφράζεις μόνο τα προϊόντα και τις σελίδες που διαλέγεις. Χωρίς αντίγραφα σελίδων, χωρίς υπηρεσία μετάφρασης, και το ελληνικό site μένει ακριβώς όπως είναι.</p>
 		<details class="more">
 			<summary><span class="more-show" data-i18n="more_show">Όλα τα χαρακτηριστικά</span><span class="more-hide" data-i18n="more_hide">Λιγότερα</span></summary>
 			<figure class="card-shot"><a href="/media/shots/visitor-language.webp"><img src="/media/shots/visitor-language.webp" width="1120" height="760" loading="lazy" decoding="async" alt="Visitor Language"></a><figcaption data-i18n="shot_cap">Η οθόνη του στο WP admin, σε δοκιμαστικό κατάστημα.</figcaption></figure>
@@ -1986,7 +1976,7 @@ footer .heart { color: var(--accent-bright); }
 </section>
 
 <section class="plugins" id="together">
-	<div class="section-title" data-i18n="tg_title">Πώς συνεργάζονται</div>
+	<h2 class="section-title" data-i18n="tg_title">Πώς συνεργάζονται</h2>
 	<article class="card together">
 		<p data-i18n="tg_lead">Κάθε plugin δουλεύει μόνο του, σε οποιοδήποτε θέμα WordPress. Όταν μπουν μαζί, λειτουργούν σαν μία σουίτα:</p>
 		<ul>
@@ -1995,16 +1985,32 @@ footer .heart { color: var(--accent-bright); }
 			<li data-i18n="tg_li3"><strong>Ένα προϊόν, πολλά plugins.</strong> Η ημερομηνία κυκλοφορίας του Pre-Orders φτάνει στα Home Sections, Product Feed και Broadcast. Οι κατηγορίες που κρύβει το Hide Catalog μένουν έξω από τα feeds και τις αναρτήσεις στο Viber. Οι δημιουργοί του Featured Creators μπαίνουν στα feeds προϊόντων.</li>
 			<li data-i18n="tg_li4"><strong>Γρήγορες σελίδες, πάντα φρέσκες.</strong> Όταν ένα plugin αλλάζει κάτι που βλέπει ο επισκέπτης, λέει στο Fast Pages ποιες σελίδες να ανανεώσει. Σελίδες με ιδιωτική συνεδρία, όπως το portal των δημιουργών, δεν μπαίνουν ποτέ στην cache.</li>
 			<li data-i18n="tg_li5"><strong>Ένα ιστορικό, ένα τηλεχειριστήριο.</strong> Το Activity Log κρατά ποιος άλλαξε τι σε όλη τη σουίτα. Το Site Bridge αφήνει έναν βοηθό AI που συνδέεις να διαβάζει το site και να τρέχει τις ενέργειες των plugins, μέσα στο επίπεδο πρόσβασης που ορίζεις. Το Mail Relay δεν ξαναστέλνει ποτέ email με link σύνδεσης.</li>
+			<li data-i18n="tg_li6"><strong>Αθόρυβα από προεπιλογή.</strong> Κάθε plugin μιλά ελληνικά και αγγλικά και βρίσκεται στο κοινό μενού «Noxpress». Κανένα δεν παρακολουθεί τους επισκέπτες ούτε στέλνει τα δεδομένα τους σε εξωτερική υπηρεσία που δεν έχεις ενεργοποιήσει.</li>
 		</ul>
 		<p class="together-end" data-i18n="tg_end">Τίποτα δεν είναι υποχρεωτικό: αφαίρεσε όποιο plugin θέλεις και τα υπόλοιπα συνεχίζουν να δουλεύουν.</p>
 	</article>
 </section>
 
 <section class="plugins" id="apps">
-	<div class="section-title" data-i18n="apps_title">Εφαρμογές Android</div>
+	<h2 class="section-title" data-i18n="apps_title">Εφαρμογές Android</h2>
+	<div class="apps-banner" id="koulaxizis-apps">
+		<img class="apps-banner-icon" src="/media/apps/koulaxizis-apps.png" width="88" height="88" alt="">
+		<div class="apps-banner-body">
+			<h3 id="apps-banner-title" data-i18n="kab_title">Εφαρμογές Koulaxizis</h3>
+			<p data-i18n="kab_desc">Όλες οι εφαρμογές μας για Android σε ένα μέρος: Site Bridge, Live Operator και οι εφαρμογές των orOS, NULL JSFX και Γλαρόλυκοι. Εγκατάσταση με ένα πάτημα· οι ενημερώσεις έρχονται μόνες τους, όλες υπογεγραμμένες από εμάς.</p>
+			<div class="actions">
+				<a class="btn primary" href="https://github.com/koulaxizis/oros/releases/download/koulaxizis-apps/koulaxizis-apps.apk" rel="noopener" data-i18n="fdr_add">Κατέβασε τις Εφαρμογές Koulaxizis</a>
+				<a class="btn" href="https://useoros.online/download/#koulaxizis-apps" rel="noopener" data-i18n="kab_how">Πώς εγκαθίσταται</a>
+			</div>
+			<p class="dl-line" data-dl="gr.koulaxizis.apps" data-dl-say="mgr" hidden></p>
+			<p class="dl-line sub" data-dl="tech.noxpress.,online.useoros.,gr.koulaxizis.apps,tech.nulljsfx.,net.glarolykoi." data-dl-say="all" hidden></p>
+			<p class="apps-banner-alt"><a href="#other-ways" data-i18n="kab_alt">Προτιμάς F-Droid, Droid-ify ή Obtainium;</a></p>
+		</div>
+	</div>
+
 
 	<article class="card" id="site-bridge-app">
-		<h2><a href="#site-bridge-app">Site Bridge app</a></h2>
+		<h3><a href="#site-bridge-app">Site Bridge app</a></h3>
 		<div class="meta">v1.8.1 · Android 9+ · MIT</div>
 		<p data-i18n="sba_desc">Το Hub του Site Bridge στην τσέπη σου: ανοίγεις το παράθυρο εγγραφής των sites σου με το δαχτυλικό σου μόνο όσο δουλεύεις, και χειρίζεσαι Book Feed και Broadcast από το κινητό. Μιλά μόνο με το δικό σου Hub· χωρίς λογαριασμό, χωρίς Firebase, χωρίς analytics.</p>
 		<ul>
@@ -2025,7 +2031,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="live-operator-app">
-		<h2><a href="#live-operator-app">Live Operator app</a></h2>
+		<h3><a href="#live-operator-app">Live Operator app</a></h3>
 		<div class="meta">v2.0.2 · Android 9+ · MIT</div>
 		<p data-i18n="loa_desc">Η σελίδα του Live Operator ως εφαρμογή Android: πλήρης οθόνη, δικό της εικονίδιο και ειδοποιήσεις συνομιλίας που ανάβουν την οθόνη. Μία εφαρμογή για κάθε site με το plugin Live Operator: τη συνδέεις με «Σύνδεση της εφαρμογής» στις ρυθμίσεις του plugin ή γράφοντας τη διεύθυνση του site σου.</p>
 		<ul>
@@ -2045,7 +2051,7 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="fdroid">
-		<h2><a href="#fdroid" data-i18n="fdr_title">Εφαρμογές Koulaxizis</a></h2>
+		<h3><a href="#fdroid" data-i18n="fdr_title">Εφαρμογές Koulaxizis</a></h3>
 		<div class="meta" data-i18n="fdr_meta">Διαχείριση εφαρμογών Android</div>
 		<p data-i18n="fdr_desc">Μία μικρή εφαρμογή εγκαθιστά και ενημερώνει το Site Bridge, το Live Operator και κάθε άλλη εφαρμογή Android των έργων μας (orOS, NULL JSFX, Γλαρόλυκοι) σε ένα σημείο, και σου λέει όταν βγαίνουν ενημερώσεις. Δωρεάν (MIT), χωρίς λογαριασμό.</p>
 		<ul>
@@ -2075,24 +2081,24 @@ footer .heart { color: var(--accent-bright); }
 </section>
 
 <section class="plugins" id="support">
-	<div class="section-title" data-i18n="spt_title">Δωρεάν για πάντα, και πώς να βοηθήσεις</div>
+	<h2 class="section-title" data-i18n="spt_title">Δωρεάν για πάντα, και πώς να βοηθήσεις</h2>
 
 	<article class="card" id="free-forever">
-		<h2><a href="#free-forever" data-i18n="ff_title">Δωρεάν για πάντα</a></h2>
-		<p data-i18n="ff_desc">Κάθε plugin του noxpress που κυκλοφόρησε δωρεάν μένει δωρεάν και ανοιχτού κώδικα (MIT). Αν ποτέ υπάρξουν πληρωμένα πρόσθετα, θα φέρνουν μόνο νέες λειτουργίες ως ξεχωριστά plugins· τίποτα από όσα χρησιμοποιείς σήμερα δεν θα κλειδωθεί.</p>
+		<h3><a href="#free-forever" data-i18n="ff_title">Δωρεάν για πάντα</a></h3>
+		<p data-i18n="ff_desc">Κάθε plugin του Noxpress είναι δωρεάν και ανοιχτού κώδικα (MIT), και μένει έτσι.</p>
 		<ul>
 			<li data-i18n="ff_li1">Καμία λειτουργία ενός plugin που έχει κυκλοφορήσει δεν γίνεται ποτέ πληρωμένη</li>
 			<li data-i18n="ff_li2">Το Easy Withdrawal, οι διορθώσεις συμβατότητας και ασφαλείας, οι ενημερώσεις και το Noxpress hub είναι πάντα δωρεάν</li>
-			<li data-i18n="ff_li3">Χωρίς κλειδιά άδειας, ενοχλητικά μηνύματα ή διαφημίσεις μέσα στα δωρεάν plugins</li>
+			<li data-i18n="ff_li3">Χωρίς κλειδιά άδειας, ενοχλητικά μηνύματα ή διαφημίσεις μέσα στα plugins</li>
 		</ul>
 	</article>
 
 	<article class="card" id="services">
-		<h2><a href="#services" data-i18n="sv_title">Χρειάζεσαι βοήθεια;</a></h2>
+		<h3><a href="#services" data-i18n="sv_title">Χρειάζεσαι βοήθεια;</a></h3>
 		<p data-i18n="sv_desc">Τα plugins είναι δωρεάν· τον χρόνο μου μπορείς να τον κλείσεις. Γράψε μου για το κατάστημά σου· πληρώνεις μόνο αφού συμφωνήσουμε τη δουλειά.</p>
 		<ul>
-			<li data-i18n="sv_li1"><strong>Plugin κατά παραγγελία, από 250 €:</strong> ένα plugin φτιαγμένο για το κατάστημά σου, με τον τρόπο του noxpress</li>
-			<li data-i18n="sv_li2"><strong>Εγκατάσταση, 60 €:</strong> εγκατάσταση και ρύθμιση του WooCommerce, με έως 3 plugins του noxpress</li>
+			<li data-i18n="sv_li1"><strong>Plugin κατά παραγγελία, από 250 €:</strong> ένα plugin φτιαγμένο για το κατάστημά σου, με τον τρόπο του Noxpress</li>
+			<li data-i18n="sv_li2"><strong>Εγκατάσταση, 60 €:</strong> εγκατάσταση και ρύθμιση του WooCommerce, με έως 3 plugins του Noxpress</li>
 			<li data-i18n="sv_li3"><strong>Ταίριασμα με το θέμα, από 90 €:</strong> ένα plugin να δείχνει και να δουλεύει σωστά με το θέμα σου</li>
 			<li data-i18n="sv_li4"><strong>Υποστήριξη με προτεραιότητα, 25 € για 30 ημέρες:</strong> οι ερωτήσεις και τα σφάλματά σου απαντώνται πρώτα</li>
 		</ul>
@@ -2102,23 +2108,23 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="ways-to-support">
-		<h2><a href="#ways-to-support" data-i18n="sw_title">Στήριξε το noxpress</a></h2>
-		<p data-i18n="sw_desc">Αν το noxpress σου γλιτώνει χρόνο, μπορείς να δώσεις κάτι πίσω: ένα t-shirt, μια κούπα ή ένα αυτοκόλλητο του noxpress, ή μια εφάπαξ δωρεά. Δεν ξεκλειδώνει τίποτα, και τίποτα δεν αλλάζει αν δεν το κάνεις.</p>
+		<h3><a href="#ways-to-support" data-i18n="sw_title">Στήριξε το Noxpress</a></h3>
+		<p data-i18n="sw_desc">Αν το Noxpress σου γλιτώνει χρόνο, μπορείς να δώσεις κάτι πίσω: ένα t-shirt, μια κούπα ή ένα αυτοκόλλητο του Noxpress, ή μια εφάπαξ δωρεά. Δεν ξεκλειδώνει τίποτα, και τίποτα δεν αλλάζει αν δεν το κάνεις.</p>
 		<div class="actions">
 			<a class="btn primary" href="/support/" data-i18n="sw_btn">Τρόποι στήριξης</a>
-			<a class="btn" href="/support/#buy" data-i18n="sw_shop">Τα προϊόντα του noxpress</a>
+			<a class="btn" href="/support/#buy" data-i18n="sw_shop">Τα προϊόντα του Noxpress</a>
 		</div>
 	</article>
 </section>
 
 <section class="plugins" id="media-kit">
-	<div class="section-title" data-i18n="mk_title">Media kit</div>
+	<h2 class="section-title" data-i18n="mk_title">Media kit</h2>
 
 	<article class="card" id="media-kit-noxpress">
-		<h2><a href="#media-kit-noxpress">noxpress media kit</a></h2>
+		<h3><a href="#media-kit-noxpress">Noxpress media kit</a></h3>
 		<div class="mk-shots">
-			<img src="/media/media-kit/noxpress-wallpaper.jpg" width="960" height="540" loading="lazy" alt="noxpress desktop wallpaper: the violet n mark on a dark background">
-			<img src="/media/media-kit/noxpress-phone.jpg" width="680" height="480" loading="lazy" alt="Three noxpress phone wallpapers: mark, pattern and minimal">
+			<img src="/media/media-kit/noxpress-wallpaper.jpg" width="960" height="540" loading="lazy" alt="Noxpress desktop wallpaper: the violet n mark on a dark background">
+			<img src="/media/media-kit/noxpress-phone.jpg" width="680" height="480" loading="lazy" alt="Three Noxpress phone wallpapers: mark, pattern and minimal">
 		</div>
 		<p data-i18n="mk_nox_desc">Wallpapers για υπολογιστή, κινητό και tablet (4K, 5K, 16:10, ultrawide, Android, iPhone), λογότυπα και εικονίδια, banners για προφίλ στα social, αρχεία εκτύπωσης για μπλουζάκια, κούπες και αυτοκόλλητα, η χρωματική παλέτα, η γραμματοσειρά Inter, ο οδηγός ταυτότητας και το δελτίο τύπου στα αγγλικά και στα ελληνικά.</p>
 		<div class="actions">
@@ -2128,9 +2134,9 @@ footer .heart { color: var(--accent-bright); }
 	</article>
 
 	<article class="card" id="media-kit-all">
-		<h2><a href="#media-kit-all" data-i18n="mk_all_title">noxpress, NULL JSFX, orOS και Waymark μαζί</a></h2>
+		<h3><a href="#media-kit-all" data-i18n="mk_all_title">noxpress, NULL JSFX, orOS και Waymark μαζί</a></h3>
 		<div class="mk-shots">
-			<img src="/media/media-kit/all-three-wallpaper.jpg" width="960" height="540" loading="lazy" alt="Desktop wallpaper with the NULL JSFX, orOS, noxpress and Waymark icons side by side">
+			<img src="/media/media-kit/all-three-wallpaper.jpg" width="960" height="540" loading="lazy" alt="Desktop wallpaper with the NULL JSFX, orOS, Noxpress and Waymark icons side by side">
 			<img src="/media/media-kit/all-three-phone.jpg" width="680" height="480" loading="lazy" alt="Three phone wallpapers with the four projects together">
 		</div>
 		<p data-i18n="mk_all_desc">Τα πακέτα και των τεσσάρων projects, μαζί με wallpapers, λογότυπα, banners και αρχεία εκτύπωσης που τα δείχνουν μαζί. Τα πακέτα του <a href="https://nulljsfx.tech/media-kit/">NULL JSFX</a> και του <a href="https://useoros.online/media-kit/?lang=el">orOS</a> μόνα τους βρίσκονται στις σελίδες τους.</p>
@@ -2143,30 +2149,34 @@ footer .heart { color: var(--accent-bright); }
 </section>
 
 <section class="updates-box" id="updates" aria-labelledby="updates-title">
-	<div class="updates-title" id="updates-title" data-i18n="up_title">Μείνε ενήμερος ✦</div>
-	<p data-i18n="up_text">Κάθε έκδοση έχει τις σημειώσεις της στο GitHub, και τα νέα των noxpress, NULL JSFX και orOS συγκεντρώνονται στις Ενημερώσεις του koulaxizis.gr.</p>
+	<div>
+		<h2 class="section-title" id="updates-title" data-i18n="up_title">Σημειώσεις εκδόσεων και νέα</h2>
+	<p data-i18n="up_text">Κάθε έκδοση έχει τις σημειώσεις της στο GitHub, και τα νέα των Noxpress, NULL JSFX και orOS συγκεντρώνονται στις Ενημερώσεις του koulaxizis.gr.</p>
+	</div>
+	<div>
 	<div class="updates-actions">
 		<a class="btn-updates" href="https://github.com/koulaxizis/noxpress/releases" rel="noopener" data-i18n="up_btn">Σημειώσεις εκδόσεων</a>
 		<a class="btn-updates" href="https://koulaxizis.gr/#updates" rel="noopener" data-i18n="up_feed">Ενημερώσεις στο koulaxizis.gr</a>
 	</div>
 	<p class="updates-note" data-i18n="up_note">Χωρίς λογαριασμό και χωρίς εγγραφή.</p>
+	</div>
 </section>
 
 <footer>
-	<p data-i18n="footer"><strong>noxpress</strong> — WordPress &amp; WooCommerce plugins · Ελεύθερα &amp; Ανοιχτού Κώδικα · Μέρος του <a href="https://glarolykoi.net" rel="noopener">glarolykoi.net</a>.</p>
-	<p class="footer-links"><a href="/support/" data-i18n="ft_support">Στήριξε το noxpress</a> · <a href="https://koulaxizis.gr/work-with-me/?lang=en" rel="noopener" data-i18n="ft_work">Συνεργάσου μαζί μου</a> · <a href="/privacy/" data-i18n="ft_privacy">Απόρρητο</a></p>
+	<p data-i18n="footer"><strong>Noxpress</strong>: WordPress &amp; WooCommerce plugins · Ελεύθερα &amp; Ανοιχτού Κώδικα · Μέρος του <a href="https://glarolykoi.net" rel="noopener">glarolykoi.net</a>.</p>
+	<p class="footer-links"><a href="/support/" data-i18n="ft_support">Στήριξε το Noxpress</a> · <a href="https://koulaxizis.gr/work-with-me/?lang=en" rel="noopener" data-i18n="ft_work">Συνεργάσου μαζί μου</a> · <a href="/privacy/" data-i18n="ft_privacy">Απόρρητο</a></p>
 	<p class="footer-links more-projects" data-i18n="ft_more">Κι άλλα δωρεάν projects: <a href="https://nulljsfx.tech/" rel="noopener" title="Δωρεάν plugins ήχου για το REAPER και όχι μόνο">NULL JSFX</a> · <a href="https://useoros.online/" rel="noopener" title="Ιδιωτικός χώρος εργασίας, πρώτα τοπικά">orOS</a> · <a href="https://waymarked.site/" rel="noopener" title="Δωρεάν εργαλεία web">Waymark</a> · <a href="https://soffitta.site/" rel="noopener" title="Μικρά δωρεάν εργαλεία για Windows, Linux και macOS">Soffitta</a></p>
-	<p class="disclaimer" id="disclaimer" data-i18n="disclaimer"><strong>Χρήση με δική σου ευθύνη.</strong> Τα plugins του noxpress είναι δωρεάν λογισμικό που παρέχεται «ως έχει», χωρίς καμία εγγύηση. Δοκίμασέ τα πρώτα σε αντίγραφο του site και κράτα πλήρες backup του site και της βάσης πριν εγκαταστήσεις, ενημερώσεις ή αφαιρέσεις οποιοδήποτε plugin. Στο μέγιστο βαθμό που επιτρέπει ο νόμος, δεν υπάρχει καμία ευθύνη για απώλεια δεδομένων, παραγγελιών, εσόδων ή οποιαδήποτε άλλη ζημιά από τη χρήση τους.</p>
+	<p class="disclaimer" id="disclaimer" data-i18n="disclaimer"><strong>Χρήση με δική σου ευθύνη.</strong> Τα plugins του Noxpress είναι δωρεάν λογισμικό που παρέχεται «ως έχει», χωρίς καμία εγγύηση. Δοκίμασέ τα πρώτα σε αντίγραφο του site και κράτα πλήρες backup του site και της βάσης πριν εγκαταστήσεις, ενημερώσεις ή αφαιρέσεις οποιοδήποτε plugin. Στο μέγιστο βαθμό που επιτρέπει ο νόμος, δεν υπάρχει καμία ευθύνη για απώλεια δεδομένων, παραγγελιών, εσόδων ή οποιαδήποτε άλλη ζημιά από τη χρήση τους.</p>
 	<p class="credits" data-i18n="credits">Σχεδιάστηκε με <span class="heart">♥</span> από τον <a href="https://koulaxizis.gr" rel="noopener">Christos Koulaxizis</a>. Με τη βοήθεια του <a href="https://lumo.proton.me" rel="noopener">Lumo</a>. Ελέγχθηκε από το <a href="https://claude.ai" rel="noopener">Claude</a>.</p>
 </footer>
 
 <dialog class="dl-dialog" id="dlDialog" aria-labelledby="dlTitle">
 	<button type="button" class="dl-close" id="dlClose" aria-label="Κλείσιμο">×</button>
 	<h2 id="dlTitle"><span data-i18n="dl_title">Η λήψη σου είναι έτοιμη</span></h2>
-	<p data-i18n="dl_text">Τα plugins του noxpress είναι δωρεάν και ανοιχτού κώδικα, τα φτιάχνει ένας άνθρωπος και έτσι θα μείνουν. Αν αυτό σου γλιτώνει χρόνο, μπορείς να το στηρίξεις με ένα t-shirt, μια κούπα ή ένα αυτοκόλλητο του noxpress, ή με μια εφάπαξ δωρεά. Δεν ξεκλειδώνει τίποτα.</p>
+	<p data-i18n="dl_text">Τα plugins του Noxpress είναι δωρεάν και ανοιχτού κώδικα, τα φτιάχνει ένας άνθρωπος και έτσι θα μείνουν. Αν αυτό σου γλιτώνει χρόνο, μπορείς να το στηρίξεις με ένα t-shirt, μια κούπα ή ένα αυτοκόλλητο του Noxpress, ή με μια εφάπαξ δωρεά. Δεν ξεκλειδώνει τίποτα.</p>
 	<p class="dl-disclaimer" data-i18n="dl_disclaimer">Χρήση με δική σου ευθύνη: κράτα πλήρες backup του site πριν το εγκαταστήσεις (<a href="#disclaimer">αποποίηση ευθύνης</a>).</p>
 	<div class="dl-actions">
-		<a class="btn primary" id="dlSupport" href="/support/" target="_blank" rel="noopener" data-i18n="dl_support">♡ Τρόποι στήριξης &amp; κατέβασε</a>
+		<a class="btn primary" id="dlSupport" href="/support/" target="_blank" rel="noopener" data-i18n="dl_support">Τρόποι στήριξης &amp; κατέβασε</a>
 	</div>
 	<button type="button" class="dl-skip" id="dlSkip" data-i18n="dl_skip">Παράλειψη, κατέβασέ το</button>
 	<label class="dl-never"><input type="checkbox" id="dlNever"> <span data-i18n="dl_never">Να μην εμφανιστεί ξανά</span></label>
@@ -2192,10 +2202,10 @@ footer .heart { color: var(--accent-bright); }
 
 	var EN = {}, EL = {}; // the EN/EL strings live in index.html (build-site.py)
 
-	var TITLE_EN = 'noxpress — WordPress & WooCommerce plugins by Christos Koulaxizis';
-	var TITLE_EL = 'noxpress — WordPress & WooCommerce plugins από τον Christos Koulaxizis';
-	var DESC_EN = 'noxpress is a collection of free, open-source (MIT) WordPress and WooCommerce plugins by Christos Koulaxizis: revenue splitting with per-product VAT, store dashboards, filters, bundles, pre-orders, wishlists, checkout extras, backups and more, with updates from one hub.';
-	var DESC_EL = 'Το noxpress είναι μια συλλογή δωρεάν, ανοιχτού κώδικα (MIT) plugins WordPress και WooCommerce από τον Christos Koulaxizis: καταμερισμός εσόδων με ΦΠΑ ανά προϊόν, dashboards καταστήματος, φίλτρα, πακέτα, προπαραγγελίες, λίστες επιθυμιών, extras στο ταμείο, αντίγραφα ασφαλείας και άλλα, με ενημερώσεις από ένα hub.';
+	var TITLE_EN = 'Noxpress: WordPress & WooCommerce plugins by Christos Koulaxizis';
+	var TITLE_EL = 'Noxpress: WordPress & WooCommerce plugins από τον Christos Koulaxizis';
+	var DESC_EN = 'Noxpress is a collection of free, open-source (MIT) WordPress and WooCommerce plugins by Christos Koulaxizis: revenue splitting with per-product VAT, store dashboards, filters, bundles, pre-orders, wishlists, checkout extras, backups and more, with updates from one hub.';
+	var DESC_EL = 'Το Noxpress είναι μια συλλογή δωρεάν, ανοιχτού κώδικα (MIT) plugins WordPress και WooCommerce από τον Christos Koulaxizis: καταμερισμός εσόδων με ΦΠΑ ανά προϊόν, dashboards καταστήματος, φίλτρα, πακέτα, προπαραγγελίες, λίστες επιθυμιών, extras στο ταμείο, αντίγραφα ασφαλείας και άλλα, με ενημερώσεις από ένα hub.';
 
 	/* The dictionaries above are the source of both pages: index.html is
 	 * English, el/index.html is the same page pre-rendered in Greek by
