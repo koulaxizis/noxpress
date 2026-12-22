@@ -415,7 +415,7 @@ final class TRA_Feed {
 		$items    = array();
 		foreach ( $q->posts as $id ) {
 			$p = wc_get_product( (int) $id );
-			if ( $p && '' === (string) $p->get_post_password() && TRA_Scope::eligible( $p ) ) {
+			if ( $p && '' === (string) get_post_field( 'post_password', $p->get_id() ) && TRA_Scope::eligible( $p ) ) {
 				$items[] = self::pick( self::item( $p, $discount ), $fields );
 			}
 		}
@@ -439,7 +439,7 @@ final class TRA_Feed {
 		$ids = self::ids_by_code( array( (string) $req['code'] ) );
 		foreach ( $ids as $id ) {
 			$p = wc_get_product( $id );
-			if ( $p && 'publish' === $p->get_status() && 'simple' === $p->get_type() && $p->is_visible() && '' === (string) $p->get_post_password() && TRA_Scope::eligible( $p ) ) {
+			if ( $p && 'publish' === $p->get_status() && 'simple' === $p->get_type() && $p->is_visible() && '' === (string) get_post_field( 'post_password', $p->get_id() ) && TRA_Scope::eligible( $p ) ) {
 				return new WP_REST_Response( self::pick( self::item( $p, self::discount() ), self::fields_param( (string) $req->get_param( 'fields' ) ) ), 200 );
 			}
 		}
