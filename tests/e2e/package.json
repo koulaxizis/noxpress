@@ -1,0 +1,13 @@
+{
+  "name": "noxpress-e2e",
+  "private": true,
+  "description": "Playwright smoke tests of the Noxpress plugins (Bible §13 «Δοκιμές e2e»). Never part of a plugin zip.",
+  "license": "MIT",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}

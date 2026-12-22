@@ -3,6 +3,9 @@
 PHPUnit tests for the money and access logic of the Tier 1 plugins (Bible §13 «Αυτόματα tests»).
 They live outside `plugins/`, so they are never part of a plugin zip.
 
+The Playwright smoke tests of every plugin in a real shop (activation, admin pages, cart, checkout,
+axe-core) are in [`e2e/`](e2e/README.md) (Bible §13 «Δοκιμές e2e»).
+
 | Suite | What it covers |
 | --- | --- |
 | `core-updater` | Signed update list (sig3, sig2), rollback, package sha256 and signature (Bible §16) |

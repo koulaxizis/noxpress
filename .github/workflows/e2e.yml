@@ -1,0 +1,168 @@
+# E2E smoke tests of the plugins (Bible §13 «Δοκιμές e2e»; plugin improvement
+# plan 2026-12, proposals 5 and 11).
+#
+# On every PR that touches a plugin: a real shop (WordPress + WooCommerce from
+# GitHub, MySQL, the PHP built-in server) in two environments,
+#   - PHP 7.4 + Storefront          (classic cart and checkout)
+#   - PHP 8.4 + Twenty Twenty-Five  (block cart and checkout),
+# and for each changed plugin, from a clean shop: activation, every admin page
+# it adds (with its tabs), product page, cart, checkout with cash on delivery,
+# the order in the admin and deactivation, with no new PHP error, console error
+# or broken response, plus axe-core on the visitor pages. What the bare shop
+# already reports (WordPress, WooCommerce, theme) is learnt first and left out;
+# findings listed in tests/e2e/known-issues.json are reported, not failed.
+#
+# Only the plugins a PR changes are tested (tests/e2e/bin/changed-plugins.py):
+# a Core-only or test-only change tests two sentinel plugins, a change to more
+# than 8 plugins runs them once, all active together. Nothing here goes into a
+# release zip and no plugin version changes.
+name: E2E smoke
+
+on:
+  pull_request:
+    paths: ['plugins/**', 'tests/e2e/**', '.github/workflows/e2e.yml']
+  workflow_dispatch:
+    inputs:
+      plugins:
+        description: 'Plugin slugs separated by spaces, or "all"'
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plugins: ${{ steps.plan.outputs.plugins }}
+      together: ${{ steps.plan.outputs.together }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          INPUT_PLUGINS: ${{ github.event.inputs.plugins }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            if [ "$INPUT_PLUGINS" = all ]; then
+              python3 tests/e2e/bin/changed-plugins.py all >> "$GITHUB_OUTPUT"
+            else
+              slugs=$(echo "$INPUT_PLUGINS" | tr -cs 'a-z0-9-' ' ')
+              for s in $slugs; do [ -f "plugins/$s/$s.php" ] || { echo "Unknown plugin: $s"; exit 1; }; done
+              echo "plugins=$slugs" >> "$GITHUB_OUTPUT"
+              echo "together=0" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            git fetch -q --depth=1 origin "$BASE_SHA"
+            python3 tests/e2e/bin/changed-plugins.py "$BASE_SHA" HEAD >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: plan
+    if: needs.plan.outputs.plugins != ''
+    name: smoke (PHP ${{ matrix.php }}, ${{ matrix.theme }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '7.4'
+            theme: storefront
+          - php: '8.4'
+            theme: twentytwentyfive
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: wp_e2e
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      NOX_E2E_TMP: /tmp/noxpress-e2e
+      NOX_E2E_THEME: ${{ matrix.theme }}
+      NOX_E2E_URL: http://127.0.0.1:8881
+      NOX_E2E_ENV: php${{ matrix.php }}-${{ matrix.theme }}
+      # Throwaway test database of the runner's own MySQL service.
+      DB_NAME: wp_e2e
+      DB_USER: root
+      DB_PASS: root
+      DB_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+          extensions: mysqli, sodium, intl, zip, gd
+          ini-values: error_reporting=-1, display_errors=Off, memory_limit=1G, max_execution_time=120
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+      - name: Downloads cache (WordPress, WooCommerce, Storefront, wp-cli)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/noxpress-e2e/cache
+          key: e2e-downloads-${{ matrix.theme }}-${{ hashFiles('tests/e2e/bin/setup-site.sh') }}
+      - name: Browser cache
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: e2e-chromium-${{ hashFiles('tests/e2e/package-lock.json') }}
+      - name: Playwright
+        working-directory: tests/e2e
+        run: |
+          npm ci --no-audit --no-fund
+          if [ '${{ steps.browsers.outputs.cache-hit }}' = true ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+      - name: Test shop
+        run: tests/e2e/bin/setup-site.sh
+      - name: PHP server
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8881 -t "$NOX_E2E_TMP/wordpress" "$NOX_E2E_TMP/router.php" \
+            > "$NOX_E2E_TMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8881/ && exit 0; sleep 1; done
+          cat "$NOX_E2E_TMP/server.log"; exit 1
+      - name: Smoke tests
+        env:
+          PLUGINS: ${{ needs.plan.outputs.plugins }}
+          NOX_E2E_TOGETHER: ${{ needs.plan.outputs.together }}
+        run: |
+          set +e
+          # shellcheck disable=SC2086
+          tests/e2e/bin/run.sh $PLUGINS
+          rc=$?
+          node tests/e2e/bin/report.js "$NOX_E2E_TMP/results" "$NOX_E2E_ENV" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ matrix.php }}-${{ matrix.theme }}
+          path: |
+            /tmp/noxpress-e2e/results
+            /tmp/noxpress-e2e/test-results
+            /tmp/noxpress-e2e/server.log
+          retention-days: 7
+          if-no-files-found: ignore
