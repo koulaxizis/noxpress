@@ -77,6 +77,9 @@ final class TRA_Pricing {
 		add_filter( 'woocommerce_variation_prices_sale_price', array( __CLASS__, 'variation_price' ), 20, 3 );
 		add_filter( 'woocommerce_get_variation_prices_hash', array( __CLASS__, 'prices_hash' ), 20, 3 );
 		add_filter( 'woocommerce_get_price_html', array( __CLASS__, 'price_html' ), 20, 2 );
+		// 1.13.2: WooCommerce widget HTML is cached per widget for everyone;
+		// a trade price view gets a cache entry of its own.
+		add_filter( 'woocommerce_cached_widget_id', array( __CLASS__, 'widget_id' ), 20 );
 
 		add_action( 'woocommerce_checkout_create_order_line_item', array( __CLASS__, 'mark_line' ), 20, 4 );
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'check_invoice' ), 20, 2 );
@@ -116,7 +119,7 @@ final class TRA_Pricing {
 
 	/** Whether the current request shows wholesale prices to the current user. */
 	public static function applies(): bool {
-		if ( wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+		if ( wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || self::background() ) {
 			return false;
 		}
 		if ( defined( 'REST_REQUEST' ) && REST_REQUEST && ! self::$store_api ) {
@@ -139,6 +142,31 @@ final class TRA_Pricing {
 			self::$applies = $on;
 		}
 		return $on;
+	}
+
+	/**
+	 * Background work that only runs inside someone's request (1.13.2): an
+	 * Action Scheduler queue run, its async runner, and admin-ajax calls of
+	 * wp-admin screens. Their results (feeds, posts, e-mails, stored maps)
+	 * reach other people, so they never carry trade prices.
+	 */
+	private static function background(): bool {
+		if ( did_action( 'action_scheduler_before_process_queue' ) > did_action( 'action_scheduler_after_process_queue' ) ) {
+			return true;
+		}
+		if ( did_action( 'action_scheduler_before_execute' ) > did_action( 'action_scheduler_after_execute' ) + did_action( 'action_scheduler_failed_execution' ) ) {
+			return true;
+		}
+		if ( ! wp_doing_ajax() || ! is_admin() ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared only.
+		$action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+		if ( 0 === strpos( $action, 'as_async_request' ) ) {
+			return true;
+		}
+		$ref = wp_get_raw_referer();
+		return is_string( $ref ) && '' !== $ref && 0 === strpos( $ref, admin_url() );
 	}
 
 	/** The trade price of the product for the current user, or null. */
@@ -203,6 +231,13 @@ final class TRA_Pricing {
 			$hash[] = 'tra-' . TRA_Accounts::discount() . '-' . TRA_Settings::get()['base'] . '-' . md5( wp_json_encode( TRA_Settings::get()['cats'] ) . wp_json_encode( TRA_Settings::get()['brands'] ) );
 		}
 		return $hash;
+	}
+
+	public static function widget_id( $id ) {
+		if ( ! self::applies() ) {
+			return $id;
+		}
+		return (string) $id . '-tra-' . md5( TRA_Accounts::discount() . '|' . wp_json_encode( TRA_Settings::get() ) );
 	}
 
 	public static function price_html( $html, $product ) {
@@ -393,8 +428,8 @@ final class TRA_Pricing {
 	}
 
 	public static function no_page_cache(): void {
-		if ( self::applies() && ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true );
+		if ( self::applies() ) {
+			Noxpress_Core::no_page_cache();
 		}
 	}
 }

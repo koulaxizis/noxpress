@@ -201,4 +201,35 @@ class Noxpress_UpdaterTest extends Nox_TestCase {
 		$this->assertWPError( $err );
 		$this->assertSame( 'noxpress_unknown_package', $err->get_error_code() );
 	}
+
+	public function test_suite_slug_never_falls_back_to_wordpress_org() {
+		set_site_transient( Noxpress_Updater::CACHE, array(), HOUR_IN_SECONDS );
+		// No fresh signed release: an error, so WordPress does not ask WordPress.org.
+		$err = Noxpress_Updater::plugins_api( false, 'plugin_information', (object) array( 'slug' => 'redirects' ) );
+		$this->assertWPError( $err );
+		$this->assertSame( 'noxpress_no_release', $err->get_error_code() );
+		$this->assertWPError( Noxpress_Updater::plugins_api_last( false, 'plugin_information', (object) array( 'slug' => 'redirects' ) ) );
+		// Other plugins are left alone.
+		$this->assertFalse( Noxpress_Updater::plugins_api( false, 'plugin_information', (object) array( 'slug' => 'akismet' ) ) );
+		$this->assertFalse( Noxpress_Updater::plugins_api( false, 'query_plugins', (object) array( 'slug' => 'redirects' ) ) );
+	}
+
+	public function test_wordpress_org_package_with_a_suite_name_is_refused() {
+		foreach ( array( 'https://downloads.wordpress.org/plugin/redirects.zip', 'https://downloads.wordpress.org/plugin/magic-login.2.1.3.zip' ) as $package ) {
+			$err = Noxpress_Updater::pre_download( false, $package, null );
+			$this->assertWPError( $err, $package );
+			$this->assertSame( 'noxpress_foreign_package', $err->get_error_code() );
+		}
+		$this->assertFalse( Noxpress_Updater::pre_download( false, 'https://downloads.wordpress.org/plugin/akismet.5.3.zip', null ) );
+	}
+
+	public function test_slugs_of_a_signed_list_stay_known() {
+		$this->assertFalse( Noxpress_Updater::known( 'some-future-plugin' ) );
+		$m = new ReflectionMethod( 'Noxpress_Updater', 'remember' );
+		$m->setAccessible( true );
+		$m->invoke( null, array( 'some-future-plugin' => array( 'stable' => null, 'beta' => null ) ), '' );
+		delete_site_transient( Noxpress_Updater::CACHE );
+		$this->assertTrue( Noxpress_Updater::known( 'some-future-plugin' ), 'Known after the cached list is gone.' );
+		$this->assertSame( 0, Noxpress_Updater::trusted_serial() );
+	}
 }
