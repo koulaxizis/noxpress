@@ -1,0 +1,3 @@
+{
+  "_readme": "Findings that existed when the e2e smoke tests started (Bible §13 «Δοκιμές e2e»). They are reported, not failed. A new finding is fixed in its PR, never added here without Chris's yes. Fields: type (activation|php|console|http|a11y|flow), env (* | storefront | twentytwentyfive | php7.4 | php8.4), page, match (text the message contains), note."
+}
