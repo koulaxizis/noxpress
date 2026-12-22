@@ -5,7 +5,7 @@ Tags: activity log, audit log, history, security, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -82,6 +82,9 @@ Only administrators (manage_options).
 Its table, its settings and its scheduled jobs are deleted.
 
 == Changelog ==
+
+= 1.0.10 =
+* Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
 
 = 1.0.9 =
 * Noxpress Core 1.6.6: requests to outside addresses are refused when WordPress would send them through a proxy, since the connection then cannot be tied to the checked address.

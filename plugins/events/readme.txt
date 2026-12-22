@@ -5,7 +5,7 @@ Tags: events, calendar, tickets, check-in, event schema
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.10
+Stable tag: 1.1.11
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -57,6 +57,13 @@ The settings, the role «Event cashier» and the scheduled jobs are removed. The
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.1.11 =
+* Security hardening: test and off modes now also hide events and venues from the REST API, feeds and every other listing; the date line of the excerpt follows the same rule.
+* Cash on delivery orders get their ticket codes when the order is completed, after the payment is collected.
+* A cart may hold at most 20 tickets of one event (filter evt_max_per_order), checked when adding, in the cart and at checkout; one order line issues at most 500 codes.
+* Related products and creators keep only products and Featured Creators pages that the editor may read, and the edit screen lists only what the editor may see.
+* Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
 
 = 1.1.10 =
 * Noxpress Core 1.6.6: requests to outside addresses are refused when WordPress would send them through a proxy, since the connection then cannot be tied to the checked address.

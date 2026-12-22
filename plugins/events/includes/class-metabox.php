@@ -231,7 +231,7 @@ final class EVT_Metabox {
 				<select class="wc-product-search" multiple="multiple" style="width:100%;" name="evt_products[]" data-placeholder="<?php esc_attr_e( 'Αναζήτηση προϊόντος…', 'events' ); ?>" data-action="woocommerce_json_search_products">
 					<?php
 					foreach ( $ids as $pid ) {
-						$p = wc_get_product( $pid );
+						$p = current_user_can( 'read_post', $pid ) ? wc_get_product( $pid ) : null;
 						if ( $p ) {
 							echo '<option value="' . (int) $pid . '" selected="selected">' . esc_html( wp_strip_all_tags( $p->get_formatted_name() ) ) . '</option>';
 						}
@@ -260,6 +260,13 @@ final class EVT_Metabox {
 				'order'          => 'ASC',
 				'no_found_rows'  => true,
 			)
+		);
+		// Drafts and private pages only for someone who may read them.
+		$all = array_filter(
+			$all,
+			static function ( $c ) {
+				return 'publish' === $c->post_status || current_user_can( 'read_post', $c->ID );
+			}
 		);
 		if ( ! $all ) {
 			return;
@@ -366,10 +373,31 @@ final class EVT_Metabox {
 		}
 
 		$products = Events_Plugin::woo() ? self::post_ids( 'evt_products' ) : EVT_CPT::ids( self::post( 'evt_products_ids' ) );
-		self::set_many( $id, '_evt_product', array_slice( $products, 0, 50 ) );
+		self::set_many( $id, '_evt_product', self::allowed( $id, '_evt_product', 'product', $products ) );
 		if ( post_type_exists( 'nox_creator' ) ) {
-			self::set_many( $id, '_evt_creator', array_slice( self::post_ids( 'evt_creators' ), 0, 50 ) );
+			self::set_many( $id, '_evt_creator', self::allowed( $id, '_evt_creator', 'creator', self::post_ids( 'evt_creators' ) ) );
 		}
+	}
+
+	/**
+	 * The linked ids to keep: of the right kind (products / creators only)
+	 * and readable by the user. Links the user cannot read stay as they were,
+	 * since the form never showed them to remove.
+	 */
+	private static function allowed( int $id, string $key, string $kind, array $ids ): array {
+		$old = EVT_CPT::ids( get_post_meta( $id, $key, false ) );
+		$out = array();
+		foreach ( $ids as $v ) {
+			if ( EVT_CPT::kind_ok( (string) get_post_type( $v ), $kind ) && ( in_array( $v, $old, true ) || current_user_can( 'read_post', $v ) ) ) {
+				$out[] = $v;
+			}
+		}
+		foreach ( $old as $v ) {
+			if ( ! in_array( $v, $out, true ) && ! current_user_can( 'read_post', $v ) && EVT_CPT::kind_ok( (string) get_post_type( $v ), $kind ) ) {
+				$out[] = $v;
+			}
+		}
+		return array_slice( array_values( array_unique( $out ) ), 0, 50 );
 	}
 
 	/** Ticket fields (1.1.0). */

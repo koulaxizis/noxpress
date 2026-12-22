@@ -225,14 +225,25 @@ final class MGL_Front {
 			wc_add_notice( MGL_Settings::text( 'empty' ), 'error' );
 			return;
 		}
-		if ( MGL_Tokens::over_limit( $ident ) ) {
-			MGL_Tokens::log( 'limited' );
+		list( $limited, $first ) = MGL_Tokens::limit( $ident );
+		if ( 'ip' === $limited ) {
+			if ( $first ) {
+				MGL_Tokens::log( 'limited' );
+			}
 			wc_add_notice( MGL_Settings::text( 'limit' ), 'error' );
 			return;
 		}
 
 		$sent_msg = MGL_Settings::text( 'sent' );
 		$user     = MGL_Tokens::find_user( $ident );
+		if ( 'acct' === $limited ) {
+			// 1.1.7: the same answer as always, so the limit never shows that the account exists.
+			if ( $first ) {
+				MGL_Tokens::log( 'limited', $user instanceof WP_User ? (int) $user->ID : 0 );
+			}
+			wc_add_notice( $sent_msg, 'success' );
+			return;
+		}
 		if ( null === $user ) {
 			MGL_Tokens::log( 'unknown' );
 			wc_add_notice( $sent_msg, 'success' );
@@ -252,13 +263,37 @@ final class MGL_Front {
 		$lang     = MGL_Settings::visitor_lang();
 		$redirect = self::clean_url( esc_url_raw( self::post( 'mgl_redirect' ) ) );
 		$token    = MGL_Tokens::issue( $user, $redirect, $lang );
-		if ( MGL_Emails::send( $user, MGL_Tokens::link( (int) $user->ID, $token ), $lang ) ) {
-			MGL_Tokens::log( 'sent', (int) $user->ID );
-		} else {
-			MGL_Tokens::forget_user( $user );
-			MGL_Tokens::log( 'mail_fail', (int) $user->ID );
-		}
+		$link     = MGL_Tokens::link( (int) $user->ID, $token );
 		wc_add_notice( $sent_msg, 'success' );
+		// 1.1.7: the e-mail goes out after the page is sent, so the answer
+		// takes as long for a customer as for any other name.
+		add_action(
+			'shutdown',
+			static function () use ( $user, $link, $lang ) {
+				self::send_later( $user, $link, $lang );
+			},
+			100 // After WooCommerce saves the session (20).
+		);
+	}
+
+	/** Sends a requested link once the visitor has the answer. */
+	public static function send_later( WP_User $user, string $link, string $lang ): void {
+		try {
+			if ( function_exists( 'fastcgi_finish_request' ) ) {
+				fastcgi_finish_request();
+			} elseif ( function_exists( 'litespeed_finish_request' ) ) {
+				litespeed_finish_request();
+			}
+			if ( MGL_Emails::send( $user, $link, $lang ) ) {
+				MGL_Tokens::log( 'sent', (int) $user->ID );
+			} else {
+				MGL_Tokens::forget_user( $user );
+				MGL_Tokens::log( 'mail_fail', (int) $user->ID );
+			}
+		} catch ( \Throwable $e ) {
+			MGL_Tokens::forget_user( $user );
+			self::fail( $e );
+		}
 	}
 
 	/** Ties the confirmation form to the link and to this browser's cookie (1.0.4). */

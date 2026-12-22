@@ -138,6 +138,27 @@ final class EVT_CPT {
 		return $p instanceof WP_Post && self::PT === $p->post_type && 'publish' === $p->post_status && '' === (string) $p->post_password;
 	}
 
+	/**
+	 * Whether a post type fits a linked list: 'creator' = Featured Creators
+	 * pages, 'product' = WooCommerce products (or, without WooCommerce, any
+	 * public page type). Coupons and other hidden types never fit.
+	 */
+	public static function kind_ok( string $pt, string $kind ): bool {
+		if ( 'creator' === $kind ) {
+			return 'nox_creator' === $pt;
+		}
+		if ( 'product' === $pt ) {
+			return true;
+		}
+		return ! Events_Plugin::woo() && '' !== $pt && self::PT !== $pt && 'attachment' !== $pt && is_post_type_viewable( $pt );
+	}
+
+	/** A linked id that may be shown to visitors: published, no password, of the right kind. */
+	public static function linkable( int $id, string $kind ): bool {
+		$p = $id > 0 ? get_post( $id ) : null;
+		return $p instanceof WP_Post && 'publish' === $p->post_status && '' === (string) $p->post_password && self::kind_ok( (string) $p->post_type, $kind );
+	}
+
 	/** int[] from a meta value. */
 	public static function ids( $v ): array {
 		$v = is_array( $v ) ? $v : ( is_string( $v ) && '' !== $v ? explode( ',', $v ) : array() );

@@ -47,6 +47,9 @@ final class MGL_Tokens {
 	public static function init(): void {
 		// A new password ends any pending link.
 		add_action( 'after_password_reset', array( __CLASS__, 'forget_user' ) );
+		// 1.1.7: password_reset fires on every supported version, also for
+		// WooCommerce's lost-password form (wp_set_password needs 6.2).
+		add_action( 'password_reset', array( __CLASS__, 'forget_user' ) );
 		add_action( 'wp_set_password', array( __CLASS__, 'forget_on_set_password' ), 10, 2 );
 		// 1.0.4: so does a new password or e-mail address from the profile.
 		add_action( 'profile_update', array( __CLASS__, 'forget_on_profile' ), 10, 2 );
@@ -111,7 +114,8 @@ final class MGL_Tokens {
 			return true;
 		}
 		$here = get_current_blog_id();
-		foreach ( array_keys( (array) get_blogs_of_user( $user->ID ) ) as $blog ) {
+		// 1.1.7: archived, spam and deactivated sites count too.
+		foreach ( array_keys( (array) get_blogs_of_user( $user->ID, true ) ) as $blog ) {
 			if ( (int) $blog === $here ) {
 				continue;
 			}
@@ -238,10 +242,9 @@ final class MGL_Tokens {
 	 * Rate limits
 	 * =================================================================== */
 
-	/** Per-account limit key: by user id when the account exists, so e-mail and username share one limit (1.0.4). */
-	private static function key_acct( string $ident ): string {
-		$user = self::find_user( $ident );
-		return 'mgl_ra_' . ( $user instanceof WP_User ? 'u' . (int) $user->ID : md5( strtolower( trim( $ident ) ) ) );
+	/** Per-account limit key: by user id, so e-mail and username share one limit (1.0.4). */
+	private static function key_user( WP_User $user ): string {
+		return 'mgl_ra_u' . (int) $user->ID;
 	}
 
 	/** Cloudflare's published ranges (cloudflare.com/ips), for CF-Connecting-IP. */
@@ -300,26 +303,92 @@ final class MGL_Tokens {
 		return false;
 	}
 
+	/** Per-IP limit key; an IPv6 address counts by its /64 network (1.1.7). */
 	private static function key_ip(): string {
-		return 'mgl_ri_' . md5( self::client_ip() . '|' . wp_salt( 'nonce' ) );
+		$ip  = self::client_ip();
+		$bin = '' !== $ip ? @inet_pton( $ip ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors -- an invalid address is used as it is.
+		if ( false !== $bin && 16 === strlen( $bin ) ) {
+			$ip = 'ip6:' . bin2hex( substr( $bin, 0, 8 ) );
+		}
+		return 'mgl_ri_' . md5( $ip . '|' . wp_salt( 'nonce' ) );
 	}
 
 	/**
-	 * Counts one request for the typed account and the visitor's IP and
-	 * says whether either limit was already reached (then nothing is sent).
+	 * Counts one request for the visitor's IP and, when the typed text is an
+	 * account, for that account. Returns [ state, first ]: state '' (go on),
+	 * 'ip' (the address is over its limit: say so), 'acct' (the account is
+	 * over its limit: answer as usual and send nothing, so the answer never
+	 * shows whether an account exists); first is true only for the first
+	 * refused request of a window, the only one that is logged (1.1.7).
+	 * The read and the write run under one database lock, so parallel
+	 * requests cannot pass on the same count.
+	 *
+	 * @return array{0:string,1:bool}
 	 */
+	public static function limit( string $ident ): array {
+		$lock = self::lock();
+		if ( false === $lock ) {
+			return array( 'ip', false );
+		}
+		try {
+			return self::count( self::find_user( $ident ) );
+		} finally {
+			if ( true === $lock ) {
+				self::unlock();
+			}
+		}
+	}
+
+	/** Whether the request is over a limit (see limit()). */
 	public static function over_limit( string $ident ): bool {
+		return '' !== self::limit( $ident )[0];
+	}
+
+	private static function count( ?WP_User $user ): array {
 		$s     = MGL_Settings::get();
-		$k_acc = self::key_acct( $ident );
 		$k_ip  = self::key_ip();
-		$n_acc = (int) get_transient( $k_acc );
 		$n_ip  = (int) get_transient( $k_ip );
-		if ( $n_acc >= (int) $s['per_acct'] || $n_ip >= (int) $s['per_ip'] ) {
-			return true;
+		$max_i = (int) $s['per_ip'];
+		if ( $n_ip >= $max_i ) {
+			$first = $n_ip === $max_i;
+			if ( $first ) {
+				set_transient( $k_ip, $n_ip + 1, HOUR_IN_SECONDS );
+			}
+			return array( 'ip', $first );
+		}
+		set_transient( $k_ip, $n_ip + 1, HOUR_IN_SECONDS );
+		if ( ! $user instanceof WP_User ) {
+			return array( '', false ); // Nothing is sent for an unknown name: no counter of its own.
+		}
+		$k_acc = self::key_user( $user );
+		$n_acc = (int) get_transient( $k_acc );
+		$max_a = (int) $s['per_acct'];
+		if ( $n_acc >= $max_a ) {
+			$first = $n_acc === $max_a;
+			if ( $first ) {
+				set_transient( $k_acc, $n_acc + 1, MGL_Settings::ACCT_WINDOW );
+			}
+			return array( 'acct', $first );
 		}
 		set_transient( $k_acc, $n_acc + 1, MGL_Settings::ACCT_WINDOW );
-		set_transient( $k_ip, $n_ip + 1, HOUR_IN_SECONDS );
-		return false;
+		return array( '', false );
+	}
+
+	/** A named database lock around the counters: true, false (busy) or null (not supported). */
+	private static function lock(): ?bool {
+		global $wpdb;
+		$old = $wpdb->suppress_errors( true );
+		$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', substr( $wpdb->prefix . 'mgl_limits', 0, 64 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- named lock, nothing to cache.
+		$wpdb->suppress_errors( $old );
+		if ( '1' === (string) $got ) {
+			return true;
+		}
+		return '0' === (string) $got ? false : null;
+	}
+
+	private static function unlock(): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', substr( $wpdb->prefix . 'mgl_limits', 0, 64 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- named lock, nothing to cache.
 	}
 
 	/* =====================================================================

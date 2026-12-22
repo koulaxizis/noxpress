@@ -31,6 +31,7 @@ require_once $nox_wp_tests . '/includes/functions.php';
 const NOX_TEST_PLUGINS = array(
 	'revenue-splitter',
 	'discount-rules',
+	'events',
 	'gift-cards',
 	'login-guard',
 	'magic-login',

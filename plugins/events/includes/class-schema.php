@@ -127,7 +127,7 @@ final class EVT_Schema {
 		$people = array();
 		foreach ( $e['creators'] as $cid ) {
 			$c = get_post( $cid );
-			if ( $c instanceof WP_Post && 'publish' === $c->post_status && '' === (string) $c->post_password ) {
+			if ( $c instanceof WP_Post && EVT_CPT::linkable( (int) $c->ID, 'creator' ) ) {
 				$people[] = array(
 					'@type' => 'Person',
 					'name'  => wp_strip_all_tags( get_the_title( $c ) ),
@@ -140,7 +140,7 @@ final class EVT_Schema {
 		}
 		$about = array();
 		foreach ( $e['products'] as $pid ) {
-			if ( 'publish' === get_post_status( $pid ) ) {
+			if ( EVT_CPT::linkable( (int) $pid, 'product' ) ) {
 				$about[] = array(
 					'@type' => 'Product',
 					'name'  => wp_strip_all_tags( get_the_title( $pid ) ),

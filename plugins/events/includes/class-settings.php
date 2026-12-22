@@ -59,6 +59,7 @@ final class EVT_Settings {
 			'sold_out'    => array( 'Τα εισιτήρια εξαντλήθηκαν.', 'Tickets are sold out.', 120 ),
 			'sales_soon'  => array( 'Τα εισιτήρια δεν κυκλοφορούν ακόμα.', 'Tickets are not on sale yet.', 120 ),
 			'sales_closed' => array( 'Η προπώληση έκλεισε.', 'Ticket sales have closed.', 120 ),
+			'max_qty'     => array( 'Έως %d εισιτήρια ανά παραγγελία για αυτή την εκδήλωση.', 'Up to %d tickets per order for this event.', 120 ),
 			'my_tickets'  => array( 'Τα εισιτήριά μου', 'My tickets', 40 ),
 			'ticket_code' => array( 'Κωδικός εισιτηρίου', 'Ticket code', 40 ),
 			'show_tickets' => array( 'Τα εισιτήρια με QR', 'Tickets with QR code', 60 ),

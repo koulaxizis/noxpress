@@ -6,7 +6,7 @@
  *    the private key sealed (LOP_Crypt). Made on first use. If it can no
  *    longer be read (salts changed), a new pair is made and the old
  *    subscriptions are dropped: they were bound to the old key.
- *  - Subscriptions: user meta lop_push, endpoint hash => { endpoint,
+ *  - Subscriptions: user meta lop_push (per site on a network, 1.6.9), endpoint hash => { endpoint,
  *    p256dh, auth, created }, at most 10 per user, only for users with
  *    manage_options. Endpoints only https and only on known push services
  *    (filter lop_push_hosts), sent with wp_safe_remote_post, no redirects.
@@ -71,7 +71,7 @@ final class LOP_Push {
 			return null;
 		}
 		// The old subscriptions belong to the old key: they would only fail.
-		delete_metadata( 'user', 0, self::META, '', true );
+		delete_metadata( 'user', 0, self::meta_key(), '', true );
 		update_option(
 			self::KEYS,
 			array(
@@ -82,6 +82,16 @@ final class LOP_Push {
 			false
 		);
 		return $new;
+	}
+
+	/**
+	 * The user meta key of the subscriptions. 1.6.9: on a multisite network
+	 * every site other than the main one has its own key, so a new key pair
+	 * on one site never removes the phones of another.
+	 */
+	public static function meta_key(): string {
+		global $wpdb;
+		return is_multisite() && ! is_main_site() ? $wpdb->get_blog_prefix() . self::META : self::META;
 	}
 
 	/** The public key for the browser (base64url), '' when push is unavailable. */
@@ -95,7 +105,7 @@ final class LOP_Push {
 	 * =================================================================== */
 
 	public static function subscriptions( int $user_id ): array {
-		$subs = get_user_meta( $user_id, self::META, true );
+		$subs = get_user_meta( $user_id, self::meta_key(), true );
 		return is_array( $subs ) ? $subs : array();
 	}
 
@@ -149,7 +159,7 @@ final class LOP_Push {
 				return (int) $b['created'] - (int) $a['created'];
 			}
 		);
-		update_user_meta( $user_id, self::META, array_slice( $subs, 0, self::MAX_SUBS, true ) );
+		update_user_meta( $user_id, self::meta_key(), array_slice( $subs, 0, self::MAX_SUBS, true ) );
 		return true;
 	}
 
@@ -157,9 +167,9 @@ final class LOP_Push {
 		$subs = self::subscriptions( $user_id );
 		unset( $subs[ hash( 'sha256', $endpoint ) ] );
 		if ( $subs ) {
-			update_user_meta( $user_id, self::META, $subs );
+			update_user_meta( $user_id, self::meta_key(), $subs );
 		} else {
-			delete_user_meta( $user_id, self::META );
+			delete_user_meta( $user_id, self::meta_key() );
 		}
 	}
 
@@ -167,7 +177,7 @@ final class LOP_Push {
 	public static function operator_ids(): array {
 		$ids = get_users(
 			array(
-				'meta_key' => self::META, // phpcs:ignore WordPress.DB.SlowDBQuery -- few users have it.
+				'meta_key' => self::meta_key(), // phpcs:ignore WordPress.DB.SlowDBQuery -- few users have it.
 				'fields'   => 'ID',
 				'number'   => 50,
 			)
@@ -392,9 +402,9 @@ final class LOP_Push {
 				unset( $subs[ $hash ] );
 			}
 			if ( $subs ) {
-				update_user_meta( $user_id, self::META, $subs );
+				update_user_meta( $user_id, self::meta_key(), $subs );
 			} else {
-				delete_user_meta( $user_id, self::META );
+				delete_user_meta( $user_id, self::meta_key() );
 			}
 		}
 		return $out;
