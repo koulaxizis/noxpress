@@ -52,6 +52,7 @@ function done(watch) {
 
 async function visit(page, watch, url, where) {
   let res;
+  watch.where = where;
   try {
     res = await page.goto(url, { waitUntil: 'load' });
   } catch (e) {
@@ -161,6 +162,7 @@ test('product, cart and checkout', async ({ browser }) => {
     await visit(page, watch, site.product_url, 'product');
     await watch.a11y(page, 'product');
 
+    watch.where = 'product';
     const add = page.locator('.single_add_to_cart_button, button[name="add-to-cart"]').first();
     await add.click();
     await page.waitForLoadState('load');

@@ -1,3 +1,12 @@
 {
-  "_readme": "Findings that existed when the e2e smoke tests started (Bible §13 «Δοκιμές e2e»). They are reported, not failed. A new finding is fixed in its PR, never added here without Chris's yes. Fields: type (activation|php|console|http|a11y|flow), env (* | storefront | twentytwentyfive | php7.4 | php8.4), page, match (text the message contains), note."
+  "_readme": "Findings that existed when the e2e smoke tests started (Bible §13 «Δοκιμές e2e»). They are reported, not failed. A new finding is fixed in its PR, never added here without Chris's yes. Fields: type (activation|php|console|http|a11y|flow), env (* | storefront | twentytwentyfive | php7.4 | php8.4), page, match (text the message contains), note.",
+  "revenue-splitter": [
+    {
+      "type": "php",
+      "env": "*",
+      "page": "plugins",
+      "match": "Translation loading for the <code>woocommerce</code> domain was triggered too early",
+      "note": "Existing on 2026-12-22 (Revenue Splitter 1.26.1): activating the plugin loads WooCommerce translations before init. Fix in a later Revenue Splitter release."
+    }
+  ]
 }

@@ -32,9 +32,6 @@ for (const file of files.sort()) {
     }
   }
 }
-// Files that list no finding at all are plugins that passed cleanly.
-const listed = new Set(files.map((f) => f.slice(0, -(`-${env}.jsonl`.length))));
-if (!files.length) out.push('| (no findings in any plugin) | 0 | 0 |');
+if (!files.length) out.push('| (no plugin run) | 0 | 0 |');
 console.log([...out, '', ...(details.length ? ['New findings:', '', ...details] : ['No new findings.'])].join('\n'));
 fs.writeFileSync(path.join(dir, `new-known-${env}.json`), JSON.stringify(proposal, null, 2));
-void listed;

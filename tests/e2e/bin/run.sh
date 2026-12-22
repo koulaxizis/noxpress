@@ -28,6 +28,7 @@ mkdir -p "$TMP/results"
 rm -f "$TMP/results/"*"-$NOX_E2E_ENV.jsonl"
 cd "$E2E"
 
+clean_files
 wp eval-file "$HERE/db-snapshot.php" save >/dev/null || exit 1
 : > "$TMP/debug.log"
 echo "::group::Baseline (no Noxpress plugin, $NOX_E2E_ENV)"
@@ -35,9 +36,18 @@ NOX_E2E_BASELINE=1 NOX_E2E_PLUGINS= npx playwright test || { echo "The bare shop
 echo "::endgroup::"
 
 fail=0
+# What a plugin may leave outside the database (page cache, drop-ins, extra
+# must-use plugins) goes too, so the next plugin starts from the same shop.
+clean_files() {
+	rm -rf "$WP_DIR/wp-content/cache" "$WP_DIR/wp-content/advanced-cache.php" "$WP_DIR/wp-content/object-cache.php" "$WP_DIR/wp-content/db.php"
+	find "$WP_DIR/wp-content/mu-plugins" -mindepth 1 -not -name noxpress-e2e.php -exec rm -rf {} + 2>/dev/null
+}
+
 one() {
 	wp eval-file "$HERE/db-snapshot.php" restore >/dev/null || return 1
+	clean_files
 	: > "$TMP/debug.log"
+	: > "$TMP/results/${1//,/+}-$NOX_E2E_ENV.jsonl"   # listed in the report even when clean
 	echo "::group::$1 ($NOX_E2E_ENV)"
 	NOX_E2E_BASELINE= NOX_E2E_PLUGINS="$1" npx playwright test
 	local rc=$?
@@ -51,6 +61,7 @@ else
 	for slug in "$@"; do one "$slug" || fail=1; done
 fi
 wp eval-file "$HERE/db-snapshot.php" restore >/dev/null
+clean_files
 
 node "$HERE/report.js" "$TMP/results" "$NOX_E2E_ENV"
 exit $fail
