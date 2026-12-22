@@ -53,6 +53,46 @@ class RS_LedgerTest extends Nox_TestCase {
 		}
 	}
 
+	/**
+	 * 1.26.3: shares and VAT rates are read with either decimal mark
+	 * (wc_format_decimal() turned «33,33» into 3333 and «6,5» into 65 on a
+	 * store whose decimal mark is the dot).
+	 */
+	public function test_percent_with_either_decimal_mark() {
+		$ok = array( '33,33' => 33.33, '33.33' => 33.33, '6,5' => 6.5, ' 24 % ' => 24.0, '33.333' => 33.333, '100' => 100.0, 60 => 60.0 );
+		foreach ( $ok as $typed => $want ) {
+			$this->assertSame( $want, RS_Beneficiaries::parse_percent( is_int( $typed ) ? $typed : (string) $typed ), "«{$typed}»" );
+		}
+		foreach ( array( '1.000,5', '1,2,3', 'abc', '', '5,', '1e2' ) as $typed ) {
+			$this->assertNull( RS_Beneficiaries::parse_percent( $typed ), "«{$typed}» is refused" );
+		}
+		$this->assertNull( RS_Beneficiaries::parse_percent( true ) );
+		$this->assertNull( RS_Beneficiaries::parse_percent( array( 50 ) ) );
+
+		foreach ( array( array( '.', ',' ), array( ',', '.' ) ) as $seps ) {
+			update_option( 'woocommerce_price_decimal_sep', $seps[0] );
+			update_option( 'woocommerce_price_thousand_sep', $seps[1] );
+			$comma = RS_Beneficiaries::sanitize_list( array( array( 'name' => 'A', 'percent' => '33,33' ), array( 'name' => 'B', 'percent' => '33,33' ), array( 'name' => 'C', 'percent' => '33,34' ) ) );
+			$this->assertNotNull( $comma, "commas with decimal «{$seps[0]}»" );
+			$this->assertSame( 33.33, $comma[0]['percent'] );
+			$this->assertNotNull( RS_Beneficiaries::sanitize_list( array( array( 'name' => 'A', 'percent' => '66.67' ), array( 'name' => 'B', 'percent' => '33.33' ) ) ), "dots with decimal «{$seps[0]}»" );
+			$this->assertNull( RS_Beneficiaries::sanitize_list( array( array( 'name' => 'A', 'percent' => '1.000,5' ) ) ) );
+
+			$product = $this->product( 10.0 );
+			$pid     = $product->get_id();
+			$_POST[ RS_VAT::META_KEY ] = '6,5';
+			RS_VAT::save_field( $product );
+			$this->assertSame( '6.5', get_post_meta( $pid, RS_VAT::META_KEY, true ), "VAT «6,5» with decimal «{$seps[0]}»" );
+			$this->assertSame( 6.5, RS_VAT::get_rate( $pid ) );
+			foreach ( array( '65,5,1', '101', 'abc' ) as $bad ) {
+				$_POST[ RS_VAT::META_KEY ] = $bad;
+				RS_VAT::save_field( $product );
+				$this->assertSame( '6.5', get_post_meta( $pid, RS_VAT::META_KEY, true ), "VAT «{$bad}» leaves the rate as it was" );
+			}
+			unset( $_POST[ RS_VAT::META_KEY ] );
+		}
+	}
+
 	public function test_greek_names_survive_a_product_split() {
 		$pid   = self::factory()->post->create( array( 'post_type' => 'product' ) );
 		$split = array(

@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.26.2
+Stable tag: 1.26.3
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -65,6 +65,9 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.26.3 =
+* Fix: beneficiary percentages and VAT rates are read with either decimal mark, as the Ledger amounts are since 1.26.2. They went through `wc_format_decimal()`, which drops the decimal mark the store does not use: on a store whose decimal mark is the dot, a product VAT of «6,5» was saved as 65 % and a share of «33,33» as 3333 (refused). Now «6,5» and «6.5» are both 6.5 %, and «33,33» and «33.33» are both 33.33 %, in the product box (shares and VAT), the default VAT and beneficiaries in Settings («Όνομα|33,33») and the state import. A percentage takes one mark at most, always the decimal one (it never needs thousands); «%» and spaces are ignored. A VAT rate stored with a comma is now read too, instead of falling back to the default.
 
 = 1.26.2 =
 * Fix: a Ledger amount typed with the decimal mark the store does not use was read wrongly. With WooCommerce's default separators «100,50» was saved as 10050, and with Greek separators «1.500» was saved as 1.50. The Ledger now reads both marks itself, whatever the store's settings: «100.50» and «100,50» are 100.50, «1.234,50» and «1,234.50» are 1234.50, «1.234.567» is 1234567. A single mark followed by exactly three digits («1.234», «1,500») could be thousands or decimals, so it is refused with a message that says how to write it, instead of being guessed. The same reading applies to the Ledger form, WP-CLI (`wp rs ledger-add`) and the `revenue-splitter/ledger-add` ability; numbers given as numbers (JSON) are taken as they are.
