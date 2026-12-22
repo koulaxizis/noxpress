@@ -427,14 +427,14 @@ class RS_Beneficiaries {
 
 			// Χωρίς wp_unslash — βλ. docblock (#10).
 			// Δευτερεύουσες άμυνες nested-array inputs (crafted POST / malformed import):
-			// το (string) array δίνει "Array" + warning, το wc_format_decimal(array)
-			// μπορεί να κάνει TypeError σε PHP 8 — καθαριζόμαστε εδώ κεντρικά.
+			// το (string) array δίνει "Array" + warning — καθαριζόμαστε εδώ κεντρικά.
+			// 1.26.3: the percent is read by parse_percent() (dot or comma),
+			// not wc_format_decimal(), which turned «33,33» into 3333 on a
+			// store whose decimal mark is the dot.
 			$name = ( isset( $row['name'] ) && is_scalar( $row['name'] ) )
 				? sanitize_text_field( (string) $row['name'] )
 				: '';
-			$pct  = ( isset( $row['percent'] ) && is_scalar( $row['percent'] ) )
-				? wc_format_decimal( $row['percent'] )
-				: '';
+			$pct  = isset( $row['percent'] ) ? self::parse_percent( $row['percent'] ) : null;
 
 			// Self-healing: κατεστραμμένα «uXXXX» ονόματα επισκευάζονται εδώ,
 			// τόσο σε νέα όσο και σε αποθηκευμένα δεδομένα (μέσω get_map).
@@ -447,11 +447,11 @@ class RS_Beneficiaries {
 				return null;
 			}
 
-			if ( '' === $name || '' === $pct || ! is_numeric( $pct ) ) {
+			if ( '' === $name || null === $pct ) {
 				return null;
 			}
 
-			$pct_f = (float) $pct;
+			$pct_f = $pct;
 			if ( $pct_f <= 0 || $pct_f > 100 ) {
 				return null;
 			}
@@ -478,6 +478,38 @@ class RS_Beneficiaries {
 		return $clean;
 	}
 
+	/**
+	 * 1.26.3: reads a percentage (a beneficiary's share or a VAT rate)
+	 * typed with a dot or a comma as the decimal mark, whatever the
+	 * store's separators. A percentage never needs a thousands separator,
+	 * so one mark at most, and it is always the decimal mark («33,33»,
+	 * «33.333», «6,5»). Spaces and «%» are ignored. Numbers (JSON) are
+	 * taken as they are; booleans, arrays and anything else give null.
+	 * Range checks stay with the callers.
+	 *
+	 * @param mixed $raw Typed or stored percentage.
+	 * @return float|null
+	 */
+	public static function parse_percent( $raw ): ?float {
+		if ( is_int( $raw ) || is_float( $raw ) ) {
+			$f = (float) $raw;
+			return is_finite( $f ) ? $f : null;
+		}
+		if ( ! is_string( $raw ) ) {
+			return null;
+		}
+		$s = preg_replace( '/[\s\x{00A0}\x{2009}\x{202F}%]+/u', '', $raw );
+		if ( ! is_string( $s ) ) {
+			return null;
+		}
+		$s = str_replace( "\u{2212}", '-', $s ); // minus sign.
+		if ( ! preg_match( '/^[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$/', $s ) ) {
+			return null;
+		}
+		$f = (float) str_replace( ',', '.', $s );
+		return is_finite( $f ) ? $f : null;
+	}
+
 	/** Μήνυμα λάθους για το nonce-fail/validation fail. */
 	public static function error_message_for( $list ): string {
 		if ( ! is_array( $list ) || empty( $list ) ) {
@@ -496,10 +528,10 @@ class RS_Beneficiaries {
 			if ( '' === $row_name ) {
 				return __( 'Κάθε γραμμή χρειάζεται όνομα δικαιούχου.', 'revenue-splitter' );
 			}
-			if ( ! isset( $row['percent'] ) || ! is_numeric( $row['percent'] ) ) {
+			$pct_f = isset( $row['percent'] ) ? self::parse_percent( $row['percent'] ) : null;
+			if ( null === $pct_f ) {
 				return __( 'Μη έγκυρη λίστα δικαιούχων.', 'revenue-splitter' );
 			}
-			$pct_f = (float) $row['percent'];
 			if ( $pct_f <= 0 || $pct_f > 100 ) {
 				return __( 'Τα ποσοστά δικαιούχων πρέπει να είναι μεταξύ 0 και 100 (εκτός 0).', 'revenue-splitter' );
 			}
@@ -507,8 +539,10 @@ class RS_Beneficiaries {
 
 		$total = 0.0;
 		foreach ( $list as $row ) {
-			if ( is_array( $row ) && isset( $row['percent'] ) && is_numeric( $row['percent'] ) ) {
-				$total += (float) $row['percent'];
+			// Every row is an array with a valid percent here (loop above).
+			$p = isset( $row['percent'] ) ? self::parse_percent( $row['percent'] ) : null;
+			if ( null !== $p ) {
+				$total += $p;
 			}
 		}
 		// v1.3.1 FIX (#7 re-audit): number_format_i18n αντί raw float —

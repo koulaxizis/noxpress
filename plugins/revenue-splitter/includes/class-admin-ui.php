@@ -1246,7 +1246,7 @@ final class RS_Admin_UI {
 		// ---------- Default VAT ----------
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- numeric validation παρακάτω.
 		$vat = isset( $_POST['rs_default_vat'] ) ? wp_unslash( (string) $_POST['rs_default_vat'] ) : '';
-		$vat = is_numeric( $vat ) ? (float) $vat : -1;
+		$vat = RS_Beneficiaries::parse_percent( $vat ) ?? -1.0; // 1.26.3: dot or comma.
 
 		if ( $vat < 0 || $vat > 100 ) {
 			$notices[] = array(
@@ -1254,7 +1254,7 @@ final class RS_Admin_UI {
 				'text' => __( 'Μη έγκυρο global default ΦΠΑ (0–100).', 'revenue-splitter' ),
 			);
 		} else {
-			update_option( 'rs_default_vat_rate', (string) $vat );
+			update_option( 'rs_default_vat_rate', wc_float_to_string( $vat ) );
 			do_action( 'rs_invalidate_cache' );
 		}
 
@@ -1455,7 +1455,7 @@ final class RS_Admin_UI {
 			}
 
 			$parts = array_map( 'trim', explode( '|', $line ) );
-			if ( 2 !== count( $parts ) || '' === $parts[0] || ! is_numeric( $parts[1] ) ) {
+			if ( 2 !== count( $parts ) || '' === $parts[0] || null === RS_Beneficiaries::parse_percent( $parts[1] ) ) {
 				$bad = true;
 				break;
 			}
@@ -1481,9 +1481,7 @@ final class RS_Admin_UI {
 			if ( null === $clean ) {
 				$sum = 0.0;
 				foreach ( $rows as $r ) {
-					if ( is_numeric( $r['percent'] ) ) {
-						$sum += (float) $r['percent'];
-					}
+					$sum += (float) RS_Beneficiaries::parse_percent( $r['percent'] );
 				}
 				$notices[] = array(
 					'type' => 'error',
@@ -1921,9 +1919,9 @@ final class RS_Admin_UI {
 
 		// ---- Default VAT ----
 		if ( isset( $opts['rs_default_vat_rate'] ) ) {
-			$v = is_numeric( $opts['rs_default_vat_rate'] ) ? (float) $opts['rs_default_vat_rate'] : -1;
+			$v = RS_Beneficiaries::parse_percent( $opts['rs_default_vat_rate'] ) ?? -1.0;
 			if ( $v >= 0 && $v <= 100 ) {
-				update_option( 'rs_default_vat_rate', (string) $v );
+				update_option( 'rs_default_vat_rate', wc_float_to_string( $v ) );
 			} else {
 				$notes[] = array( 'type' => 'error', 'text' => __( 'Μη έγκυρο global default ΦΠΑ (0–100).', 'revenue-splitter' ) );
 			}

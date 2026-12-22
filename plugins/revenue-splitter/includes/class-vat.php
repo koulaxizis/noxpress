@@ -70,11 +70,11 @@ class RS_VAT {
 	public static function get_rate( int $product_id ): float {
 		$raw = trim( self::raw_rate( $product_id ) );
 
-		if ( '' === $raw || ! is_numeric( $raw ) ) {
+		$rate = RS_Beneficiaries::parse_percent( $raw );
+		if ( null === $rate ) {
 			return self::default_rate();
 		}
 
-		$rate = (float) $raw;
 		return ( $rate >= 0 && $rate <= 100 ) ? $rate : self::default_rate();
 	}
 
@@ -110,10 +110,13 @@ class RS_VAT {
 			return;
 		}
 
-		$value = wc_format_decimal( $submitted );
+		// 1.26.3: dot or comma (RS_Beneficiaries::parse_percent), not
+		// wc_format_decimal(), which turned «6,5» into 65 on a store whose
+		// decimal mark is the dot.
+		$rate = RS_Beneficiaries::parse_percent( $submitted );
 
-		if ( '' !== $value && is_numeric( $value ) && (float) $value >= 0 && (float) $value <= 100 ) {
-			$updated = update_post_meta( $product->get_id(), self::META_KEY, (string) $value );
+		if ( null !== $rate && $rate >= 0 && $rate <= 100 ) {
+			$updated = update_post_meta( $product->get_id(), self::META_KEY, wc_float_to_string( $rate ) );
 			if ( $updated ) {
 				do_action( 'rs_invalidate_cache' );
 			}
