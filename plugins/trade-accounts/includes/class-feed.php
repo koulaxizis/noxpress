@@ -202,6 +202,45 @@ final class TRA_Feed {
 	private static function rate( int $uid ) {
 		$limit = (int) TRA_Settings::get()['rate'];
 		$key   = 'tra_rl_' . $uid;
+		// 1.13.2: one call of the account at a time counts, so parallel calls
+		// cannot all read the same count and pass (MySQL named lock; on a
+		// database without GET_LOCK the count works as before).
+		$lock = self::lock( $key );
+		if ( false === $lock ) {
+			self::$retry = 2;
+			return new WP_Error( 'tra_rate', 'Too many parallel calls. Try again in 2 seconds.', array( 'status' => 429 ) );
+		}
+		$out = self::count( $key, $limit );
+		if ( true === $lock ) {
+			self::unlock( $key );
+		}
+		return $out;
+	}
+
+	/**
+	 * A short MySQL named lock: true when held, false when another call of
+	 * the same account holds it past the wait, null when the database has
+	 * no named locks.
+	 */
+	private static function lock( string $key ): ?bool {
+		global $wpdb;
+		$name = substr( $wpdb->prefix . $key, 0, 64 );
+		$old  = $wpdb->suppress_errors( true );
+		$got  = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- named lock, nothing to cache.
+		$wpdb->suppress_errors( $old );
+		if ( '1' === (string) $got ) {
+			return true;
+		}
+		return '0' === (string) $got ? false : null;
+	}
+
+	private static function unlock( string $key ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', substr( $wpdb->prefix . $key, 0, 64 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- named lock, nothing to cache.
+	}
+
+	/** Counts one call in the account's hour window, or refuses it. */
+	private static function count( string $key, int $limit ) {
 		$now   = time();
 		$w     = get_transient( $key );
 		if ( ! is_array( $w ) || ! isset( $w['s'], $w['n'] ) || $now - (int) $w['s'] >= HOUR_IN_SECONDS ) {
@@ -367,6 +406,8 @@ final class TRA_Feed {
 		$args['posts_per_page'] = (int) $req->get_param( 'per_page' );
 		$args['paged']          = (int) $req->get_param( 'page' );
 		$args['fields']         = 'ids';
+		// 1.13.2: password-protected products stay out of the feed.
+		$args['has_password'] = false;
 
 		$q        = new WP_Query( $args );
 		$fields   = self::fields_param( (string) $req->get_param( 'fields' ) );
@@ -374,7 +415,7 @@ final class TRA_Feed {
 		$items    = array();
 		foreach ( $q->posts as $id ) {
 			$p = wc_get_product( (int) $id );
-			if ( $p && TRA_Scope::eligible( $p ) ) {
+			if ( $p && '' === (string) $p->get_post_password() && TRA_Scope::eligible( $p ) ) {
 				$items[] = self::pick( self::item( $p, $discount ), $fields );
 			}
 		}
@@ -398,7 +439,7 @@ final class TRA_Feed {
 		$ids = self::ids_by_code( array( (string) $req['code'] ) );
 		foreach ( $ids as $id ) {
 			$p = wc_get_product( $id );
-			if ( $p && 'publish' === $p->get_status() && 'simple' === $p->get_type() && $p->is_visible() && TRA_Scope::eligible( $p ) ) {
+			if ( $p && 'publish' === $p->get_status() && 'simple' === $p->get_type() && $p->is_visible() && '' === (string) $p->get_post_password() && TRA_Scope::eligible( $p ) ) {
 				return new WP_REST_Response( self::pick( self::item( $p, self::discount() ), self::fields_param( (string) $req->get_param( 'fields' ) ) ), 200 );
 			}
 		}

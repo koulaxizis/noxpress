@@ -39,8 +39,9 @@ final class TRA_Accounts {
 		add_action( 'set_user_role', array( __CLASS__, 'flush' ) );
 		add_action( 'add_user_role', array( __CLASS__, 'flush' ) );
 		add_action( 'remove_user_role', array( __CLASS__, 'flush' ) );
-		// Feed passwords work only on the feed (1.6.1).
-		add_action( 'wp_authenticate_application_password_errors', array( __CLASS__, 'scope_password' ), 10, 3 );
+		// Feed passwords work only on the feed (1.6.1). Since 1.13.2 the
+		// hook is added by Trade_Accounts::init() before the WooCommerce
+		// check, so that it holds while WooCommerce is not loaded.
 	}
 
 	/**
@@ -55,7 +56,9 @@ final class TRA_Accounts {
 		if ( ! $error instanceof WP_Error || ! is_array( $item ) || ! isset( $item['app_id'] ) || self::APP_ID !== $item['app_id'] ) {
 			return;
 		}
-		if ( ! self::is_feed_request() ) {
+		// Without the feed (WooCommerce not loaded, or the module off) a feed
+		// password signs in nowhere (1.13.2).
+		if ( ! class_exists( 'TRA_Feed' ) || ! self::is_feed_request() ) {
 			$error->add( 'tra_feed_only', __( 'Αυτός ο κωδικός δουλεύει μόνο για το Trade Feed.', 'trade-accounts' ) );
 		}
 	}
@@ -190,6 +193,20 @@ final class TRA_Accounts {
 			}
 			if ( ! current_user_can( 'edit_user', $existing->ID ) ) {
 				return new WP_Error( 'tra_cannot', __( 'Ο λογαριασμός σου δεν μπορεί να αλλάξει τον ρόλο αυτού του χρήστη.', 'trade-accounts' ) );
+			}
+			// 1.13.2: anyone can register a customer account with a
+			// bookstore's e-mail, so an existing account becomes a trade
+			// account only when the shop confirms it by name.
+			if ( ! self::is_trade( (int) $existing->ID ) && empty( $in['convert'] ) ) {
+				return new WP_Error(
+					'tra_exists',
+					sprintf(
+						/* translators: 1: login name, 2: registration date. */
+						__( 'Το email ανήκει ήδη στον πελάτη «%1$s» (εγγραφή %2$s). Βεβαιώσου ότι ο λογαριασμός είναι του βιβλιοπωλείου και ξαναδοκίμασε με το «Ναι, κάνε αυτόν τον πελάτη χονδρική».', 'trade-accounts' ),
+						(string) $existing->user_login,
+						mysql2date( get_option( 'date_format' ), (string) $existing->user_registered )
+					)
+				);
 			}
 			$existing->set_role( self::ROLE );
 			$uid = (int) $existing->ID;
@@ -348,6 +365,99 @@ final class TRA_Accounts {
 			}
 		}
 		return $n;
+	}
+
+	/**
+	 * Deactivation (1.13.2): the feed passwords are moved out of the
+	 * accounts' Application Passwords into user meta tra_pw_parked, so
+	 * that they sign in nowhere while the plugin's scope check is not
+	 * running. Activation puts them back. Returns how many were parked.
+	 */
+	public static function park(): int {
+		$n = 0;
+		foreach ( self::holders() as $uid ) {
+			$keep  = array();
+			$moved = array();
+			foreach ( self::raw_passwords( $uid ) as $p ) {
+				if ( is_array( $p ) && isset( $p['app_id'] ) && self::APP_ID === $p['app_id'] ) {
+					$moved[] = $p;
+				} else {
+					$keep[] = $p;
+				}
+			}
+			if ( ! $moved ) {
+				continue;
+			}
+			$old = get_user_meta( $uid, 'tra_pw_parked', true );
+			update_user_meta( $uid, 'tra_pw_parked', array_merge( is_array( $old ) ? $old : array(), $moved ) );
+			update_user_meta( $uid, self::pw_key(), $keep );
+			$n += count( $moved );
+		}
+		return $n;
+	}
+
+	/** Activation (1.13.2): parked feed passwords of trade accounts come back. */
+	public static function unpark(): int {
+		$n = 0;
+		foreach ( get_users(
+			array(
+				'meta_key' => 'tra_pw_parked', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- activation only.
+				'fields'   => 'ID',
+				'number'   => -1,
+			)
+		) as $uid ) {
+			$uid    = (int) $uid;
+			$parked = get_user_meta( $uid, 'tra_pw_parked', true );
+			delete_user_meta( $uid, 'tra_pw_parked' );
+			$user = get_userdata( $uid );
+			if ( ! is_array( $parked ) || ! $parked || ! $user instanceof WP_User || ! in_array( self::ROLE, (array) $user->roles, true ) ) {
+				continue;
+			}
+			$have = array();
+			$list = self::raw_passwords( $uid );
+			foreach ( $list as $p ) {
+				if ( is_array( $p ) && isset( $p['uuid'] ) ) {
+					$have[ (string) $p['uuid'] ] = true;
+				}
+			}
+			foreach ( $parked as $p ) {
+				if ( is_array( $p ) && isset( $p['uuid'], $p['app_id'] ) && self::APP_ID === $p['app_id'] && ! isset( $have[ (string) $p['uuid'] ] ) ) {
+					$list[] = $p;
+					++$n;
+				}
+			}
+			update_user_meta( $uid, self::pw_key(), $list );
+		}
+		return $n;
+	}
+
+	/** Users that may hold feed passwords: trade accounts and users with the feed switch. */
+	private static function holders(): array {
+		$ids = get_users(
+			array(
+				'role'   => self::ROLE,
+				'fields' => 'ID',
+				'number' => -1,
+			)
+		);
+		$api = get_users(
+			array(
+				'meta_key' => 'tra_api', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- deactivation only.
+				'fields'   => 'ID',
+				'number'   => -1,
+			)
+		);
+		return array_values( array_unique( array_map( 'intval', array_merge( (array) $ids, (array) $api ) ) ) );
+	}
+
+	/** The user's stored Application Passwords, as WordPress keeps them. */
+	private static function raw_passwords( int $uid ): array {
+		$list = get_user_meta( $uid, self::pw_key(), true );
+		return is_array( $list ) ? array_values( $list ) : array();
+	}
+
+	private static function pw_key(): string {
+		return class_exists( 'WP_Application_Passwords' ) ? WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS : '_application_passwords';
 	}
 
 	/** Last feed call of the account: array( t, route, n, status ) or empty. */

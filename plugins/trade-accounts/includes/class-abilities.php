@@ -121,7 +121,7 @@ final class TRA_Abilities {
 			),
 			'account-create'     => array(
 				'label'       => 'Trade Accounts: create an account',
-				'description' => 'Makes a trade account, as the Accounts tab does: a new user with a random login password, or, if the e-mail belongs to a customer, that customer gets the «Χονδρική» role. Staff accounts (edit_posts or manage_woocommerce) are never changed. notify = true sends WordPress\'s own e-mail with a link to set a login password (new users only); default false. Returns the account as accounts-list does. For the feed password use feed-password-send.',
+				'description' => 'Makes a trade account, as the Accounts tab does: a new user with a random login password, or, if the e-mail belongs to a customer and convert = true, that customer gets the «Χονδρική» role (without convert the call is refused with tra_exists, because anyone can register a customer account with a bookstore\'s e-mail: check the customer first). Staff accounts (edit_posts or manage_woocommerce) are never changed. notify = true sends WordPress\'s own e-mail with a link to set a login password (new users only); default false. Returns the account as accounts-list does. For the feed password use feed-password-send.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -149,6 +149,10 @@ final class TRA_Abilities {
 						'notify'   => array(
 							'type'        => 'boolean',
 							'description' => 'Send WordPress\'s e-mail to set a login password. Default false.',
+						),
+						'convert'  => array(
+							'type'        => 'boolean',
+							'description' => 'The e-mail belongs to an existing customer and that customer is the bookstore: make it the trade account. Default false.',
 						),
 					),
 					'required'             => array( 'email' ),
@@ -352,6 +356,7 @@ final class TRA_Abilities {
 				'last'    => isset( $in['last'] ) ? (string) $in['last'] : '',
 				'company' => isset( $in['company'] ) ? (string) $in['company'] : '',
 				'notify'  => ! empty( $in['notify'] ),
+				'convert' => ! empty( $in['convert'] ),
 			)
 		);
 		if ( is_wp_error( $uid ) ) {

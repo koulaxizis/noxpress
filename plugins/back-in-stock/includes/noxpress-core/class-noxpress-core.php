@@ -181,6 +181,8 @@ final class Noxpress_Core {
 
 		// Updater errors.
 		'Το πακέτο δεν υπάρχει στη λίστα εκδόσεων του Noxpress.' => 'The package is not in the Noxpress version list.',
+		'Δεν υπάρχει τώρα έγκυρη υπογεγραμμένη έκδοση για αυτό το plugin του Noxpress. Δοκίμασε ξανά αργότερα.' => 'There is no valid signed release of this Noxpress plugin right now. Try again later.',
+		'Αυτό το πακέτο του WordPress.org έχει το όνομα ενός plugin του Noxpress και δεν εγκαθίσταται στη θέση του.' => 'This WordPress.org package has the name of a Noxpress plugin and is not installed in its place.',
 		'Το πακέτο δεν ταιριάζει με το sha256 της λίστας εκδόσεων. Η εγκατάσταση ακυρώθηκε.' => 'The package does not match the sha256 of the version list. The install was cancelled.',
 		'Η ψηφιακή υπογραφή του πακέτου δεν είναι έγκυρη. Η εγκατάσταση ακυρώθηκε.' => 'The digital signature of the package is not valid. The install was cancelled.',
 		'Φόρμες επικοινωνίας με block και shortcode, ειδοποίηση με email και προστασία από spam χωρίς υπηρεσίες τρίτων. Κανένα μήνυμα δεν χάνεται όταν αποτύχει το email, και εισαγωγή από το Contact Form 7 με το ίδιο shortcode.' => 'Contact forms with a block and a shortcode, e-mail notifications and spam protection without third-party services. No message is lost when the e-mail fails, and an import from Contact Form 7 that keeps its shortcode.',

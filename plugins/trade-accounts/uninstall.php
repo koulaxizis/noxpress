@@ -9,7 +9,7 @@
  *    password waiting to be shown), tra_rl_{uid} (rate-limit windows).
  *  - The Application Passwords the plugin made (its app_id only; the
  *    users' other Application Passwords stay).
- *  - User meta tra_discount, tra_api, tra_api_seen.
+ *  - User meta tra_discount, tra_api, tra_api_seen, tra_pw_parked (1.13.2, feed passwords parked while the plugin is deactivated).
  *  - Product meta _tra_exclude («Εκτός χονδρικής»).
  *  - The «Χονδρική» role: its users become customers first.
  *  - Multisite: every site ONCE (the main site included in the loop).
@@ -79,7 +79,7 @@ function tra_uninstall_users(): void {
 			}
 		}
 	}
-	foreach ( array( 'tra_discount', 'tra_api', 'tra_api_seen' ) as $tra_key ) {
+	foreach ( array( 'tra_discount', 'tra_api', 'tra_api_seen', 'tra_pw_parked' ) as $tra_key ) {
 		delete_metadata( 'user', 0, $tra_key, '', true );
 	}
 }

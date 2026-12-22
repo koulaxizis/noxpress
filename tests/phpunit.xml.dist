@@ -35,6 +35,9 @@
 		<testsuite name="site-bridge">
 			<directory suffix="Test.php">site-bridge</directory>
 		</testsuite>
+		<testsuite name="trade-accounts">
+			<directory suffix="Test.php">trade-accounts</directory>
+		</testsuite>
 	</testsuites>
 	<php>
 		<const name="WP_TESTS_PHPUNIT_POLYFILLS_PATH" value="vendor/yoast/phpunit-polyfills"/>

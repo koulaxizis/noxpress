@@ -5,7 +5,7 @@ Tags: wholesale, trade, bookstores, api, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.13.1
+Stable tag: 1.13.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -102,6 +102,15 @@ The settings, the call log, the plugin's user and product meta, its Application 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.13.2 =
+* Trade prices are never used in background work that runs inside someone's request (Action Scheduler queue runs, its async runner, admin-ajax calls of wp-admin screens), so feeds, posts, e-mails and stored data always carry the shop's own prices.
+* WooCommerce widget caches keep a separate copy for trade price views, and trade price pages also send no-cache headers.
+* Feed passwords now work only on the Trade Feed even while WooCommerce is not loaded, and they are parked while the plugin is deactivated (activation brings them back).
+* Creating a trade account for an e-mail that already belongs to a customer now needs an explicit confirmation (new tick box; `convert` in the account-create ability).
+* The Trade Feed's hourly call limit now counts parallel calls of one account correctly.
+* Password-protected products are left out of the Trade Feed.
+* Noxpress Core 1.6.5: suite plugins install only from their signed releases. While no valid signed release is available, the install is refused instead of falling back to WordPress.org.
 
 = 1.13.1 =
 * Noxpress Core 1.6.4: requests to outside addresses are refused when the server has no cURL (their connection cannot be tied to the checked address), and the site's own host is trusted only at its own scheme and port.

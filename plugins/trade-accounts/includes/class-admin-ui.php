@@ -568,8 +568,9 @@ final class TRA_Admin_UI {
 				<?php
 				self::checkbox( 'tra_new_api', true, __( 'Πρόσβαση στο Trade Feed', 'trade-accounts' ) );
 				self::checkbox( 'tra_notify', true, __( 'Email με σύνδεσμο για να ορίσει κωδικό σύνδεσης στο site (μόνο για νέο χρήστη)', 'trade-accounts' ) );
+				self::checkbox( 'tra_convert', false, __( 'Ναι, κάνε αυτόν τον πελάτη χονδρική (μόνο αν το email ανήκει ήδη σε πελάτη)', 'trade-accounts' ) );
 				?>
-				<p class="description"><?php esc_html_e( 'Αν το email ανήκει ήδη σε πελάτη, ο πελάτης γίνεται λογαριασμός χονδρικής. Λογαριασμοί προσωπικού δεν αλλάζουν ποτέ.', 'trade-accounts' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Αν το email ανήκει ήδη σε πελάτη, ο πελάτης γίνεται λογαριασμός χονδρικής μόνο με το παραπάνω τικ: οποιοσδήποτε μπορεί να γραφτεί πελάτης με το email ενός βιβλιοπωλείου. Λογαριασμοί προσωπικού δεν αλλάζουν ποτέ.', 'trade-accounts' ); ?></p>
 				<p class="tra-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Δημιουργία λογαριασμού', 'trade-accounts' ); ?></button></p>
 			</form>
 		</div>
@@ -891,6 +892,7 @@ final class TRA_Admin_UI {
 				'last'    => self::post( 'tra_last' ),
 				'company' => self::post( 'tra_company' ),
 				'notify'  => '1' === self::post( 'tra_notify' ),
+				'convert' => '1' === self::post( 'tra_convert' ),
 			)
 		);
 		if ( is_wp_error( $uid ) ) {
