@@ -3,7 +3,7 @@
  * Plugin Name:          Revenue Splitter
  * Plugin URI:           https://noxpress.tech
  * Description:          Πωλήσεις/έσοδα WooCommerce με αυτόματη αφαίρεση ΦΠΑ ανά προϊόν, καταμερισμός σε δικαιούχους, ledger εκτός πωλήσεων & πληρωμών, υποχρεωτική αιτιολογία δωρεάν αντιτύπων, μηνιαία email αναφοράς, μηνιαίες καταστάσεις αμοιβών με PDF και Author Portal με προσωπικά κλειδιά, λήξεις συμφωνητικών από το orOS, λήψεις και στατιστικά τίτλων, και αιτήματα δημιουργών.
- * Version:              1.26.8
+ * Version:              1.27.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RS_VERSION', '1.26.8' );
+define( 'RS_VERSION', '1.27.0' );
 define( 'RS_FILE', __FILE__ );
 define( 'RS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RS_URL', plugin_dir_url( __FILE__ ) );
@@ -67,6 +67,7 @@ function rs_bootstrap(): void {
 	require_once RS_PATH . 'includes/class-beneficiaries.php';
 	require_once RS_PATH . 'includes/class-reports.php';
 	require_once RS_PATH . 'includes/class-ledger.php';
+	require_once RS_PATH . 'includes/class-rate-override.php';
 	require_once RS_PATH . 'includes/class-checkout.php';
 	require_once RS_PATH . 'includes/class-admin-ui.php';
 	require_once RS_PATH . 'includes/class-emails.php';
@@ -88,6 +89,7 @@ function rs_bootstrap(): void {
 	RS_Beneficiaries::init();
 	RS_Reports::init();
 	RS_Ledger::init();
+	RS_Rate_Override::init();
 	RS_Checkout::init();
 	RS_Admin_UI::init();
 	RS_Emails::init();

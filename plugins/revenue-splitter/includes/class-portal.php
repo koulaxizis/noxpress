@@ -1272,6 +1272,13 @@ final class RS_Portal {
 				<div class="rs-kpi">
 					<span class="rs-kpi-label"><?php esc_html_e( 'Αποπληρωτέο υπόλοιπο', 'revenue-splitter' ); ?></span>
 					<strong><?php echo esc_html( $cur( $remain ) ); ?></strong>
+					<?php
+					// 1.27.0: the rate override's withholding (all time), with its reason.
+					$wh_l = RS_Rate_Override::withheld( $who, '2000-01-01', $today );
+					if ( $wh_l > 0 ) :
+						?>
+						<small class="rs-pt-kpi-sub"><?php echo esc_html( sprintf( /* translators: 1: label, 2: amount, 3: reason */ __( '%1$s: −%2$s. %3$s.', 'revenue-splitter' ), RS_Rate_Override::label( $who ), $cur( $wh_l ), RS_Rate_Override::reason( $who ) ) ); ?></small>
+					<?php endif; ?>
 				</div>
 			</div>
 
@@ -1609,6 +1616,11 @@ final class RS_Portal {
 		$exp_l = RS_Ledger::sum( $who, '2000-01-01', $today, 'expense' );
 		if ( $exp_l > 0 ) {
 			Noxpress_Safe::csv_row( $out, array( __( 'Κρατήσεις', 'revenue-splitter' ), $cur( -1 * $exp_l ) ), ',' );
+		}
+		// 1.27.0: the rate override's withholding (all time), its own line and reason.
+		$wh_l = RS_Rate_Override::withheld( $who, '2000-01-01', $today );
+		if ( $wh_l > 0 ) {
+			Noxpress_Safe::csv_row( $out, array( RS_Rate_Override::label( $who ), $cur( -1 * $wh_l ), RS_Rate_Override::reason( $who ) ), ',' );
 		}
 		Noxpress_Safe::csv_row( $out, array( __( 'Αποπληρωτέο υπόλοιπο', 'revenue-splitter' ), $cur( ( RS_Reports::lifetime_beneficiaries()[ $who ] ?? 0.0 ) + RS_Ledger::net( $who, '2000-01-01', $today ) ) ), ',' );
 

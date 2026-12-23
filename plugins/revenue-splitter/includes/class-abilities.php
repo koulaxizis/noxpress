@@ -117,7 +117,7 @@ final class RS_Abilities {
 			),
 			'balances'        => array(
 				'label'       => 'Revenue Splitter: balances',
-				'description' => 'Per beneficiary, all time: sales share, other income, deductions and payments from the ledger, and what remains payable (as "wp rs balance"). Optional name for one beneficiary. Reports are cached for 5 minutes. Changes nothing.',
+				'description' => 'Per beneficiary, all time: sales share, other income, deductions (ledger deductions plus the withholding of a «Υπολογισμός με άλλο συντελεστή %» setting, which is also given alone as withholding with withholding_reason) and payments from the ledger, and what remains payable (as "wp rs balance"). Optional name for one beneficiary. Reports are cached for 5 minutes. Changes nothing.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array( 'name' => $name ),
@@ -256,7 +256,7 @@ final class RS_Abilities {
 			),
 			'statements-list'   => array(
 				'label'       => 'Revenue Splitter: statements of a month',
-				'description' => 'The creator statements of one month (YYYY-MM, default last month): per beneficiary the number, opening balance, sales share, other income, deductions, payments, closing balance, warnings (vat, qty, negative, no_email), whether it is the December settlement, the status (draft, sent, skipped, failed), when it was sent and the ledger id of a settlement payment. Emails are not shown. Also the settings (enabled, mode review/auto, excluded) and the months that have statements. Changes nothing.',
+				'description' => 'The creator statements of one month (YYYY-MM, default last month): per beneficiary the number, opening balance, sales share, other income, deductions, withholding (of a «Υπολογισμός με άλλο συντελεστή %» setting, subtracted on its own line), payments, closing balance, warnings (vat, qty, negative, no_email), whether it is the December settlement, the status (draft, sent, skipped, failed), when it was sent and the ledger id of a settlement payment. Emails are not shown. Also the settings (enabled, mode review/auto, excluded) and the months that have statements. Changes nothing.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -579,7 +579,11 @@ final class RS_Abilities {
 				'name'       => $n,
 				'sales'      => round( $s, 2 ),
 				'income'     => round( $income, 2 ),
-				'deductions' => RS_Ledger::sum( $n, '2000-01-01', $today, 'expense' ),
+				// 1.27.0: deductions include a rate override's withholding,
+				// also given on its own with its reason.
+				'deductions' => RS_Ledger::deductions( $n, '2000-01-01', $today ),
+				'withholding' => RS_Rate_Override::withheld( $n, '2000-01-01', $today ),
+				'withholding_reason' => RS_Rate_Override::reason( $n ),
 				'payments'   => RS_Ledger::sum( $n, '2000-01-01', $today, 'payment' ),
 				'remaining'  => round( $s + RS_Ledger::net( $n, '2000-01-01', $today ), 2 ),
 			);
@@ -637,6 +641,8 @@ final class RS_Abilities {
 			'opted_in'  => RS_Emails::is_opted_in( $who ),
 			'has_email' => '' !== RS_Emails::get_email( $who ),
 			'share'     => $data['share'],
+			'withholding' => $data['withholding'], // 1.27.0.
+			'deductions'  => $data['deductions'],
 			'remaining' => $data['remaining'],
 			'products'  => $data['rows'],
 		);
@@ -657,6 +663,7 @@ final class RS_Abilities {
 				'share'      => (float) $st['share'],
 				'income'     => (float) $st['income'],
 				'deductions' => (float) ( $st['deductions'] ?? 0 ),
+				'withholding' => (float) ( $st['withholding'] ?? 0 ), // 1.27.0.
 				'payments'   => (float) $st['payments'],
 				'closing'    => (float) $st['closing'],
 				'flags'      => array_values( (array) $st['flags'] ),

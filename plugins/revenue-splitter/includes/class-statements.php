@@ -241,6 +241,7 @@ final class RS_Statements {
 
 		$rows  = array();
 		$share = 0.0;
+		$wh    = 0.0; // 1.27.0: rate override withholding of the month.
 		$flags = array();
 		foreach ( $month_r['products'] as $p ) {
 			foreach ( $p['splits'] as $sp ) {
@@ -248,13 +249,16 @@ final class RS_Statements {
 					continue;
 				}
 				$amt    = round( (float) $sp['amount'], 2 );
+				$w      = round( (float) ( $sp['withholding'] ?? 0 ), 2 );
 				$share += $amt;
+				$wh    += $w;
 				$rows[] = array(
 					'pid'    => (int) $p['product_id'],
 					'title'  => (string) $p['title'],
 					'qty'    => (int) $p['qty'],
 					'pct'    => (float) $sp['percent'],
 					'amount' => $amt,
+					'withholding' => $w, // 1.27.0.
 					// 1.19.0: money from bookstores (name => gross) and part-copy payment lines.
 					'stores' => (array) ( $p['consign']['stores'] ?? array() ),
 					'part0'  => (int) ( $p['consign']['part0'] ?? 0 ),
@@ -321,7 +325,8 @@ final class RS_Statements {
 		$income  = round( $income, 2 );
 		$pay     = round( $payments, 2 );
 		$deduct  = round( $deduct, 2 );
-		$closing = round( $opening + $share + $income - $deduct - $pay, 2 );
+		$wh      = round( $wh, 2 );
+		$closing = round( $opening + $share - $wh + $income - $deduct - $pay, 2 );
 
 		if ( abs( $opening ) < 0.005 && abs( $closing ) < 0.005 && empty( $rows ) && empty( $ledger ) ) {
 			return null;
@@ -354,6 +359,11 @@ final class RS_Statements {
 			'ledger'     => $ledger,
 			'income'     => $income,
 			'deductions' => $deduct, // 1.17.0; statements made before lack it (read with ?? 0).
+			// 1.27.0: rate override withholding, label and reason as of the
+			// statement's day (statements made before lack them: ?? 0 / '').
+			'withholding' => $wh,
+			'wh_label'    => $wh > 0.004 ? RS_Rate_Override::label( $ben, true ) : '',
+			'wh_reason'   => $wh > 0.004 ? RS_Rate_Override::reason( $ben, true ) : '',
 			'payments'   => $pay,
 			'closing'    => $closing,
 			'settlement' => '12' === substr( $month, 5, 2 ),
@@ -586,6 +596,9 @@ final class RS_Statements {
 			array( 'Υπόλοιπο ' . self::dmy( $st['start'] ), $cur( $st['opening'] ), false ),
 			array( 'Μερίδιο από πωλήσεις', $cur( $st['share'] ), false ),
 		);
+		if ( (float) ( $st['withholding'] ?? 0 ) > 0.004 ) {
+			$lines[] = array( (string) $st['wh_label'], $cur( -1 * (float) $st['withholding'] ), false );
+		}
 		if ( abs( (float) $st['income'] ) > 0.004 ) {
 			$lines[] = array( 'Άλλα έσοδα', $cur( $st['income'] ), false );
 		}
@@ -601,6 +614,9 @@ final class RS_Statements {
 			$inner .= '<tr><td style="padding:5px 0;' . $b . '">' . esc_html( $l[0] ) . '</td><td style="padding:5px 0;text-align:right;' . $b . '">' . esc_html( $l[1] ) . '</td></tr>';
 		}
 		$inner .= '</table>';
+		if ( (float) ( $st['withholding'] ?? 0 ) > 0.004 && '' !== (string) ( $st['wh_reason'] ?? '' ) ) {
+			$inner .= '<p style="margin:0 0 10px;color:#b7b2d6;font-size:0.9em;">' . esc_html( (string) $st['wh_label'] . ': ' . (string) $st['wh_reason'] . '.' ) . '</p>';
+		}
 		$inner .= '<p style="margin:0 0 10px;">' . esc_html( self::closing_note( $st ) ) . '</p>';
 		$inner .= '<p style="margin:0 0 10px;">Η αναλυτική κατάσταση, ανά τίτλο, είναι στο συνημμένο PDF.</p>';
 		$inner .= '<p style="margin:16px 0 0;color:#b7b2d6;font-size:0.85em;">' . esc_html( $st['issuer'] ) . '</p>';
@@ -694,6 +710,16 @@ final class RS_Statements {
 			$row( $label, $qty, self::pct( (float) $rw['pct'] ) . '%', self::money( (float) $rw['amount'] ) );
 		}
 
+		// 1.27.0: «Κράτηση εκδότριας (συντελεστής X%)», per title.
+		if ( (float) ( $st['withholding'] ?? 0 ) > 0.004 ) {
+			$section( (string) $st['wh_label'] );
+			foreach ( $st['rows'] as $rw ) {
+				if ( (float) ( $rw['withholding'] ?? 0 ) > 0.004 ) {
+					$row( (string) $rw['title'], '', '', self::money( -1 * (float) $rw['withholding'] ) );
+				}
+			}
+		}
+
 		$inc = array_filter(
 			$st['ledger'],
 			static function ( $e ) {
@@ -738,6 +764,9 @@ final class RS_Statements {
 
 		// 1.19.0: books at bookstores at the end of the month, for information.
 		$notes = array( self::closing_note( $st ), 'Τα ποσά είναι το μερίδιό σου από τις καθαρές πωλήσεις, χωρίς ΦΠΑ, μετά τις επιστροφές. Τα δωρεάν αντίτυπα δεν μετρούν.' );
+		if ( (float) ( $st['withholding'] ?? 0 ) > 0.004 && '' !== (string) ( $st['wh_reason'] ?? '' ) ) {
+			$notes[] = (string) $st['wh_label'] . ': ' . (string) $st['wh_reason'] . '.';
+		}
 		if ( ! empty( $st['consign'] ) ) {
 			$y += 10;
 			$section( 'Σε παρακαταθήκη στο τέλος του μήνα' );
@@ -1074,7 +1103,7 @@ final class RS_Statements {
 							<td><strong><?php echo esc_html( $ben ); ?></strong><br /><small class="rs-muted"><?php echo esc_html( (string) $st['number'] ); ?></small></td>
 							<td class="num"><?php echo esc_html( self::money( (float) $st['opening'] ) ); ?></td>
 							<td class="num"><?php echo esc_html( self::money( (float) $st['share'] ) ); ?></td>
-							<td class="num"><?php echo esc_html( self::money( (float) $st['income'] - (float) ( $st['deductions'] ?? 0 ) - (float) $st['payments'] ) ); ?></td>
+							<td class="num"><?php echo esc_html( self::money( (float) $st['income'] - (float) ( $st['deductions'] ?? 0 ) - (float) ( $st['withholding'] ?? 0 ) - (float) $st['payments'] ) ); ?></td>
 							<td class="num"><strong><?php echo esc_html( self::money( (float) $st['closing'] ) ); ?></strong></td>
 							<td>
 								<?php if ( empty( $st['flags'] ) ) : ?>

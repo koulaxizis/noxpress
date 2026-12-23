@@ -323,6 +323,7 @@ final class RS_REST {
 				'sales'     => self::cents( $b['sales'] ),
 				'income'     => self::cents( $b['income'] ),
 				'deductions' => self::cents( $b['deductions'] ),
+				'withholding' => self::cents( $b['withholding'] ?? 0 ), // 1.27.0: part of deductions.
 				'payments'   => self::cents( $b['payments'] ),
 				'remaining'  => self::cents( $b['remaining'] ),
 			);

@@ -426,7 +426,7 @@ final class RS_CLI {
 		$sales  = RS_Reports::lifetime_beneficiaries()[ $ben ] ?? 0.0;
 		$today  = $now->format( 'Y-m-d' );
 		$income = RS_Ledger::sum( $ben, '2000-01-01', $today, 'income', true );
-		$deduct = RS_Ledger::sum( $ben, '2000-01-01', $today, 'expense' );
+		$deduct = RS_Ledger::deductions( $ben, '2000-01-01', $today ); // 1.27.0: with a rate override's withholding.
 		$paid   = RS_Ledger::sum( $ben, '2000-01-01', $today, 'payment' );
 
 		// Audit fix: lifetime_beneficiaries() κάνει caching 5' —

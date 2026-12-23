@@ -79,6 +79,11 @@
  * qty, gross after refunds, reason) with 'excluded_totals', so that
  * totals + excluded_totals still reconcile with WooCommerce's sales.
  *
+ * 1.27.0: «Υπολογισμός με άλλο συντελεστή %» (RS_Rate_Override): a
+ * beneficiary with that setting gets 'withholding' on each split and on
+ * its 'beneficiaries' row (the share stays as before; payable = amount −
+ * withholding). Without a setting every withholding is 0.
+ *
  * v1.3.7 FIX: Native «Τιμή προσφοράς» (Woo Sale Price, χωρίς κουπόνι)
  * μετρούσε ως «Πλήρης» — το Woo αποθηκεύει το sale price ΩΣ subtotal.
  * Νέο native_sale_discount(): paid-unit vs regular-unit incl tax →
@@ -361,6 +366,9 @@ class RS_Reports {
 		$ex_qty         = 0;
 		$ex_gross       = 0.0;
 		$has_exclude    = class_exists( 'RS_Exclude' );
+		// 1.27.0: «Υπολογισμός με άλλο συντελεστή %» (RS_Rate_Override).
+		$has_ro         = class_exists( 'RS_Rate_Override' ) && RS_Rate_Override::has_any();
+		$wh_raw         = array(); // [ pid => [ name => unrounded withholding ] ].
 
 		foreach ( $orders as $order ) {
 			/** @var WC_Order $order */
@@ -400,6 +408,14 @@ class RS_Reports {
 			// 1.24.0: a wholesale order of Trade Accounts (order meta
 			// _tra_trade, not a consignment order), for «Γρήγορες ερωτήσεις».
 			$wholesale = '' === $tra_store && '' !== (string) $order->get_meta( '_tra_trade' );
+
+			// 1.27.0: the order's day in site time, for the start date of
+			// a rate override. Only read when a setting exists.
+			$order_day = '';
+			if ( $has_ro ) {
+				$created   = $order->get_date_created();
+				$order_day = $created ? $created->date( 'Y-m-d' ) : ( new DateTimeImmutable( 'now', wp_timezone() ) )->format( 'Y-m-d' );
+			}
 
 			foreach ( $order->get_items() as $item ) {
 				/** @var WC_Order_Item_Product $item */
@@ -618,6 +634,12 @@ class RS_Reports {
 				// the totals below use the product's cent-exact splits.
 				foreach ( RS_Beneficiaries::get_map( $pid ) as $ben ) {
 					$ben_raw[ $pid ][ $ben['name'] ] = ( $ben_raw[ $pid ][ $ben['name'] ] ?? 0.0 ) + $base * ( $ben['percent'] / 100.0 );
+					if ( $has_ro ) {
+						$w = RS_Rate_Override::line( (string) $ben['name'], (float) $ben['percent'], $net_gross, (float) $rate, $order_day );
+						if ( $w > 0.0 ) {
+							$wh_raw[ $pid ][ $ben['name'] ] = ( $wh_raw[ $pid ][ $ben['name'] ] ?? 0.0 ) + $w;
+						}
+					}
 				}
 
 				if ( ! RS_VAT::has_explicit_rate( $pid ) ) {
@@ -631,6 +653,7 @@ class RS_Reports {
 
 		// Τελικός πίνακας ανά προϊόν.
 		$products = array();
+		$ben_wh   = array(); // 1.27.0: name => withholding, from the cent-rounded product rows.
 		foreach ( $per_product as $pid => $acc ) {
 
 			if ( $acc['qty'] <= 0 && $acc['qty_free'] <= 0 && $acc['gross'] <= 0.005 ) {
@@ -638,6 +661,9 @@ class RS_Reports {
 				// σύνολα ανά δικαιούχο όπως πριν.
 				foreach ( $ben_raw[ $pid ] ?? array() as $name => $amount ) {
 					$ben_totals[ $name ] = ( $ben_totals[ $name ] ?? 0.0 ) + $amount;
+				}
+				foreach ( $wh_raw[ $pid ] ?? array() as $name => $w ) {
+					$ben_wh[ $name ] = ( $ben_wh[ $name ] ?? 0.0 ) + round( $w, 2 );
 				}
 				continue;
 			}
@@ -650,9 +676,16 @@ class RS_Reports {
 
 			// 1.26.4: the totals per beneficiary add up the same cents as the
 			// product rows, so the two tables never differ by a cent.
-			foreach ( $splits as $sp ) {
+			foreach ( $splits as $i => $sp ) {
 				if ( isset( $ben_raw[ $pid ][ $sp['name'] ] ) ) {
 					$ben_totals[ $sp['name'] ] = ( $ben_totals[ $sp['name'] ] ?? 0.0 ) + (float) $sp['amount'];
+				}
+				// 1.27.0: the row's withholding, rounded to the cent here and
+				// never more than the row's share.
+				$w = isset( $wh_raw[ $pid ][ $sp['name'] ] ) ? min( round( $wh_raw[ $pid ][ $sp['name'] ], 2 ), max( 0.0, (float) $sp['amount'] ) ) : 0.0;
+				$splits[ $i ]['withholding'] = $w;
+				if ( $w > 0.0 ) {
+					$ben_wh[ $sp['name'] ] = ( $ben_wh[ $sp['name'] ] ?? 0.0 ) + $w;
 				}
 			}
 
@@ -730,8 +763,10 @@ class RS_Reports {
 		$beneficiaries = array();
 		foreach ( $ben_totals as $name => $amount ) {
 			$beneficiaries[] = array(
-				'name'   => $name,
-				'amount' => round( $amount, 2 ),
+				'name'        => $name,
+				'amount'      => round( $amount, 2 ),
+				// 1.27.0: kept by the shop (rate override); payable = amount − withholding.
+				'withholding' => round( $ben_wh[ $name ] ?? 0.0, 2 ),
 			);
 		}
 
