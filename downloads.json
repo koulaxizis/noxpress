@@ -1,6 +1,6 @@
 {
-  "display": 3086,
-  "total": 3086,
+  "display": 3089,
+  "total": 3089,
   "offset": 5,
   "updated": "2026-12-23",
   "assets": {
@@ -4098,6 +4098,10 @@
     },
     "929478216": {
       "file": "nox-nm-1.7.0/data-migrator.zip",
+      "count": 3
+    },
+    "929521200": {
+      "file": "nox-rs-1.27.0/revenue-splitter.zip",
       "count": 0
     }
   },
