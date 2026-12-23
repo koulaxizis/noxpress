@@ -74,7 +74,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 ## Security & system
 
 - [Activity Log](https://noxpress.tech/#activity-log): Who changed what and when: products, prices, orders, coupons, pages, users, plugins and settings, with the source of every change (admin, REST, WP-CLI, Site Bridge). No secrets and no customer details, masked IPs, e-mail for critical changes. (stable 1.0.6, beta 1.0.10)
-- [Data Migrator](https://noxpress.tech/#data-migrator): Full backup and restore of the site, here or on another server, with a domain change and no manual fixes. (beta 1.6.0)
+- [Data Migrator](https://noxpress.tech/#data-migrator): Full backup and restore of the site, here or on another server, with a domain change and no manual fixes. (beta 1.7.0)
 - [Login Guard](https://noxpress.tech/#login-guard): Limits on failed logins per IP and per account, with lockouts and an unlock link by e-mail, XML-RPC logins switched off, protection against user enumeration and an e-mail when an administrator logs in from a new device. (beta 1.2.7)
 - [Magic Login](https://noxpress.tech/#magic-login): Passwordless login for customers: a one-time link by email from the login form and the checkout, with expiry, rate limits and a confirmation page. (beta 1.1.8)
 - [Maintenance Mode](https://noxpress.tech/#maintenance-mode): A «Coming soon» or «Maintenance» page for visitors, while you, your client with a preview link and your IPs see the real site. 503 with Retry-After or noindex, start and end times, page cache purging, and payments, REST and login never cut off. (beta 1.0.11)
