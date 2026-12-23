@@ -1,6 +1,6 @@
 {
-  "display": 3084,
-  "total": 3084,
+  "display": 3086,
+  "total": 3086,
   "offset": 5,
   "updated": "2026-12-23",
   "assets": {
@@ -4094,6 +4094,10 @@
     },
     "929321370": {
       "file": "nox-oc-1.10.6/oros-connect.zip",
+      "count": 2
+    },
+    "929478216": {
+      "file": "nox-nm-1.7.0/data-migrator.zip",
       "count": 0
     }
   },
