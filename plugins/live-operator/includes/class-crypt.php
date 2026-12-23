@@ -18,10 +18,22 @@ final class LOP_Crypt {
 			&& in_array( 'aes-256-gcm', array_map( 'strtolower', (array) openssl_get_cipher_methods() ), true );
 	}
 
+	/**
+	 * The sealing key. 1.6.9: when a salt of wp-config.php is missing, empty
+	 * or still the sample text, WordPress's own salts are used instead
+	 * (wp_salt() then falls back to random values kept in the database), so
+	 * the key is never a value anyone can know.
+	 */
 	private static function key(): string {
-		$m = '';
+		$m  = '';
+		$ok = true;
 		foreach ( array( 'AUTH_KEY', 'SECURE_AUTH_KEY', 'AUTH_SALT', 'SECURE_AUTH_SALT' ) as $c ) {
-			$m .= defined( $c ) ? (string) constant( $c ) : '';
+			$v   = defined( $c ) ? (string) constant( $c ) : '';
+			$ok  = $ok && '' !== $v && 'put your unique phrase here' !== $v;
+			$m  .= $v;
+		}
+		if ( ! $ok ) {
+			$m = 'wp_salt|' . wp_salt( 'auth' ) . '|' . wp_salt( 'secure_auth' );
 		}
 		return hash( 'sha256', 'live-operator-seal|' . $m, true );
 	}

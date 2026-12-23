@@ -5,7 +5,7 @@ Tags: product feed, google merchant center, skroutz, bestprice, facebook catalog
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -80,6 +80,9 @@ Google does not accept digital books in Shopping ads. Downloadable and virtual p
 Yes: switch the old plugin off, then put its file path (relative to uploads) in «Also write to this path». The copy is replaced in one step, like the feed itself.
 
 == Changelog ==
+
+= 1.0.11 =
+* Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
 
 = 1.0.10 =
 * Noxpress Core 1.6.6: requests to outside addresses are refused when WordPress would send them through a proxy, since the connection then cannot be tied to the checked address.

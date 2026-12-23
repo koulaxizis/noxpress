@@ -5,7 +5,7 @@ Tags: passwordless, magic link, login, email, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -82,6 +82,12 @@ The settings, the log, the email's WooCommerce settings, pending links and rate-
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.1.8 =
+* Security hardening: the answer is the same when an account reaches its request limit; only the first refused request of a window is logged; the limits are counted under a database lock; IPv6 addresses count by their /64 network; the e-mail is sent after the page.
+* A password reset through WooCommerce now cancels a pending link on every supported WordPress version.
+* Multisite: staff on archived or deactivated sites are also kept to the password login.
+* Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
 
 = 1.1.7 =
 * Noxpress Core 1.6.6: requests to outside addresses are refused when WordPress would send them through a proxy, since the connection then cannot be tied to the checked address.

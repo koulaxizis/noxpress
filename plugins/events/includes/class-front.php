@@ -35,6 +35,8 @@ final class EVT_Front {
 	public static function init(): void {
 		add_action( 'template_redirect', array( __CLASS__, 'gate' ), 2 );
 		add_action( 'pre_get_posts', array( __CLASS__, 'main_query' ) );
+		add_action( 'pre_get_posts', array( __CLASS__, 'hide_in_queries' ), 5 );
+		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'rest_gate' ), 10, 3 );
 		add_filter( 'the_content', array( __CLASS__, 'content' ), 20 );
 		add_filter( 'get_the_excerpt', array( __CLASS__, 'excerpt' ), 20, 2 );
 		add_shortcode( 'nx_events', array( __CLASS__, 'shortcode' ) );
@@ -73,6 +75,74 @@ final class EVT_Front {
 	/* =====================================================================
 	 * Test mode, queries, sitemaps
 	 * =================================================================== */
+
+	/**
+	 * Whether events may be listed to this viewer outside the event pages
+	 * (REST): when they are visible, and always for someone who edits posts
+	 * (the block editor needs the routes, also in «off» mode).
+	 */
+	public static function rest_open(): bool {
+		return current_user_can( 'edit_posts' ) || self::visible();
+	}
+
+	/** The events' and venues' REST routes answer 404 to a viewer who may not see them. */
+	public static function rest_gate( $response, $handler, $request ) {
+		if ( ! $request instanceof WP_REST_Request ) {
+			return $response;
+		}
+		$route = strtolower( (string) $request->get_route() );
+		$mine  = false;
+		foreach ( array( EVT_CPT::PT, EVT_CPT::TAX ) as $base ) {
+			$b = '/wp/v2/' . $base;
+			if ( $route === $b || 0 === strpos( $route, $b . '/' ) ) {
+				$mine = true;
+			}
+		}
+		if ( ! $mine || self::rest_open() ) {
+			return $response;
+		}
+		return new WP_Error( 'rest_no_route', 'No route was found matching the URL and request method.', array( 'status' => 404 ) );
+	}
+
+	/**
+	 * Hidden events stay out of every listing a visitor can ask for: main
+	 * queries (home, author, date, feeds, venue pages, also with an array
+	 * post_type) and REST searches. Cron, WP-CLI and WP admin are left alone.
+	 */
+	public static function hide_in_queries( $q ): void {
+		if ( ! $q instanceof WP_Query || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			return;
+		}
+		$rest = defined( 'REST_REQUEST' ) && REST_REQUEST;
+		if ( $rest ) {
+			if ( self::rest_open() ) {
+				return;
+			}
+		} elseif ( is_admin() || ! $q->is_main_query() || self::visible() ) {
+			return;
+		}
+		try {
+			$pt = $q->get( 'post_type' );
+			if ( ! $rest && ( $q->is_tax( EVT_CPT::TAX ) || EVT_CPT::PT === $pt ) ) {
+				$q->set( 'post__in', array( 0 ) );
+				return;
+			}
+			if ( 'any' === $pt || ( '' === $pt && $q->is_search() ) ) {
+				$types = get_post_types( array( 'exclude_from_search' => false ) );
+				unset( $types[ EVT_CPT::PT ] );
+				$q->set( 'post_type', array_values( $types ) );
+			} elseif ( is_array( $pt ) && in_array( EVT_CPT::PT, $pt, true ) ) {
+				$left = array_values( array_diff( $pt, array( EVT_CPT::PT ) ) );
+				if ( $left ) {
+					$q->set( 'post_type', $left );
+				} else {
+					$q->set( 'post__in', array( 0 ) );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			self::fail( $e );
+		}
+	}
 
 	public static function gate(): void {
 		if ( ! ( is_singular( EVT_CPT::PT ) || is_post_type_archive( EVT_CPT::PT ) || is_tax( EVT_CPT::TAX ) ) || self::visible() ) {
@@ -213,7 +283,7 @@ final class EVT_Front {
 
 	/** «When» line before the excerpt in archives and search results. */
 	public static function excerpt( $text, $post = null ) {
-		if ( self::$broken || is_admin() || ! $post instanceof WP_Post || EVT_CPT::PT !== $post->post_type || is_singular( EVT_CPT::PT ) ) {
+		if ( self::$broken || is_admin() || ! $post instanceof WP_Post || EVT_CPT::PT !== $post->post_type || is_singular( EVT_CPT::PT ) || ! self::visible() ) {
 			return $text;
 		}
 		try {
@@ -319,7 +389,7 @@ final class EVT_Front {
 		$out = array();
 		foreach ( $ids as $cid ) {
 			$c = get_post( $cid );
-			if ( $c instanceof WP_Post && 'publish' === $c->post_status && '' === (string) $c->post_password ) {
+			if ( $c instanceof WP_Post && EVT_CPT::linkable( (int) $c->ID, 'creator' ) ) {
 				$out[] = '<a href="' . esc_url( (string) get_permalink( $c ) ) . '">' . esc_html( wp_strip_all_tags( get_the_title( $c ) ) ) . '</a>';
 			}
 		}
@@ -330,7 +400,7 @@ final class EVT_Front {
 		$out = array();
 		foreach ( $ids as $pid ) {
 			$p = get_post( $pid );
-			if ( $p instanceof WP_Post && 'publish' === $p->post_status && '' === (string) $p->post_password ) {
+			if ( $p instanceof WP_Post && EVT_CPT::linkable( (int) $p->ID, 'product' ) ) {
 				$out[] = '<a href="' . esc_url( (string) get_permalink( $p ) ) . '">' . esc_html( wp_strip_all_tags( get_the_title( $p ) ) ) . '</a>';
 			}
 		}

@@ -29,6 +29,9 @@
 		<testsuite name="login-guard">
 			<directory suffix="Test.php">login-guard</directory>
 		</testsuite>
+		<testsuite name="events">
+			<directory suffix="Test.php">events</directory>
+		</testsuite>
 		<testsuite name="magic-login">
 			<directory suffix="Test.php">magic-login</directory>
 		</testsuite>

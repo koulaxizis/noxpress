@@ -231,6 +231,7 @@ final class EVT_Lang {
 		'Το προϊόν' => 'The product',
 		'Εισιτήριο: %s' => 'Ticket: %s',
 		'Events: εισιτήρια που εκδόθηκαν: %d.' => 'Events: tickets issued: %d.',
+		'Events: %1$d εισιτήρια δεν εκδόθηκαν, γιατί η γραμμή ξεπερνά το όριο των %2$d.' => 'Events: %1$d tickets were not issued, because the line is over the limit of %2$d.',
 		'Ποσότητα' => 'Quantity',
 		'Εισιτήρια εκδηλώσεων' => 'Event tickets',
 		// 1.1.4: privacy policy text.

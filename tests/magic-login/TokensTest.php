@@ -147,6 +147,44 @@ class MGL_TokensTest extends Nox_TestCase {
 		$this->assertFalse( MGL_Tokens::over_limit( 'reader@example.org' ), 'another address' );
 	}
 
+	public function test_account_limit_answers_like_any_other_request() {
+		MGL_Settings::save( array( 'mode' => 'live', 'per_acct' => 2, 'per_ip' => 200 ) );
+		$this->assertSame( array( '', false ), MGL_Tokens::limit( 'reader' ) );
+		$this->assertSame( array( '', false ), MGL_Tokens::limit( 'reader@example.org' ) );
+		$this->assertSame( array( 'acct', true ), MGL_Tokens::limit( 'reader' ), 'the first refusal is the one that is logged' );
+		$this->assertSame( array( 'acct', false ), MGL_Tokens::limit( 'reader' ) );
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->assertSame( array( '', false ), MGL_Tokens::limit( 'nobody' ), 'an unknown name has no account limit' );
+		}
+	}
+
+	public function test_ip_limit_is_logged_once_per_window() {
+		MGL_Settings::save( array( 'mode' => 'live', 'per_acct' => 10, 'per_ip' => 5 ) );
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->assertSame( array( '', false ), MGL_Tokens::limit( "a$i" ) );
+		}
+		$this->assertSame( array( 'ip', true ), MGL_Tokens::limit( 'b' ) );
+		$this->assertSame( array( 'ip', false ), MGL_Tokens::limit( 'c' ) );
+	}
+
+	public function test_ipv6_counts_by_its_64_network() {
+		MGL_Settings::save( array( 'mode' => 'live', 'per_acct' => 10, 'per_ip' => 5 ) );
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1:2::5';
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->assertFalse( MGL_Tokens::over_limit( "a$i" ) );
+		}
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1:2:ffff::9';
+		$this->assertTrue( MGL_Tokens::over_limit( 'b' ), 'same /64' );
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1:3::5';
+		$this->assertFalse( MGL_Tokens::over_limit( 'c' ), 'another /64' );
+	}
+
+	public function test_password_reset_action_cancels_a_pending_link() {
+		$token = MGL_Tokens::issue( $this->customer, '', 'el' );
+		do_action( 'password_reset', $this->customer, 'new-pass' );
+		$this->assertNull( MGL_Tokens::check( $this->uid(), $token ) );
+	}
+
 	public function test_forwarded_headers_do_not_change_the_address() {
 		$_SERVER['HTTP_X_FORWARDED_FOR']  = '192.0.2.1';
 		$_SERVER['HTTP_CF_CONNECTING_IP'] = '192.0.2.2';

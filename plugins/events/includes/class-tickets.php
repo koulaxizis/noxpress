@@ -38,6 +38,9 @@ final class EVT_Tickets {
 	const PAID     = array( 'processing', 'completed' );
 	const DEAD     = array( 'cancelled', 'refunded', 'failed' );
 
+	/** Most codes for one order line, also in orders made by staff. */
+	const MAX_CODES = 500;
+
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'endpoint' ) );
 		add_action( 'admin_init', array( 'EVT_Ticket_Store', 'maybe_upgrade' ) );
@@ -252,7 +255,66 @@ final class EVT_Tickets {
 			wc_add_notice( $r, 'error' );
 			return false;
 		}
+		$eid = $p ? self::event_of( $p ) : 0;
+		if ( $eid && absint( $qty ) + self::in_cart( $eid ) > self::max_per_order() ) {
+			wc_add_notice( self::max_text(), 'error' );
+			return false;
+		}
 		return $ok;
+	}
+
+	/** Most tickets of one event in one cart on the storefront. */
+	public static function max_per_order(): int {
+		/**
+		 * Most tickets of one event in one order on the storefront.
+		 *
+		 * @param int $max Tickets.
+		 */
+		return max( 1, min( self::MAX_CODES, (int) apply_filters( 'evt_max_per_order', 20 ) ) );
+	}
+
+	private static function max_text(): string {
+		return sprintf( EVT_Settings::text( 'max_qty' ), self::max_per_order() );
+	}
+
+	/** Tickets of an event already in the visitor's cart. */
+	private static function in_cart( int $eid ): int {
+		$cart = function_exists( 'WC' ) ? WC()->cart : null;
+		if ( ! $cart instanceof WC_Cart ) {
+			return 0;
+		}
+		return self::counts( $cart->get_cart() )[ $eid ] ?? 0;
+	}
+
+	/**
+	 * Tickets per event in a list of cart items.
+	 *
+	 * @param array $items Cart items.
+	 * @return array<int,int> Event id => quantity.
+	 */
+	private static function counts( array $items ): array {
+		$n = array();
+		foreach ( $items as $item ) {
+			$p   = isset( $item['data'] ) && $item['data'] instanceof WC_Product ? $item['data'] : null;
+			$eid = $p ? self::event_of( $p ) : 0;
+			if ( $eid ) {
+				$n[ $eid ] = ( $n[ $eid ] ?? 0 ) + max( 0, (int) ( $item['quantity'] ?? 0 ) );
+			}
+		}
+		return $n;
+	}
+
+	/** Event ids over the per-order limit in a list of cart items. */
+	private static function over_limit( array $items ): array {
+		$max = self::max_per_order();
+		return array_keys(
+			array_filter(
+				self::counts( $items ),
+				static function ( $q ) use ( $max ) {
+					return $q > $max;
+				}
+			)
+		);
 	}
 
 	/** Checkout level: a ticket whose window closed while it sat in the cart. */
@@ -267,6 +329,9 @@ final class EVT_Tickets {
 				wc_add_notice( wp_strip_all_tags( $p->get_name() ) . ': ' . $r, 'error' );
 			}
 		}
+		foreach ( self::over_limit( WC()->cart->get_cart() ) as $eid ) {
+			wc_add_notice( wp_strip_all_tags( get_the_title( $eid ) ) . ': ' . self::max_text(), 'error' );
+		}
 	}
 
 	public static function store_api_errors( $errors, $cart ): void {
@@ -278,6 +343,11 @@ final class EVT_Tickets {
 			$r = $p ? self::refusal( $p ) : '';
 			if ( '' !== $r ) {
 				$errors->add( 'evt_ticket_closed', wp_strip_all_tags( $p->get_name() ) . ': ' . $r );
+			}
+		}
+		if ( self::storefront() ) {
+			foreach ( self::over_limit( $cart->get_cart() ) as $eid ) {
+				$errors->add( 'evt_ticket_limit', wp_strip_all_tags( get_the_title( $eid ) ) . ': ' . self::max_text() );
 			}
 		}
 	}
@@ -293,6 +363,29 @@ final class EVT_Tickets {
 	/* =====================================================================
 	 * Codes (Π25)
 	 * =================================================================== */
+
+	/**
+	 * Whether the money of an order has arrived, as far as the shop can know.
+	 * The status alone is not enough: cash on delivery puts a virtual order
+	 * in «processing» with nothing paid yet, so such orders get their codes
+	 * only when the shop marks them completed.
+	 */
+	public static function paid( WC_Order $order ): bool {
+		$status = $order->get_status();
+		if ( ! in_array( $status, self::PAID, true ) ) {
+			return false;
+		}
+		/**
+		 * Payment methods that collect the money only at delivery.
+		 *
+		 * @param string[] $methods Gateway ids.
+		 */
+		$after_collect = (array) apply_filters( 'evt_collect_on_delivery_methods', array( 'cod' ) );
+		if ( in_array( (string) $order->get_payment_method(), $after_collect, true ) ) {
+			return 'completed' === $status;
+		}
+		return true;
+	}
 
 	public static function status_changed( $order_id, $from, $to ): void {
 		if ( in_array( $to, self::PAID, true ) || in_array( $to, self::DEAD, true ) ) {
@@ -310,16 +403,17 @@ final class EVT_Tickets {
 		if ( ! $order instanceof WC_Order || $order instanceof WC_Order_Refund ) {
 			return;
 		}
-		$paid = in_array( $order->get_status(), self::PAID, true );
+		$paid = self::paid( $order );
 		$dead = in_array( $order->get_status(), self::DEAD, true );
 		if ( ! $paid && ! $dead ) {
-			return; // Pending / on hold: no tickets yet, nothing to void.
+			return; // Pending / on hold / cash on delivery not yet completed: no tickets yet, nothing to void.
 		}
 		$rows = array();
 		foreach ( EVT_Ticket_Store::for_order( $order->get_id() ) as $r ) {
 			$rows[ $r['item_id'] ][] = $r;
 		}
 		$made = 0;
+		$cut  = 0;
 		foreach ( $order->get_items() as $item_id => $item ) {
 			if ( ! $item instanceof WC_Order_Item_Product ) {
 				continue;
@@ -331,6 +425,10 @@ final class EVT_Tickets {
 				continue;
 			}
 			$want = $paid ? max( 0, (int) $item->get_quantity() - abs( (int) $order->get_qty_refunded_for_item( $item_id ) ) ) : 0;
+			if ( $want > self::MAX_CODES ) {
+				$cut += $want - self::MAX_CODES;
+				$want = self::MAX_CODES;
+			}
 			$valid = array_values(
 				array_filter(
 					$mine,
@@ -376,6 +474,10 @@ final class EVT_Tickets {
 		if ( $made > 0 ) {
 			/* translators: %d: number of tickets */
 			$order->add_order_note( sprintf( __( 'Events: εισιτήρια που εκδόθηκαν: %d.', 'events' ), $made ) );
+		}
+		if ( $cut > 0 && $made > 0 ) {
+			/* translators: 1: tickets not issued, 2: limit per line */
+			$order->add_order_note( sprintf( __( 'Events: %1$d εισιτήρια δεν εκδόθηκαν, γιατί η γραμμή ξεπερνά το όριο των %2$d.', 'events' ), $cut, self::MAX_CODES ) );
 		}
 	}
 
@@ -443,7 +545,7 @@ final class EVT_Tickets {
 	}
 
 	public static function item_codes( $item_id, $item, $order, $plain = false ): void {
-		if ( ! $order instanceof WC_Order || ! in_array( $order->get_status(), self::PAID, true ) || ! self::may_see_codes( $order ) ) {
+		if ( ! $order instanceof WC_Order || ! self::paid( $order ) || ! self::may_see_codes( $order ) ) {
 			return;
 		}
 		$rows = array_filter(
@@ -710,7 +812,7 @@ final class EVT_Tickets {
 		}
 		foreach ( $rows as $v ) {
 			$max  = $v->get_max_purchase_quantity();
-			$max  = $max > 0 ? min( 20, $max ) : 20;
+			$max  = $max > 0 ? min( self::max_per_order(), $max ) : self::max_per_order();
 			$name = $v->get_parent_id() ? wc_get_formatted_variation( $v, true, false, false ) : '';
 			$h   .= '<form class="evt-buy__row" method="post" action="' . $action . '">';
 			$h   .= '<span class="evt-buy__type">' . ( '' !== $name ? esc_html( wp_strip_all_tags( $name ) ) . ' · ' : '' ) . wp_kses_post( $v->get_price_html() ) . '</span>';

@@ -454,17 +454,25 @@ final class Noxpress_Updater {
 
 	/**
 	 * The beta picked by a hub "Install this beta" link for this plugin in
-	 * this request, or null. WordPress still checks the nonce and capability
-	 * of update.php; the package is still verified in pre_download().
+	 * this request, or null. Core 1.6.7: only on update.php itself, never in
+	 * cron or AJAX, and only with the link's own install/upgrade nonce for
+	 * this plugin, so a link from elsewhere cannot switch a site to the beta.
+	 * The package is still verified in pre_download().
 	 */
 	private static function picked( string $slug ): ?array {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- update.php verifies its own nonce.
-		if ( ! is_admin() || ! isset( $_GET[ self::PICK ], $_GET['plugin'] ) || 'beta' !== $_GET[ self::PICK ] ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below.
+		if ( ! is_admin() || wp_doing_cron() || wp_doing_ajax() || ! isset( $_GET[ self::PICK ], $_GET['plugin'], $_GET['_wpnonce'] ) || 'beta' !== $_GET[ self::PICK ] ) {
 			return null;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'update.php' !== ( isset( $GLOBALS['pagenow'] ) ? (string) $GLOBALS['pagenow'] : '' ) ) {
+			return null;
+		}
 		$target = sanitize_text_field( wp_unslash( (string) $_GET['plugin'] ) );
 		if ( $target !== $slug && $target !== Noxpress_Core::plugin_file( $slug ) ) {
+			return null;
+		}
+		$nonce = sanitize_text_field( wp_unslash( (string) $_GET['_wpnonce'] ) );
+		if ( ! wp_verify_nonce( $nonce, 'upgrade-plugin_' . $target ) && ! wp_verify_nonce( $nonce, 'install-plugin_' . $target ) ) {
 			return null;
 		}
 		if ( ! current_user_can( 'install_plugins' ) && ! current_user_can( 'update_plugins' ) ) {
