@@ -60,7 +60,7 @@ final class NM_Dropbox {
 	const SCOPES     = 'account_info.read files.metadata.read files.content.read files.content.write';
 
 	/** Option rows a backup never contains (secrets of this connection). */
-	const DUMP_SKIP_RE = '/^(_transient_(timeout_)?)?nm_dropbox_/';
+	const DUMP_SKIP_RE = '/^((_transient_(timeout_)?)?nm_dropbox_|nm_crypt(_pass)?$)/';
 
 	/** Per-request cache of the access token. */
 	private static $access = '';

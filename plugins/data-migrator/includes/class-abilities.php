@@ -642,6 +642,7 @@ final class NM_Abilities {
 				'started' => self::iso( $run['created'] ?? 0 ),
 			) : null,
 			'total'     => count( $all ),
+			'client_note' => Noxpress_Safe::client_note(),
 			'backups'   => $rows,
 			'schedules' => self::schedule_rows(),
 			'exports'   => self::exports_list(),
@@ -673,6 +674,8 @@ final class NM_Abilities {
 			'status'    => (string) ( $m['status'] ?? '' ),
 			'scope'     => (string) ( $m['scope'] ?? '' ),
 			'note'      => (string) ( $m['note'] ?? '' ),
+			'home'      => (string) ( $m['home'] ?? '' ),
+			'origin'    => ! empty( $m['uploaded'] ) ? 'uploaded' : ( ! empty( $m['imported'] ) ? 'dropbox_import' : 'this_site' ),
 			'scheduled' => '' !== (string) ( $m['sched'] ?? '' ),
 			'encrypted' => ! empty( $m['enc'] ),
 			'size'      => (int) ( $m['size'] ?? 0 ),
@@ -844,6 +847,26 @@ final class NM_Abilities {
 	}
 
 	/**
+	 * Table prefixes longer than this site's that belong to another
+	 * WordPress install or network site: both {prefix}options and
+	 * {prefix}posts exist (1.7.0).
+	 */
+	private static function other_installs( array $all ): array {
+		global $wpdb;
+		$out = array();
+		foreach ( array_keys( $all ) as $t ) {
+			$t = (string) $t;
+			if ( strlen( $t ) > 7 && 'options' === substr( $t, -7 ) ) {
+				$pre = substr( $t, 0, -7 );
+				if ( strlen( $pre ) > strlen( $wpdb->prefix ) && 0 === strpos( $pre, $wpdb->prefix ) && isset( $all[ $pre . 'posts' ] ) ) {
+					$out[] = $pre;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Why a table may not be dropped, '' when it may (before the code
 	 * search). $all is every table of the database (self::tables()).
 	 */
@@ -863,6 +886,14 @@ final class NM_Abilities {
 		}
 		$short = substr( $name, strlen( $wpdb->prefix ) );
 		$all   = null === $all ? self::tables() : $all;
+		// 1.7.0: every table of another WordPress install or network site
+		// (a longer prefix with its own options and posts tables, with or
+		// without a trailing underscore) is refused, not only its core ones.
+		foreach ( self::other_installs( $all ) as $other ) {
+			if ( 0 === strpos( $name, $other ) ) {
+				return 'a table of another WordPress install or network site in this database (prefix ' . $other . ')';
+			}
+		}
 		foreach ( self::core_bases() as $base ) {
 			if ( $short === $base ) {
 				return 'a core table name with this site\'s prefix';
@@ -1149,6 +1180,7 @@ final class NM_Abilities {
 		}
 
 		return array(
+			'client_note'     => Noxpress_Safe::client_note(),
 			'prefix'          => $wpdb->prefix,
 			'tables'          => array(
 				'count'   => $sum['count'],
@@ -1362,8 +1394,13 @@ final class NM_Abilities {
 		if ( ! $m || 'done' !== ( $m['status'] ?? '' ) || empty( $m['db'] ) ) {
 			return new WP_Error( 'nm_backup', 'backup_id is not a finished backup with the database. Nothing changed.' );
 		}
-		if ( time() - (int) ( $m['created'] ?? 0 ) > DAY_IN_SECONDS ) {
-			return new WP_Error( 'nm_backup', 'backup_id is older than 24 hours: take a new one. Nothing changed.' );
+		// 1.7.0: only a backup this site made itself counts as the copy.
+		if ( ! empty( $m['imported'] ) || ! empty( $m['uploaded'] ) || empty( $m['job'] ) || untrailingslashit( (string) ( $m['home'] ?? '' ) ) !== untrailingslashit( home_url() ) ) {
+			return new WP_Error( 'nm_backup', 'backup_id was not made by this site (imported from Dropbox, uploaded, or of another address): take a new one. Nothing changed.' );
+		}
+		$age = time() - (int) ( $m['created'] ?? 0 );
+		if ( $age > DAY_IN_SECONDS || $age < -300 ) {
+			return new WP_Error( 'nm_backup', 'backup_id is older than 24 hours (or dated in the future): take a new one. Nothing changed.' );
 		}
 		if ( ! NM_Remote::has_local( $m ) && ! NM_Remote::in_dropbox( $m ) ) {
 			return new WP_Error( 'nm_backup', 'backup_id has no complete copy here or in Dropbox. Nothing changed.' );
@@ -1371,11 +1408,8 @@ final class NM_Abilities {
 		$sum  = self::manifest_summary( $m, NM_Remote::has_local( $m ) );
 		$have = is_array( $sum['rows'] ) ? array_keys( $sum['rows'] ) : null;
 		if ( null === $have ) {
-			// Before 1.5.0 a full or database backup held every table of the prefix.
-			if ( ! in_array( $m['scope'] ?? '', array( 'full', 'db' ), true ) ) {
-				return new WP_Error( 'nm_backup', 'Cannot tell whether backup_id holds these tables. Nothing changed.' );
-			}
-			return $id;
+			// 1.7.0: no list of tables, no proof: no guessing from the scope.
+			return new WP_Error( 'nm_backup', 'Cannot tell whether backup_id holds these tables: take a new one. Nothing changed.' );
 		}
 		$miss = array_diff( $names, $have );
 		if ( $miss ) {
@@ -1825,6 +1859,7 @@ final class NM_Abilities {
 			return new WP_Error( 'nm_args', 'Give at least one prefix.' );
 		}
 		$out = array(
+			'client_note' => Noxpress_Safe::client_note(),
 			'dry_run' => $dry,
 			'refused' => $refus,
 			'count'   => 0,
@@ -1960,6 +1995,7 @@ final class NM_Abilities {
 			}
 		}
 		$out = array(
+			'client_note' => Noxpress_Safe::client_note(),
 			'dry_run' => $dry,
 			'hooks'   => $go,
 			'events'  => array_map(

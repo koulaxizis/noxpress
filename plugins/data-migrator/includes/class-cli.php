@@ -111,8 +111,8 @@ final class NM_CLI {
 				'groups'  => implode( ',', (array) ( $m['groups'] ?? array() ) ),
 				'parts'   => count( (array) ( $m['parts'] ?? array() ) ),
 				'size'    => NM_Util::size( (float) ( $m['size'] ?? 0 ) ),
-				'home'    => $m['home'] ?? '',
-				'note'    => $m['note'] ?? '',
+				'home'    => self::clean( (string) ( $m['home'] ?? '' ) ),
+				'note'    => self::clean( (string) ( $m['note'] ?? '' ) ),
 				'enc'     => empty( $m['enc'] ) ? 'no' : 'yes',
 			);
 		}
@@ -178,15 +178,20 @@ final class NM_CLI {
 	 * <id>
 	 * : Backup id.
 	 *
-	 * [--password=<password>]
-	 * : The password of an encrypted backup. Default: the one in
-	 *   Settings (or NM_BACKUP_PASSWORD).
+	 * [--password]
+	 * : Ask for the password of an encrypted backup (typed without echo,
+	 *   or one line from STDIN). Default: the one in Settings (or
+	 *   NM_BACKUP_PASSWORD). The password itself is never an argument:
+	 *   other users of the server can read the process list.
+	 *
+	 * [--password-file=<file>]
+	 * : Read the password from the first line of this file.
 	 *
 	 * @param array $args  Positional.
 	 * @param array $assoc Options.
 	 */
 	public function verify( $args, $assoc ): void {
-		$an = $this->analyze( (string) $args[0], (string) ( $assoc['password'] ?? '' ) );
+		$an = $this->analyze( (string) $args[0], self::password( $assoc ) );
 		$this->print_checks( NM_Restore_Prep::checks( $an['result'] ) );
 		WP_CLI::success( 'The backup is readable.' );
 	}
@@ -227,9 +232,14 @@ final class NM_CLI {
 	 * [--salts]
 	 * : New security keys (everyone signs in again).
 	 *
-	 * [--password=<password>]
-	 * : The password of an encrypted backup. Default: the one in
-	 *   Settings (or NM_BACKUP_PASSWORD).
+	 * [--password]
+	 * : Ask for the password of an encrypted backup (typed without echo,
+	 *   or one line from STDIN). Default: the one in Settings (or
+	 *   NM_BACKUP_PASSWORD). The password itself is never an argument:
+	 *   other users of the server can read the process list.
+	 *
+	 * [--password-file=<file>]
+	 * : Read the password from the first line of this file.
 	 *
 	 * [--dry-run]
 	 * : Analyse and show the plan only.
@@ -241,7 +251,7 @@ final class NM_CLI {
 	 * @param array $assoc Options.
 	 */
 	public function restore( $args, $assoc ): void {
-		$an = $this->analyze( (string) $args[0], (string) ( $assoc['password'] ?? '' ) );
+		$an = $this->analyze( (string) $args[0], self::password( $assoc ) );
 		$o  = NM_Restore_Prep::defaults( $an['result'] );
 		if ( isset( $assoc['new-url'] ) ) {
 			$url = esc_url_raw( (string) $assoc['new-url'] );
@@ -272,9 +282,9 @@ final class NM_CLI {
 		$checks = NM_Restore_Prep::checks( $an['result'], $o );
 		$this->print_checks( $checks );
 		foreach ( (array) ( $an['result']['local'] ?? array() ) as $u => $n ) {
-			WP_CLI::log( sprintf( 'Local address %s (%d): %s', (string) $u, (int) $n, in_array( (string) $u, (array) $o['local'], true ) ? 'replaced' : 'kept (use --local to replace)' ) );
+			WP_CLI::log( sprintf( 'Local address %s (%d): %s', self::clean( (string) $u ), (int) $n, in_array( (string) $u, (array) $o['local'], true ) ? 'replaced' : 'kept (use --local to replace)' ) );
 		}
-		WP_CLI::log( sprintf( 'Address: %s → %s', (string) $an['result']['manifest']['site']['home'], untrailingslashit( (string) $o['home'] ) ) );
+		WP_CLI::log( sprintf( 'Address: %s → %s', self::clean( (string) $an['result']['manifest']['site']['home'] ), untrailingslashit( (string) $o['home'] ) ) );
 		WP_CLI::log( 'Database: ' . ( $o['db'] ? 'yes' : 'no' ) . ' · files: ' . ( $o['groups'] ? implode( ', ', $o['groups'] ) : 'none' ) );
 		if ( ! empty( $assoc['dry-run'] ) ) {
 			WP_CLI::success( 'Dry run: nothing changed.' );
@@ -489,10 +499,50 @@ final class NM_CLI {
 		return (array) NM_Storage::job( (string) $job['id'] );
 	}
 
+	/**
+	 * 1.7.0: text from a backup (note, address, manifest fields) without
+	 * control characters (C0, DEL, C1), so it cannot drive the terminal.
+	 */
+	private static function clean( string $s ): string {
+		return (string) preg_replace( '/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', '', $s );
+	}
+
+	/**
+	 * 1.7.0: the backup password from a hidden prompt, STDIN or a file;
+	 * never from a value on the command line. '' = the stored one.
+	 */
+	private static function password( array $assoc ): string {
+		if ( isset( $assoc['password-file'] ) ) {
+			$f   = (string) $assoc['password-file'];
+			$raw = is_file( $f ) && is_readable( $f ) ? (string) file_get_contents( $f ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( null === $raw ) {
+				WP_CLI::error( 'Cannot read --password-file.' );
+			}
+			return rtrim( (string) strtok( $raw . "\n", "\n" ), "\r" );
+		}
+		if ( ! isset( $assoc['password'] ) ) {
+			return '';
+		}
+		if ( true !== $assoc['password'] ) {
+			WP_CLI::error( 'Give --password without a value (you are asked for it) or --password-file=<file>: a password on the command line is visible to other users of the server.' );
+		}
+		$tty = function_exists( 'posix_isatty' ) && posix_isatty( STDIN );
+		if ( $tty ) {
+			@shell_exec( 'stty -echo 2>/dev/null' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.system_calls_shell_exec
+		}
+		fwrite( STDERR, 'Backup password: ' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+		$line = fgets( STDIN );
+		if ( $tty ) {
+			@shell_exec( 'stty echo 2>/dev/null' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.system_calls_shell_exec
+			fwrite( STDERR, "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+		}
+		return false === $line ? '' : rtrim( $line, "\r\n" );
+	}
+
 	private function print_checks( array $checks ): void {
 		$fail = false;
 		foreach ( $checks as $c ) {
-			WP_CLI::log( str_pad( strtoupper( (string) $c[0] ), 5 ) . ' ' . (string) $c[1] );
+			WP_CLI::log( str_pad( strtoupper( (string) $c[0] ), 5 ) . ' ' . self::clean( (string) $c[1] ) );
 			$fail = $fail || 'fail' === $c[0];
 		}
 		if ( $fail ) {

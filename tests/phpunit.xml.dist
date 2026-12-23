@@ -35,6 +35,9 @@
 		<testsuite name="magic-login">
 			<directory suffix="Test.php">magic-login</directory>
 		</testsuite>
+		<testsuite name="data-migrator">
+			<directory suffix="Test.php">data-migrator</directory>
+		</testsuite>
 		<testsuite name="site-bridge">
 			<directory suffix="Test.php">site-bridge</directory>
 		</testsuite>

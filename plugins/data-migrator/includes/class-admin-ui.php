@@ -907,6 +907,9 @@ final class NM_Admin_UI {
 			echo '<p class="nm-ok">' . esc_html__( 'Ο κωδικός ορίζεται στο wp-config.php (NM_BACKUP_PASSWORD).', 'data-migrator' ) . '</p></div>';
 			return;
 		}
+		if ( ! NM_Dropbox::salts_ok() ) {
+			echo '<p class="nm-err">' . esc_html__( 'Το wp-config.php δεν έχει πραγματικά κλειδιά (salts), οπότε ο κωδικός δεν μπορεί να φυλαχτεί εδώ κρυπτογραφημένος. Πρόσθεσε τα salts ή όρισε τον κωδικό με τη σταθερά NM_BACKUP_PASSWORD.', 'data-migrator' ) . '</p>';
+		}
 		$state = array(
 			'option'     => array( 'nm-ok', __( 'Υπάρχει αποθηκευμένος κωδικός (κρυπτογραφημένος με τα κλειδιά του wp-config.php).', 'data-migrator' ) ),
 			'none'       => array( 'description', __( 'Δεν έχει οριστεί κωδικός.', 'data-migrator' ) ),
@@ -941,7 +944,7 @@ final class NM_Admin_UI {
 			} elseif ( '1' !== self::post( 'pw_saved' ) ) {
 				$msgs[] = self::msg( 'error', __( 'Τσέκαρε ότι κράτησες τον νέο κωδικό σε ασφαλές μέρος. Δεν αποθηκεύτηκε.', 'data-migrator' ) );
 			} elseif ( ! NM_Settings::set_password( $new ) ) {
-				$msgs[] = self::msg( 'error', __( 'Δεν γίνεται σε αυτόν τον server: η PHP δεν έχει την επέκταση OpenSSL.', 'data-migrator' ) );
+				$msgs[] = self::msg( 'error', 'salts' === NM_Settings::$why ? __( 'Ο κωδικός δεν αποθηκεύτηκε: το wp-config.php δεν έχει πραγματικά κλειδιά (salts), οπότε δεν μπορεί να φυλαχτεί κρυπτογραφημένος. Πρόσθεσε τα salts ή όρισε τον κωδικό με τη σταθερά NM_BACKUP_PASSWORD.', 'data-migrator' ) : __( 'Δεν γίνεται σε αυτόν τον server: η PHP δεν έχει την επέκταση OpenSSL.', 'data-migrator' ) );
 			} else {
 				$msgs[] = self::msg( 'success', 'option' === $src ? __( 'Ο νέος κωδικός αποθηκεύτηκε. Τα παλιά κρυπτογραφημένα αντίγραφα ανοίγουν με τον παλιό.', 'data-migrator' ) : __( 'Ο κωδικός αποθηκεύτηκε.', 'data-migrator' ) );
 			}

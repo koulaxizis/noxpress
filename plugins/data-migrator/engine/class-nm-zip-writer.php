@@ -17,6 +17,8 @@
  * - With a password (state 'enc'), every entry is AES-256 encrypted in
  *   the WinZip AE-2 format (NM_Crypt). The password itself is never in
  *   the state: the caller gives it with set_password() every request.
+ *   1.7.0: each encrypted entry's central record also carries its name
+ *   tag (NM_Crypt::name_tag()), so its name is authenticated too.
  *
  * Names are UTF-8 (flag bit 11), always relative with forward slashes.
  */
@@ -125,17 +127,20 @@ final class NM_Zip_Writer {
 			}
 		}
 		$aes = -1;
+		$tag = '';
 		if ( ! empty( $this->st['enc'] ) && ! $plain ) {
-			$data = NM_Crypt::encrypt( $this->pw, $data );
+			$mk   = '';
+			$data = NM_Crypt::encrypt( $this->pw, $data, $mk );
 			$aes  = $meth;
 			$crc  = 0;
+			$tag  = NM_Crypt::name_tag( (string) $mk, $name );
 		}
 		$off = (int) $this->st['offset'];
 		$hdr = $this->local_header( $name, $meth, $mtime, $crc, strlen( $data ), $len, $aes );
 		if ( ! $this->put( $hdr . $data ) ) {
 			return false;
 		}
-		return $this->central( $name, $meth, $mtime, $crc, strlen( $data ), $len, $off, $aes );
+		return $this->central( $name, $meth, $mtime, $crc, strlen( $data ), $len, $off, $aes, $tag );
 	}
 
 	/**
@@ -253,7 +258,8 @@ final class NM_Zip_Writer {
 			$csize += NM_Crypt::OVERHEAD;
 		}
 		$this->st['cur'] = null;
-		if ( ! $this->central( $cur['name'], 0, $cur['mtime'], $cur['crc'], $csize, $cur['size'], (int) $cur['hdr'], '' !== $keys[0] ? 0 : -1 ) ) {
+		$tag = '' !== $keys[0] ? NM_Crypt::name_tag( $keys[1], (string) $cur['name'] ) : '';
+		if ( ! $this->central( $cur['name'], 0, $cur['mtime'], $cur['crc'], $csize, $cur['size'], (int) $cur['hdr'], '' !== $keys[0] ? 0 : -1, $tag ) ) {
 			return 'fail';
 		}
 		return 'done';
@@ -361,7 +367,8 @@ final class NM_Zip_Writer {
 		) . $name . $extra;
 	}
 
-	private function central( string $name, int $meth, int $mtime, int $crc, int $csize, int $usize, int $off, int $aes = -1 ): bool {
+	/** $tag: NM_Crypt::name_tag() of an encrypted entry (extra field 0x4e4d). */
+	private function central( string $name, int $meth, int $mtime, int $crc, int $csize, int $usize, int $off, int $aes = -1, string $tag = '' ): bool {
 		list( $t, $d ) = self::dos_time( $mtime );
 		$fields        = '';
 		if ( $usize >= 0xFFFFFFFF ) {
@@ -376,6 +383,9 @@ final class NM_Zip_Writer {
 		$extra = '' === $fields ? '' : pack( 'vv', 0x0001, strlen( $fields ) ) . $fields;
 		$need  = '' === $extra ? 20 : 45;
 		$extra .= self::aes_extra( $aes );
+		if ( '' !== $tag ) {
+			$extra .= pack( 'vv', 0x4e4d, strlen( $tag ) ) . $tag;
+		}
 		$rec   = pack(
 			'VvvvvvvVVVvvvvvVV',
 			0x02014b50,

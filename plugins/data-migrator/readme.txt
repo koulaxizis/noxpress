@@ -5,7 +5,7 @@ Tags: backup, restore, migration, clone, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -82,8 +82,8 @@ Full backup of a WordPress / WooCommerce site and restore on the same or another
 
 * `wp data-migrator backup [--scope=full|db|files] [--part-mb=<mb>] [--note=<text>] [--dest=local|both|remote]`
 * `wp data-migrator import <file>...`, `list`, `verify <id>`, `delete <id>`, `check`
-* `wp data-migrator restore <id> [--new-url=<url>] [--local] [--bare] [--db-only|--files-only] [--blog-public=<0|1>] [--salts] [--password=<password>] [--dry-run] [--yes]`
-* `verify` and `restore` take `--password=<password>` for an encrypted backup; without it they use the stored password.
+* `wp data-migrator restore <id> [--new-url=<url>] [--local] [--bare] [--db-only|--files-only] [--blog-public=<0|1>] [--salts] [--password | --password-file=<file>] [--dry-run] [--yes]`
+* `verify` and `restore` take `--password` (asks for it, without echo, or reads one line from STDIN) or `--password-file=<file>` for an encrypted backup; without either they use the stored password. A password is never given as a value on the command line, where other users of the server could read it.
 * `wp data-migrator undo`, `wp data-migrator finalize`
 * `wp data-migrator schedule list`, `wp data-migrator schedule run <id>`
 
@@ -128,6 +128,19 @@ Settings, jobs, work files, logs and any undo data are deleted, and so is the st
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.7.0 =
+* Security hardening of the installer: it puts a placeholder wp-config.php in place before any WordPress file goes live, adds rules against listing and downloading in the site folder (.htaccess, web.config, an empty index.php), moves the backup parts into its work folder once the key is given, and keeps that folder above the web root when it can (with a random name either way). It deletes the decrypted data when an install stops or the installer expires, and says where the backup parts are.
+* The installer changes its state under a lock; the language choice lives in a cookie.
+* Encrypted backups: the name of every file in the archive is now authenticated with the password too (a tag in the ZIP's central directory, which 7-Zip, WinZip and macOS skip). The restore, the analysis and the installer refuse a file whose name does not match; older encrypted backups still restore as before.
+* The analysis checks the parts against the checksums of the encrypted manifest, and the disk space for the database before it unpacks it.
+* Archive reading never unpacks more than an entry's stated size, checks that each entry of the directory points to the file of the same name, and refuses names with control characters; the undo journal is read exactly as it is written.
+* The SQL chunks of a restore are deleted as soon as they are imported.
+* The backup password is stored only when wp-config.php has real salts (otherwise use NM_BACKUP_PASSWORD); the option is now nm_crypt_pass (moved over automatically) and is never in a backup.
+* drop-tables refuses every table of another WordPress install or network site in the same database, and accepts as the copy before a drop only a recent backup that this site made itself, with its list of tables. The backups ability shows each backup's address and origin.
+* Reading backups in Dropbox marks a local backup as stored there only when the content of every part matches.
+* WP-CLI: `--password` now asks for the password (or reads it from STDIN) and `--password-file=<file>` reads it from a file; a password given as a value on the command line is refused. Notes and addresses from a backup are printed without control characters, and imported notes are cleaned.
+* Ability output that lists text written elsewhere (backups, db-health, delete-options, unschedule-cron) says so for AI clients.
 
 = 1.6.0 =
 * `data-migrator/db-health`: a table counts as used only when a code file (php, inc, sql) of an active plugin, mu-plugin or theme names it. A data file such as a JSON list of other plugins' tables (WP-Optimize's plugin.json) no longer marks hundreds of tables "in_use". A table that only an inactive plugin or theme names gets the new verdict `named_by_inactive`, with the file; `drop-tables` drops it only with `allow_inactive: true`.

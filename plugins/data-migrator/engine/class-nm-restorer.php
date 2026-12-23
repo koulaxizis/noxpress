@@ -204,6 +204,8 @@ final class NM_Restorer {
 				return $this->fail( NM_Util::tf( 'Το αρχείο %s δεν διαβάζεται ως ZIP.', basename( (string) $parts[ $ss['part'] ] ) ) );
 			}
 			$zr->set_password( $pw );
+			// 1.7.0: the manifest says every encrypted entry carries its name tag.
+			$zr->require_names( '' !== $pw && ! empty( $this->job['manifest']['names'] ) );
 			$lh = @fopen( $list, 'ab' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 			$e  = $zr->entry_at( (int) $ss['pos'], $next );
 			while ( $e ) {
@@ -322,6 +324,9 @@ final class NM_Restorer {
 			$this->job['report']['tables']    = count( $im->st['temp'] );
 			$this->job['report']['replaced']  = (int) $im->st['repl'];
 			$this->job['report']['collation'] = $im->st['collation'];
+			// 1.7.0: the SQL chunks are in the temporary tables now; the
+			// plain copy of the dump does not wait for the end.
+			NM_Util::rrmdir( (string) $this->job['work']['db'], (string) $this->job['work']['guard'] );
 			return 'next';
 		}
 		return 'more';
@@ -713,6 +718,26 @@ final class NM_Restorer {
 		}
 	}
 
+	/**
+	 * 1.7.0: the journal read the way it is written: lines end in "\n" only,
+	 * so a name can never lose a character (file() also drops a "\r").
+	 */
+	private static function journal_lines( string $journal ): array {
+		$out = array();
+		$fh  = is_file( $journal ) ? @fopen( $journal, 'rb' ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( ! $fh ) {
+			return $out;
+		}
+		while ( ( $line = fgets( $fh ) ) !== false ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+			$line = rtrim( $line, "\n" );
+			if ( '' !== $line ) {
+				$out[] = $line;
+			}
+		}
+		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		return $out;
+	}
+
 	/** Undo: tables first (one RENAME), then the files journal backwards. */
 	private function rollback(): string {
 		$rb = (array) ( $this->job['rb'] ?? array() ) + array(
@@ -759,8 +784,7 @@ final class NM_Restorer {
 
 		// Files: journal lines from the last to the first.
 		$journal = (string) $this->job['work']['journal'];
-		$lines   = is_file( $journal ) ? file( $journal, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) : array();
-		$lines   = is_array( $lines ) ? $lines : array();
+		$lines   = self::journal_lines( $journal );
 		$i       = $rb['files'] < 0 ? count( $lines ) - 1 : (int) $rb['files'];
 		$keep    = (string) $this->job['work']['rollback'];
 		for ( ; $i >= 0; $i-- ) {
