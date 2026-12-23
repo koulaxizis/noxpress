@@ -86,6 +86,7 @@ $rs_uninstall_options = array(
 	'rs_production_flows',   // 1.21.0: v2 steps per board (from orOS).
 	'rs_copies',             // 1.19.0: copies register («RS Αντίτυπα»).
 	'rs_exclude_log',        // 1.23.0: «Εκτός ποσοστών» log.
+	'rs_rate_overrides',     // 1.27.0: «Υπολογισμός με άλλο συντελεστή %».
 );
 
 // 1.15.0: one option per month of statements (rs_stmt_m_YYYY-MM), listed in rs_stmt_months.

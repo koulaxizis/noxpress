@@ -370,7 +370,7 @@ final class RS_Emails {
 	 * 1.10.0: The figures of one beneficiary's monthly report (the email
 	 * and the revenue-splitter/monthly-preview ability show the same).
 	 *
-	 * @return array{share:float,remaining:float,rows:array<int,array{title:string,qty:int,amount:float,pct:float}>}
+	 * @return array{share:float,withholding:float,remaining:float,deductions:array,rows:array<int,array{title:string,qty:int,amount:float,pct:float}>}
 	 */
 	public static function monthly_data( string $who, string $start, string $end ): array {
 
@@ -382,11 +382,13 @@ final class RS_Emails {
 		);
 
 		$share = 0.0;
+		$wh    = 0.0; // 1.27.0: rate override withholding of the month.
 		$rows  = array();
 		foreach ( $report['products'] as $p ) {
 			foreach ( $p['splits'] as $s ) {
 				if ( $s['name'] === $who ) {
 					$share += (float) $s['amount'];
+					$wh    += (float) ( $s['withholding'] ?? 0 );
 					$rows[] = array(
 						'title'  => (string) $p['title'],
 						'qty'    => (int) $p['qty'],
@@ -419,6 +421,15 @@ final class RS_Emails {
 
 		// 1.17.0: the month's deductions, listed in the email.
 		$deductions = array();
+		// 1.27.0: the rate override's withholding first, with its reason.
+		$wh = round( $wh, 2 );
+		if ( $wh > 0.004 ) {
+			$deductions[] = array(
+				'date'   => $end,
+				'text'   => RS_Rate_Override::label( $who ) . ': ' . RS_Rate_Override::reason( $who ),
+				'amount' => $wh,
+			);
+		}
 		foreach ( array_reverse( RS_Ledger::for_beneficiary( $who, 'expense' ) ) as $e ) {
 			if ( $e['date'] >= $start && $e['date'] <= $end ) {
 				$deductions[] = array(
@@ -431,6 +442,7 @@ final class RS_Emails {
 
 		return array(
 			'share'      => round( $share, 2 ),
+			'withholding' => $wh,
 			'remaining'  => $remain,
 			'rows'       => $rows,
 			'deductions' => $deductions,

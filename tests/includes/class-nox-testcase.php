@@ -14,6 +14,7 @@ abstract class Nox_TestCase extends WP_UnitTestCase {
 	const STATIC_CACHES = array(
 		'RS_Ledger'        => array( 'all_cache' => null ),
 		'RS_Beneficiaries' => array( 'names_cache' => null ),
+		'RS_Rate_Override' => array( 'cache' => null ),
 		'RS_Admin_UI'      => array( 'channels_cache' => null, 'default_channel_cache' => null ),
 		'DSR_Rules'        => array( 'cache' => null ),
 		'DSR_Settings'     => array( 'cache' => null ),

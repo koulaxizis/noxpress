@@ -291,7 +291,8 @@ final class RS_Quick_Answers {
 		// ---------- Money ----------
 		$sales_l = (float) ( RS_Reports::lifetime_beneficiaries()[ $who ] ?? 0.0 );
 		$income  = RS_Ledger::sum( $who, '2000-01-01', $today, 'income', true );
-		$expense = RS_Ledger::sum( $who, '2000-01-01', $today, 'expense' );
+		$wh_all  = RS_Rate_Override::withheld( $who, '2000-01-01', $today ); // 1.27.0.
+		$expense = round( RS_Ledger::sum( $who, '2000-01-01', $today, 'expense' ) + $wh_all, 2 );
 		$paid    = RS_Ledger::sum( $who, '2000-01-01', $today, 'payment' );
 		$add(
 			'm_owed',
@@ -383,14 +384,20 @@ final class RS_Quick_Answers {
 		}
 		$add( 'm_paid', $items, 'rs-history' );
 
-		if ( empty( $by_type['expense'] ) ) {
+		if ( empty( $by_type['expense'] ) && $wh_all < 0.005 ) {
 			$items = array( array( 'pid' => 0, 'text' => __( 'Δεν έχει γίνει καμία κράτηση.', 'revenue-splitter' ) ) );
+		} elseif ( empty( $by_type['expense'] ) ) {
+			$items = array();
 		} else {
 			/* translators: 1: amount, 2: number of entries */
 			$items = array( array( 'pid' => 0, 'text' => sprintf( __( 'Συνολικά %1$s (εγγραφές: %2$s). Οι πιο πρόσφατες:', 'revenue-splitter' ), $cur( $expense ), number_format_i18n( count( $by_type['expense'] ) ) ) ) );
 			foreach ( array_slice( $by_type['expense'], 0, self::LIST_MAX ) as $e ) {
 				$items[] = $entry( $e );
 			}
+		}
+		// 1.27.0: the rate override's withholding, all time, with its reason.
+		if ( $wh_all >= 0.005 ) {
+			array_unshift( $items, array( 'pid' => 0, 'text' => RS_Rate_Override::label( $who ) . ': ' . $cur( $wh_all ) . ' (' . RS_Rate_Override::reason( $who ) . ')' ) );
 		}
 		$add( 'm_ded', $items, 'rs-history' );
 

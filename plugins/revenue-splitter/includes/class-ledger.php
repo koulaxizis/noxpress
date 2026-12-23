@@ -188,10 +188,12 @@ final class RS_Ledger {
 	 * 1.17.0: what the ledger adds to a beneficiary's balance in
 	 * [start, end]: other income − deductions − payments. The one place
 	 * the balance formula lives (balance = sales share + net()).
+	 * 1.27.0: also minus the withholding of a rate override on the sales
+	 * of [start, end] (RS_Rate_Override, 0 without a setting).
 	 */
 	public static function net( string $who, string $start, string $end ): float {
 
-		$total = 0.0;
+		$total = class_exists( 'RS_Rate_Override' ) ? -1 * RS_Rate_Override::withheld( $who, $start, $end ) : 0.0;
 
 		foreach ( self::for_beneficiary( $who ) as $e ) {
 			if ( $e['date'] < $start || $e['date'] > $end ) {
@@ -201,6 +203,16 @@ final class RS_Ledger {
 		}
 
 		return round( $total, 2 );
+	}
+
+	/**
+	 * 1.27.0: all deductions in [start, end]: the ledger's «Κράτηση»
+	 * entries plus the withholding of a rate override on that period's
+	 * sales. For the places that show one «Κρατήσεις» figure.
+	 */
+	public static function deductions( string $who, string $start, string $end ): float {
+		$w = class_exists( 'RS_Rate_Override' ) ? RS_Rate_Override::withheld( $who, $start, $end ) : 0.0;
+		return round( self::sum( $who, $start, $end, 'expense' ) + $w, 2 );
 	}
 
 	/**

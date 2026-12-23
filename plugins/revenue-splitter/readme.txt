@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.26.8
+Stable tag: 1.27.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -16,6 +16,7 @@ Split WooCommerce revenue between beneficiaries, with per-product VAT removal, a
 Revenue Splitter is built for publishers and shops that owe a share of each sale to authors, partners or other beneficiaries.
 
 * **Per-product VAT removal** – a VAT rate per product (or a global default) is extracted from the line gross ("from inside": gross × rate / (100 + rate)).
+* **Calculation with another rate** (1.27.0) – per beneficiary, optional: from a start date, the difference between the share computed with the product's VAT and the share computed with a higher rate (e.g. 24 %) is kept by the shop as its own line «Κράτηση εκδότριας», with a reason the creator sees in statements, the monthly email and the portal. Product VAT, orders and other beneficiaries are untouched. Off by default.
 * **Beneficiary splits** – global default split plus an optional per-product override; percentages must sum to 100%. Amounts are reconciled to the cent (largest remainder).
 * **Dashboard** – period presets or custom range, multi-product and beneficiary filters, per-product table (full price / discounted / free copies, average discount, coupons, stock), VAT by rate, per-channel table, beneficiary accounting (period and lifetime balance) and a 6/12-month trend chart. Exports to CSV, XLS, HTML and JSON.
 * **Refunds** – refunds are netted out per line item; amount-only refunds (without line items) are distributed proportionally across the order's product lines.
@@ -65,6 +66,10 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.27.0 =
+* New per-beneficiary setting «Υπολογισμός με άλλο συντελεστή %» in Settings (rate, start date, reason; empty = off). For sales from the start date, when the rate is higher than the product's VAT, the difference between the share computed with the product's VAT and with that rate is kept as «Κράτηση εκδότριας (συντελεστής X%)»: shown as its own line in monthly statements and their PDF, the monthly email, the Author Portal (balance and CSV) and «Γρήγορες ερωτήσεις», and counted in the deductions of the admin balances, wp rs balance, the balances ability and REST route. Payable = share − withholding. Product VAT, orders, splits and other beneficiaries are unchanged; statements already sent are never rewritten.
+* Reports: each split and each beneficiary row carry a `withholding` field (0 without the setting).
 
 = 1.26.8 =
 * Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.

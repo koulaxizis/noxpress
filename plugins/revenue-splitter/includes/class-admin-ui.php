@@ -112,6 +112,7 @@ final class RS_Admin_UI {
 		'rs_default_channel', // v1.3.8 (#7 στάδιο 3).
 		'rs_beneficiary_emails', // vNext (#2): emails δικαιούχων.
 		'rs_email_reports',     // vNext (#1): opt-in μηνιαίας αναφοράς.
+		'rs_rate_overrides',    // 1.27.0: «Υπολογισμός με άλλο συντελεστή %».
 	);
 
 	/** @var array|null Per-request cache: χρώματα δικαιούχων. */
@@ -600,7 +601,8 @@ final class RS_Admin_UI {
 			}
 			// 1.17.0: deductions in their own column; balances via net().
 			$inc_p = RS_Ledger::sum( $name, $per['start'], $per['end'], 'income', true );
-			$exp_p = RS_Ledger::sum( $name, $per['start'], $per['end'], 'expense' );
+			// 1.27.0: with the withholding of a rate override (RS_Rate_Override).
+			$exp_p = RS_Ledger::deductions( $name, $per['start'], $per['end'] );
 			$pay_p = RS_Ledger::sum( $name, $per['start'], $per['end'], 'payment' );
 			$life  = ( $lifetime[ $name ] ?? 0.0 );
 
@@ -898,7 +900,11 @@ final class RS_Admin_UI {
 						</td>
 						<td class="num"><?php echo esc_html( $cur( $a['sales'] ) ); ?></td>
 						<td class="num"><?php echo esc_html( $cur( $a['inc'] ) ); ?></td>
-						<td class="num">−<?php echo esc_html( $cur( $a['exp'] ) ); ?></td>
+						<td class="num">−<?php echo esc_html( $cur( $a['exp'] ) ); ?>
+							<?php if ( class_exists( 'RS_Rate_Override' ) && null !== RS_Rate_Override::get( $a['name'] ) ) : ?>
+								<br /><span class="description"><?php echo esc_html( RS_Rate_Override::label( $a['name'] ) ); ?></span>
+							<?php endif; ?>
+						</td>
 						<td class="num">−<?php echo esc_html( $cur( $a['pay'] ) ); ?></td>
 						<td class="num"><strong class="<?php echo esc_attr( $a['remain'] < 0 ? 'rs-neg' : '' ); ?>"><?php echo esc_html( $cur( $a['remain'] ) ); ?></strong></td>
 						<td class="num"><strong class="<?php echo esc_attr( $a['life'] < 0 ? 'rs-neg' : '' ); ?>"><?php echo esc_html( $cur( $a['life'] ) ); ?></strong></td>
@@ -1103,6 +1109,9 @@ final class RS_Admin_UI {
 				<?php foreach ( $email_people as $ep ) : ?>
 					<input type="hidden" name="rs_ben_email_name[<?php echo esc_attr( md5( $ep ) ); ?>]" value="<?php echo esc_attr( $ep ); ?>" />
 				<?php endforeach; ?>
+
+				<?php // ---------- 1.27.0: Υπολογισμός με άλλο συντελεστή % ---------- ?>
+				<?php RS_Rate_Override::render_settings( RS_Beneficiaries::collect_names() ); ?>
 
 				<h2 class="rs-h2"><?php esc_html_e( 'Έναρξη καταγραφής πωλήσεων', 'revenue-splitter' ); ?></h2>
 				<p>
@@ -1417,6 +1426,9 @@ final class RS_Admin_UI {
 
 		// 1.24.0: «Γρήγορες ερωτήσεις» (questions shown, fair channels).
 		RS_Quick_Answers::save_settings();
+
+		// 1.27.0: «Υπολογισμός με άλλο συντελεστή %».
+		$notices = array_merge( $notices, RS_Rate_Override::save_from_post() );
 
 		// Το default κανάλι επηρεάζει την ομαδοποίηση «Ανά κανάλι» στα
 		// cached reports (RS_Reports::run) — απαιτείται invalidate.
@@ -2026,6 +2038,17 @@ final class RS_Admin_UI {
 				}
 			} else {
 				$notes[] = array( 'type' => 'error', 'text' => __( 'Μη έγκυρο blob emails δικαιούχων.', 'revenue-splitter' ) );
+			}
+		}
+
+		// ---- 1.27.0: «Υπολογισμός με άλλο συντελεστή %» (only valid entries kept) ----
+		if ( isset( $opts['rs_rate_overrides'] ) ) {
+			$raw_o = $opts['rs_rate_overrides'];
+			$dec_o = is_string( $raw_o ) && '' !== $raw_o ? json_decode( $raw_o, true ) : array();
+			if ( is_array( $dec_o ) ) {
+				RS_Rate_Override::write( $dec_o );
+			} else {
+				$notes[] = array( 'type' => 'error', 'text' => __( 'Μη έγκυρο blob «Υπολογισμός με άλλο συντελεστή %».', 'revenue-splitter' ) );
 			}
 		}
 
@@ -2709,12 +2732,17 @@ final class RS_Admin_UI {
 
 		$splits = array();
 		foreach ( $p['splits'] as $s ) {
-			$splits[] = sprintf(
+			$cell = sprintf(
 				'%s %s%% · %s',
 				(string) $s['name'],
 				number_format( (float) $s['percent'], 1, ',', '.' ),
 				number_format( (float) $s['amount'], 2, ',', '.' )
 			);
+			// 1.27.0: the rate override's withholding of this row.
+			if ( (float) ( $s['withholding'] ?? 0 ) > 0.004 ) {
+				$cell .= ' − ' . number_format( (float) $s['withholding'], 2, ',', '.' ) . ' (' . ( class_exists( 'RS_Rate_Override' ) ? RS_Rate_Override::label( (string) $s['name'] ) : '' ) . ')';
+			}
+			$splits[] = $cell;
 		}
 
 		return array(

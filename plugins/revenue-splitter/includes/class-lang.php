@@ -1004,5 +1004,16 @@ class RS_Lang {
 		'Λεπτομέρειες πιο κάτω' => 'Details below',
 		'Οι απαντήσεις μετρούν από %s, την αρχή καταγραφής των πωλήσεων, και βγαίνουν από τα ίδια στοιχεία με τους πίνακες της σελίδας.' => 'The answers count from %s, when sales recording started, and come from the same data as the tables on this page.',
 		'Οι απαντήσεις μετρούν από την αρχή καταγραφής των πωλήσεων και βγαίνουν από τα ίδια στοιχεία με τους πίνακες της σελίδας.' => 'The answers count from when sales recording started and come from the same data as the tables on this page.',
+		// 1.27.0: «Υπολογισμός με άλλο συντελεστή %».
+		'Κράτηση εκδότριας για τη φορολογική της επιβάρυνση, επειδή για την αμοιβή δεν εκδίδεται παραστατικό' => 'Kept by the publisher for its own tax cost, because no invoice or receipt is issued for the fee',
+		'Κράτηση εκδότριας (συντελεστής %s)' => 'Publisher\'s withholding (rate %s)',
+		'Υπολογισμός με άλλο συντελεστή %' => 'Calculation with another rate %',
+		'Για δικαιούχο που πληρώνεται χωρίς παραστατικό: το μερίδιό του υπολογίζεται όπως πάντα, και η διαφορά από τον υπολογισμό με τον συντελεστή που γράφεις εδώ κρατιέται ως ξεχωριστή γραμμή «Κράτηση εκδότριας», με την αιτιολογία που βλέπει ο δημιουργός. Ισχύει για πωλήσεις από την ημερομηνία έναρξης και μόνο όταν ο συντελεστής είναι μεγαλύτερος από τον ΦΠΑ του προϊόντος. Ο ΦΠΑ των προϊόντων, οι παραγγελίες και οι άλλοι δικαιούχοι δεν αλλάζουν. Κενό = όπως πριν.' => 'For a beneficiary paid without an invoice or receipt: the share is computed as always, and the difference to the same share computed with the rate written here is kept as its own line «Publisher\'s withholding», with the reason the creator sees. It applies to sales from the start date, and only when the rate is higher than the product\'s VAT. Product VAT, orders and other beneficiaries do not change. Empty = as before.',
+		'Συντελεστής %' => 'Rate %',
+		'Ισχύει από' => 'Applies from',
+		'Αιτιολογία (τη βλέπει ο δημιουργός)' => 'Reason (the creator sees it)',
+		'Υπολογισμός με άλλο συντελεστή: χρειάζεται συντελεστής 0–100 και ημερομηνία έναρξης (%s). Η προηγούμενη ρύθμιση έμεινε.' => 'Calculation with another rate: a rate of 0–100 and a start date are needed (%s). The previous setting was kept.',
+		'Μη έγκυρο blob «Υπολογισμός με άλλο συντελεστή %».' => 'Invalid «Calculation with another rate %» blob.',
+		'%1$s: −%2$s. %3$s.' => '%1$s: −%2$s. %3$s.',
 	);
 }
