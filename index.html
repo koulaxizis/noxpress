@@ -625,6 +625,8 @@ footer .heart { color: var(--accent-bright); }
 	font-size: var(--fs-small);
 }
 .vid-dialog .vid-title { font-weight: 600; }
+.vid-dialog .vid-credit { flex: 1; color: var(--muted); }
+.vid-dialog .vid-credit a { color: inherit; }
 .vid-dialog .vid-close {
 	background: none;
 	border: 1px solid var(--border);
@@ -722,7 +724,7 @@ section.install { padding-bottom: 120px; }
 			<div class="support-row">
 				<a class="hero-cta" href="#plugins" data-i18n="hero_browse">Browse the plugins</a>
 				<a class="video-cta" href="media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" data-i18n="video_hub">▶ Tour of the Noxpress hub</a>
-				<a class="video-cta" href="media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-i18n="video_suite">▶ The whole suite in under a minute</a>
+				<a class="video-cta" href="media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-video-credit="Music made in orOS Studio with NULL JSFX" data-video-licence="/media/videos/suite-music-LICENSE.txt" data-i18n="video_suite">▶ The whole suite in under a minute</a>
 			</div>
 			<p class="hub-line" data-i18n="hub_line">One “Noxpress” hub in WP admin installs, updates and removes the plugins, one at a time or all at once, from signed releases, on the Stable or Beta channel you choose. <a href="#install">How to install</a></p>
 			<p class="download-count" id="download-count" hidden></p>
@@ -2230,6 +2232,7 @@ section.install { padding-bottom: 120px; }
 	<video id="vidPlayer" controls playsinline preload="none"></video>
 	<div class="vid-bar">
 		<span class="vid-title" id="vidTitle"></span>
+		<span class="vid-credit" id="vidCredit" hidden></span>
 		<button type="button" class="vid-close" id="vidClose" data-i18n="video_close">Close</button>
 	</div>
 </dialog>
@@ -3495,6 +3498,20 @@ section.install { padding-bottom: 120px; }
 	var player = document.getElementById('vidPlayer');
 	if (!dlg || !player || typeof dlg.showModal !== 'function') { return; }
 	var title = document.getElementById('vidTitle');
+	var credit = document.getElementById('vidCredit');
+	/* A video whose music has its own licence (Bible §13: suite trailer,
+	 * CC BY-NC-SA 4.0) names it in the bar, with a link to the licence. */
+	function setCredit(link) {
+		var text = link.getAttribute('data-video-credit');
+		credit.textContent = '';
+		credit.hidden = !text;
+		if (!text) { return; }
+		credit.appendChild(document.createTextNode(text + ' · '));
+		var a = document.createElement('a');
+		a.href = link.getAttribute('data-video-licence') || '';
+		a.textContent = 'CC BY-NC-SA 4.0';
+		credit.appendChild(a);
+	}
 	function stop() {
 		player.pause();
 		player.removeAttribute('src');
@@ -3508,6 +3525,7 @@ section.install { padding-bottom: 120px; }
 			e.preventDefault();
 			var id = this.getAttribute('data-video');
 			title.textContent = this.getAttribute('data-video-title') || '';
+			setCredit(this);
 			player.poster = '/media/videos/' + id + '.webp';
 			player.src = '/media/videos/' + id + '.mp4';
 			dlg.showModal();
