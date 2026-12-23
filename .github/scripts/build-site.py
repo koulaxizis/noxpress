@@ -23,9 +23,11 @@ This script writes what is derived from it and from the repo:
      the Greek text without JavaScript.
   5. The plugin count at the start of the tagline (`tagline`, EN and EL, and
      the page's default text), from the number of plugin cards.
+  6. llms.txt (llmstxt.org): what Noxpress is, how to install it and every
+     plugin with its description and version, for AI assistants.
 
 Usage:
-  build-site.py            write index.html and el/index.html
+  build-site.py            write index.html, el/index.html, README.md and llms.txt
   build-site.py --check    write nothing; report what is stale. Exit 1 only on
                            errors that need a person (a card without category,
                            an EN key missing from EL...). Stale generated parts
@@ -268,6 +270,44 @@ def readme_list(manifest):
     return '\n'.join(out)
 
 
+def llms_txt(manifest, page):
+    """llms.txt (llmstxt.org): what the site is, for AI assistants, from the same sources as the cards."""
+    m = re.search(r'<p class="tagline" data-i18n="tagline">(.*?)</p>', page, re.S)
+    tagline = re.sub(r'<[^>]+>', '', m.group(1)).strip() if m else 'Free WordPress and WooCommerce plugins.'
+    out = ['# Noxpress', '', '> %s' % htmlmod.unescape(tagline), '',
+           'Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or tracking. '
+           'Every plugin works on its own on any WordPress theme; together they share one "Noxpress" menu in WP admin, '
+           'with a hub that installs, updates and removes them from signed releases (Stable or Beta channel). '
+           'Every plugin speaks English and Greek. New releases ship as beta until they are tested on a live shop.', '',
+           '## Install', '',
+           '- [Install in three steps](%s/#install): download any plugin .zip (each one carries the hub), upload it under Plugins > Add New Plugin > Upload Plugin, then open the Noxpress menu.' % SITE,
+           '- [All releases with notes](%s/releases)' % REPO,
+           '- [Source code](%s)' % REPO, '']
+    for key, (label, _) in CATS.items():
+        rows = sorted((s for s in manifest if manifest[s].get('cat') == key), key=lambda s: manifest[s].get('name', s).lower())
+        if not rows:
+            continue
+        out += ['## %s' % label, '']
+        for slug in rows:
+            e = manifest[slug]
+            desc = re.sub(r'\s+', ' ', e.get('desc_en', '')).strip()
+            st = e.get('stable') if isinstance(e.get('stable'), dict) else {}
+            be = e.get('beta') if isinstance(e.get('beta'), dict) else {}
+            vers = []
+            if st.get('version'):
+                vers.append('stable %s' % st['version'])
+            if be.get('version') and be.get('version') != st.get('version'):
+                vers.append('beta %s' % be['version'])
+            ver = ', '.join(vers)
+            out.append('- [%s](%s/#%s): %s%s' % (e.get('name', slug), SITE, slug, desc, (' (%s)' % ver) if ver else ''))
+        out.append('')
+    out += ['## Optional', '',
+            '- [Greek version of the site](%s/el/)' % SITE,
+            '- [Support the work](%s/support/): merch, a one-time donation or paid services; nothing is unlocked.' % SITE,
+            '- [Privacy](%s/privacy/)' % SITE, '']
+    return '\n'.join(out)
+
+
 # --- Greek page --------------------------------------------------------------
 
 def dictionaries(page):
@@ -389,6 +429,8 @@ def build_el(page, manifest, errors, warnings):
     title = htmlmod.escape(d['TITLE_EL'], quote=False)
     desc = htmlmod.escape(d['DESC_EL'], quote=True)
     out = out.replace('<html lang="en">', '<html lang="el">', 1)
+    pre = '<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>'
+    out = out.replace(pre, pre + '\n' + pre.replace('inter-latin', 'inter-greek'), 1)
     out = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % title, out, count=1, flags=re.S)
     out = re.sub(r'<meta name="description" content="[^"]*"', lambda m: '<meta name="description" content="%s"' % desc, out, count=1)
     out = re.sub(r'<meta property="og:title" content="[^"]*"', lambda m: '<meta property="og:title" content="%s"' % title, out, count=1)
@@ -436,6 +478,8 @@ def main():
     old_readme = read('README.md') if os.path.exists(os.path.join(ROOT, 'README.md')) else ''
     readme = README_RE.sub(lambda m: m.group(1) + readme_list(manifest) + m.group(2), old_readme, count=1)
     old_el = read('el/index.html') if os.path.exists(os.path.join(ROOT, 'el', 'index.html')) else ''
+    llms = llms_txt(manifest, page)
+    old_llms = read('llms.txt') if os.path.exists(os.path.join(ROOT, 'llms.txt')) else ''
 
     if args.check:
         if page != src:
@@ -444,6 +488,8 @@ def main():
             warnings.append('README.md: the plugin list is stale (rebuilt on main by «Site build»)')
         if el != old_el:
             warnings.append('el/index.html is stale (rebuilt on main by «Site build»)')
+        if llms != old_llms:
+            warnings.append('llms.txt is stale (rebuilt on main by «Site build»)')
     else:
         if page != src:
             write('index.html', page)
@@ -454,6 +500,9 @@ def main():
         if el != old_el:
             write('el/index.html', el)
             print('el/index.html: updated')
+        if llms != old_llms:
+            write('llms.txt', llms)
+            print('llms.txt: updated')
 
     for w in warnings:
         print('::warning::' + w if os.environ.get('GITHUB_ACTIONS') else 'warning: ' + w)
