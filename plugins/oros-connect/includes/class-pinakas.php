@@ -626,8 +626,18 @@ final class ORC_Pinakas {
 		return $items;
 	}
 
+	/**
+	 * Consignment totals (open, copies, value, overdue, to collect), or null.
+	 * 1.10.6: they come from trade-accounts/status, its «consignments» block;
+	 * consignment-summary lists products and has no totals.
+	 */
+	private static function consign_totals(): ?array {
+		$st = self::run( 'trade-accounts/status', array() );
+		return is_array( $st ) && isset( $st['consignments'] ) && is_array( $st['consignments'] ) ? $st['consignments'] : null;
+	}
+
 	private static function rule_ta_overdue( string $lang ): array {
-		$s = self::run( 'trade-accounts/consignment-summary', array() );
+		$s = self::consign_totals();
 		if ( ! is_array( $s ) || empty( $s['overdue'] ) ) {
 			return array();
 		}
@@ -645,7 +655,7 @@ final class ORC_Pinakas {
 	}
 
 	private static function rule_ta_collect( string $lang ): array {
-		$s = self::run( 'trade-accounts/consignment-summary', array() );
+		$s = self::consign_totals();
 		$v = is_array( $s ) && isset( $s['to_collect'] ) ? (float) $s['to_collect'] : 0.0;
 		if ( $v < 0.01 ) {
 			return array();
@@ -1151,7 +1161,7 @@ final class ORC_Pinakas {
 	}
 
 	private static function w_consignments( string $lang ): ?array {
-		$s = self::run( 'trade-accounts/consignment-summary', array() );
+		$s = self::consign_totals();
 		if ( ! is_array( $s ) || ! isset( $s['consignments'] ) ) {
 			return null;
 		}

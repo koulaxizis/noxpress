@@ -5,7 +5,7 @@ Tags: oros, newsletter, signup form, woocommerce, offers
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.10.5
+Stable tag: 1.10.6
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -103,6 +103,9 @@ The settings, the send log, queued sends, the last offers import and the transie
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.10.6 =
+* The consignments widget and the overdue / to collect attention signals read the totals of Trade Accounts again (they showed no data).
 
 = 1.10.5 =
 * Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
