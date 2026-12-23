@@ -1,0 +1,10 @@
+Music of the videos in media/videos/ (every plugin video, the hub tour
+and the suite trailer)
+
+Music made in orOS Studio with NULL JSFX.
+Licence: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+The plugin videos and the hub tour use two seamless loops (calm and
+lively); the suite trailer has its own score. This licence covers only
+the soundtracks. The rest of this repository, the picture of every
+video included, is MIT (see LICENSE).

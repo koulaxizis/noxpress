@@ -726,7 +726,7 @@ section.install { padding-bottom: 120px; }
 			<div class="support-row">
 				<a class="hero-cta" href="#plugins" data-i18n="hero_browse">Δες τα plugins</a>
 				<a class="video-cta" href="/media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" data-i18n="video_hub">▶ Ξενάγηση στο hub του Noxpress</a>
-				<a class="video-cta" href="/media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-video-credit="Music made in orOS Studio with NULL JSFX" data-video-licence="/media/videos/suite-music-LICENSE.txt" data-i18n="video_suite">▶ Όλη η σουίτα σε λιγότερο από ένα λεπτό</a>
+				<a class="video-cta" href="/media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-i18n="video_suite">▶ Όλη η σουίτα σε λιγότερο από ένα λεπτό</a>
 			</div>
 			<p class="hub-line" data-i18n="hub_line">Ένα hub «Noxpress» στο WP admin εγκαθιστά, ενημερώνει και αφαιρεί τα plugins, ένα-ένα ή όλα μαζί, από υπογεγραμμένα releases, στο κανάλι Stable ή Beta που διαλέγεις. <a href="#install">Πώς εγκαθίσταται</a></p>
 			<p class="download-count" id="download-count" hidden></p>
@@ -2363,16 +2363,16 @@ section.install { padding-bottom: 120px; }
 	if (!dlg || !player || typeof dlg.showModal !== 'function') { return; }
 	var title = document.getElementById('vidTitle');
 	var credit = document.getElementById('vidCredit');
-	/* A video whose music has its own licence (Bible §13: suite trailer,
-	 * CC BY-NC-SA 4.0) names it in the bar, with a link to the licence. */
+	/* Every video's music is CC BY-NC-SA 4.0 (Bible §13), so the bar always
+	 * names it, with a link to the licence. A link may override both with
+	 * data-video-credit and data-video-licence. */
 	function setCredit(link) {
-		var text = link.getAttribute('data-video-credit');
+		var text = link.getAttribute('data-video-credit') || 'Music made in orOS Studio with NULL JSFX';
 		credit.textContent = '';
-		credit.hidden = !text;
-		if (!text) { return; }
+		credit.hidden = false;
 		credit.appendChild(document.createTextNode(text + ' · '));
 		var a = document.createElement('a');
-		a.href = link.getAttribute('data-video-licence') || '';
+		a.href = link.getAttribute('data-video-licence') || '/media/videos/music-LICENSE.txt';
 		a.textContent = 'CC BY-NC-SA 4.0';
 		credit.appendChild(a);
 	}

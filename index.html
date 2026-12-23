@@ -724,7 +724,7 @@ section.install { padding-bottom: 120px; }
 			<div class="support-row">
 				<a class="hero-cta" href="#plugins" data-i18n="hero_browse">Browse the plugins</a>
 				<a class="video-cta" href="media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" data-i18n="video_hub">▶ Tour of the Noxpress hub</a>
-				<a class="video-cta" href="media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-video-credit="Music made in orOS Studio with NULL JSFX" data-video-licence="/media/videos/suite-music-LICENSE.txt" data-i18n="video_suite">▶ The whole suite in under a minute</a>
+				<a class="video-cta" href="media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-i18n="video_suite">▶ The whole suite in under a minute</a>
 			</div>
 			<p class="hub-line" data-i18n="hub_line">One “Noxpress” hub in WP admin installs, updates and removes the plugins, one at a time or all at once, from signed releases, on the Stable or Beta channel you choose. <a href="#install">How to install</a></p>
 			<p class="download-count" id="download-count" hidden></p>
@@ -3499,16 +3499,16 @@ section.install { padding-bottom: 120px; }
 	if (!dlg || !player || typeof dlg.showModal !== 'function') { return; }
 	var title = document.getElementById('vidTitle');
 	var credit = document.getElementById('vidCredit');
-	/* A video whose music has its own licence (Bible §13: suite trailer,
-	 * CC BY-NC-SA 4.0) names it in the bar, with a link to the licence. */
+	/* Every video's music is CC BY-NC-SA 4.0 (Bible §13), so the bar always
+	 * names it, with a link to the licence. A link may override both with
+	 * data-video-credit and data-video-licence. */
 	function setCredit(link) {
-		var text = link.getAttribute('data-video-credit');
+		var text = link.getAttribute('data-video-credit') || 'Music made in orOS Studio with NULL JSFX';
 		credit.textContent = '';
-		credit.hidden = !text;
-		if (!text) { return; }
+		credit.hidden = false;
 		credit.appendChild(document.createTextNode(text + ' · '));
 		var a = document.createElement('a');
-		a.href = link.getAttribute('data-video-licence') || '';
+		a.href = link.getAttribute('data-video-licence') || '/media/videos/music-LICENSE.txt';
 		a.textContent = 'CC BY-NC-SA 4.0';
 		credit.appendChild(a);
 	}

@@ -1,7 +1,0 @@
-Music of media/videos/suite.mp4 (the Noxpress suite trailer)
-
-Music made in orOS Studio with NULL JSFX.
-Licence: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
-
-This licence covers only the soundtrack of suite.mp4. The rest of this
-repository, the picture of the trailer included, is MIT (see LICENSE).

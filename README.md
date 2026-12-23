@@ -110,6 +110,6 @@ Everything stays free; nothing is unlocked. If the plugins save you time: https:
 
 ## License
 
-MIT, except the music of the suite trailer (`media/videos/suite.mp4`): made in orOS Studio with NULL JSFX, CC BY-NC-SA 4.0, see [its licence](media/videos/suite-music-LICENSE.txt).
+MIT, except the music of the videos in `media/videos/` (every plugin video, the hub tour and the suite trailer): made in orOS Studio with NULL JSFX, CC BY-NC-SA 4.0, see [its licence](media/videos/music-LICENSE.txt).
 
 Designed with ♥ by [Christos Koulaxizis](https://koulaxizis.gr). Assisted by [Lumo](https://lumo.proton.me). Audited by [Claude](https://claude.ai).
