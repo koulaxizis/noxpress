@@ -69,7 +69,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 - [Forms](https://noxpress.tech/#forms): Contact forms with a block and a shortcode, e-mail notifications and spam protection without third-party services. No message is lost when the e-mail fails, and an import from Contact Form 7 that keeps its shortcode. (beta 1.0.11)
 - [Live Operator](https://noxpress.tech/#live-operator): The live chat of PurioChat Pro on your phone: an online / offline switch kept on the server, a notification for every request and message, and replies from an app. (stable 1.6.0, beta 1.6.9)
 - [Mail Relay](https://noxpress.tech/#mail-relay): Every email of the site over SMTP (with a ready setup for Proton Mail) or through Brevo, Mailgun, SendGrid, Postmark and Amazon SES, with a backup connection, a sent log, a test email and sending paused on copies of the site. (beta 1.0.12)
-- [orOS Connect](https://noxpress.tech/#oros-connect): Connects the site to orOS in modules: sign-up form and checkout checkbox for your list in orOS Newsletter. (beta 1.10.5)
+- [orOS Connect](https://noxpress.tech/#oros-connect): Connects the site to orOS in modules: sign-up form and checkout checkbox for your list in orOS Newsletter. (beta 1.10.6)
 
 ## Security & system
 
