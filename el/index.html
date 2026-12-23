@@ -206,7 +206,7 @@ section.plugins { padding-bottom: 120px; }
 
 .apps-banner {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	gap: 24px;
 	margin-bottom: 28px;
 	padding: 28px;
@@ -217,6 +217,7 @@ section.plugins { padding-bottom: 120px; }
 .apps-banner-body { min-width: 0; }
 .apps-banner h3 { font-size: var(--fs-h3); font-weight: 600; color: #f2f0fe; margin: 0 0 8px; }
 .apps-banner p { margin-bottom: 16px; }
+.apps-banner ul { margin: 0 0 16px; }
 .apps-banner p.apps-banner-alt { margin: 12px 0 0; font-size: var(--fs-small); }
 .apps-banner p.apps-banner-alt a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .apps-banner p.apps-banner-alt a:hover, .apps-banner p.apps-banner-alt a:focus-visible { color: var(--text); }
@@ -2040,17 +2041,23 @@ section.install { padding-bottom: 120px; }
 
 <section class="plugins" id="apps">
 	<h2 class="section-title" data-i18n="apps_title">Εφαρμογές Android</h2>
+	<span id="fdroid"></span>
 	<div class="apps-banner" id="koulaxizis-apps">
 		<img class="apps-banner-icon" src="/media/apps/koulaxizis-apps.png" width="88" height="88" alt="">
 		<div class="apps-banner-body">
 			<h3 id="apps-banner-title" data-i18n="kab_title">Εφαρμογές Koulaxizis</h3>
 			<p data-i18n="kab_desc">Όλες οι εφαρμογές μας για Android σε ένα μέρος: Site Bridge, Live Operator και οι εφαρμογές των orOS, NULL JSFX και Γλαρόλυκοι. Εγκατάσταση με ένα πάτημα· οι ενημερώσεις έρχονται μόνες τους, όλες υπογεγραμμένες από εμάς.</p>
+			<ul>
+				<li data-i18n="fdr_li1">Κάθε λίστα και κάθε APK ελέγχεται με το κλειδί υπογραφής, το μέγεθος και το άθροισμα ελέγχου του αποθετηρίου πριν το εγκαταστήσει το Android</li>
+				<li data-i18n="fdr_li2">Προσφέρει τις σταθερές εκδόσεις· μια νέα έκδοση βγαίνει πρώτα ως beta στα releases εδώ</li>
+			</ul>
 			<div class="actions">
 				<a class="btn primary" href="https://github.com/koulaxizis/oros/releases/download/koulaxizis-apps/koulaxizis-apps.apk" rel="noopener" data-i18n="fdr_add">Κατέβασε τις Εφαρμογές Koulaxizis</a>
 				<a class="btn" href="https://useoros.online/download/#koulaxizis-apps" rel="noopener" data-i18n="kab_how">Πώς εγκαθίσταται</a>
 			</div>
 			<p class="dl-line" data-dl="gr.koulaxizis.apps" data-dl-say="mgr" hidden></p>
 			<p class="dl-line sub" data-dl="tech.noxpress.,online.useoros.,gr.koulaxizis.apps,tech.nulljsfx.,net.glarolykoi." data-dl-say="all" hidden></p>
+			<p class="dl-line sub" data-dl="tech.noxpress." data-dl-ch="manager" data-dl-say="via" hidden></p>
 			<p class="apps-banner-alt"><a href="#other-ways" data-i18n="kab_alt">Προτιμάς F-Droid, Droid-ify ή Obtainium;</a></p>
 		</div>
 	</div>
@@ -2069,7 +2076,7 @@ section.install { padding-bottom: 120px; }
 		</ul>
 		<div class="actions">
 			<a class="btn primary" href="https://github.com/koulaxizis/noxpress/releases/download/nox-sba-1.8.1/site-bridge.apk" rel="nofollow noopener" data-i18n="sba_download">Λήψη v1.8.1 (.apk)</a>
-			<a class="btn" href="#fdroid" data-i18n="apps_fdroid">Εφαρμογές Koulaxizis</a>
+			<a class="btn" href="#koulaxizis-apps" data-i18n="apps_fdroid">Εφαρμογές Koulaxizis</a>
 			<a class="btn" href="https://github.com/koulaxizis/noxpress/tree/main/apps/site-bridge-android#readme" rel="noopener" data-i18n="apps_guide">Οδηγός εγκατάστασης</a>
 			<a class="btn" href="https://github.com/koulaxizis/noxpress/releases" rel="noopener" data-i18n="rs_releases">Εκδόσεις</a>
 		</div>
@@ -2089,28 +2096,12 @@ section.install { padding-bottom: 120px; }
 		</ul>
 		<div class="actions">
 			<a class="btn primary" href="https://github.com/koulaxizis/noxpress/releases/download/nox-loa-2.0.2/live-operator.apk" rel="nofollow noopener" data-i18n="loa_download">Λήψη v2.0.2 (.apk)</a>
-			<a class="btn" href="#fdroid" data-i18n="apps_fdroid">Εφαρμογές Koulaxizis</a>
+			<a class="btn" href="#koulaxizis-apps" data-i18n="apps_fdroid">Εφαρμογές Koulaxizis</a>
 			<a class="btn" href="https://github.com/koulaxizis/noxpress/tree/main/apps/live-operator-android#readme" rel="noopener" data-i18n="apps_guide">Οδηγός εγκατάστασης</a>
 			<a class="btn" href="https://github.com/koulaxizis/noxpress/releases" rel="noopener" data-i18n="rs_releases">Εκδόσεις</a>
 		</div>
 		<p class="dl-line app" data-dl="tech.noxpress.liveoperator" data-dl-say="app" hidden></p>
 		<p class="dl-break" data-dl-break="tech.noxpress.liveoperator" hidden></p>
-	</article>
-
-	<article class="card" id="fdroid">
-		<h3><a href="#fdroid" data-i18n="fdr_title">Εφαρμογές Koulaxizis</a></h3>
-		<div class="meta" data-i18n="fdr_meta">Διαχείριση εφαρμογών Android</div>
-		<p data-i18n="fdr_desc">Μία μικρή εφαρμογή εγκαθιστά και ενημερώνει το Site Bridge, το Live Operator και κάθε άλλη εφαρμογή Android των έργων μας (orOS, NULL JSFX, Γλαρόλυκοι) σε ένα σημείο, και σου λέει όταν βγαίνουν ενημερώσεις. Δωρεάν (MIT), χωρίς λογαριασμό.</p>
-		<ul>
-			<li data-i18n="fdr_li1">Κάθε λίστα και κάθε APK ελέγχεται με το κλειδί υπογραφής, το μέγεθος και το άθροισμα ελέγχου του αποθετηρίου πριν το εγκαταστήσει το Android</li>
-			<li data-i18n="fdr_li2">Προσφέρει τις σταθερές εκδόσεις· μια νέα έκδοση βγαίνει πρώτα ως beta στα releases εδώ</li>
-		</ul>
-		<div class="actions">
-			<a class="btn primary" href="https://github.com/koulaxizis/oros/releases/download/koulaxizis-apps/koulaxizis-apps.apk" rel="noopener" data-i18n="fdr_add">Κατέβασε τις Εφαρμογές Koulaxizis</a>
-			<a class="btn" href="https://useoros.online/download/#koulaxizis-apps" rel="noopener" data-i18n="fdr_page">Περισσότερα</a>
-		</div>
-		<p class="dl-line" data-dl="gr.koulaxizis.apps" data-dl-say="mgr" hidden></p>
-		<p class="dl-line sub" data-dl="tech.noxpress." data-dl-ch="manager" data-dl-say="via" hidden></p>
 	</article>
 
 	<details class="card alt-ways" id="other-ways">
@@ -2181,14 +2172,14 @@ section.install { padding-bottom: 120px; }
 	</article>
 
 	<article class="card" id="media-kit-all">
-		<h3><a href="#media-kit-all" data-i18n="mk_all_title">Noxpress, NULL JSFX, orOS και Waymark μαζί</a></h3>
+		<h3><a href="#media-kit-all" data-i18n="mk_all_title">Noxpress, NULL JSFX, orOS, Waymark και Soffitta μαζί</a></h3>
 		<div class="mk-shots">
-			<img src="/media/media-kit/all-three-wallpaper.jpg" width="960" height="540" loading="lazy" alt="Desktop wallpaper with the NULL JSFX, orOS, Noxpress and Waymark icons side by side">
-			<img src="/media/media-kit/all-three-phone.jpg" width="680" height="480" loading="lazy" alt="Three phone wallpapers with the four projects together">
+			<img src="/media/media-kit/all-three-wallpaper.jpg" width="960" height="540" loading="lazy" alt="Desktop wallpaper with the NULL JSFX, orOS, Noxpress, Waymark and Soffitta icons side by side">
+			<img src="/media/media-kit/all-three-phone.jpg" width="680" height="480" loading="lazy" alt="Three phone wallpapers with the five projects together">
 		</div>
-		<p data-i18n="mk_all_desc">Τα πακέτα και των τεσσάρων projects, μαζί με wallpapers, λογότυπα, banners και αρχεία εκτύπωσης που τα δείχνουν μαζί. Τα πακέτα του <a href="https://nulljsfx.tech/media-kit/">NULL JSFX</a> και του <a href="https://useoros.online/media-kit/?lang=el">orOS</a> μόνα τους βρίσκονται στις σελίδες τους.</p>
+		<p data-i18n="mk_all_desc">Τα πακέτα και των πέντε projects, μαζί με wallpapers, λογότυπα, banners και αρχεία εκτύπωσης που τα δείχνουν μαζί. Τα πακέτα του <a href="https://nulljsfx.tech/media-kit/">NULL JSFX</a> και του <a href="https://useoros.online/media-kit/?lang=el">orOS</a> μόνα τους βρίσκονται στις σελίδες τους.</p>
 		<div class="actions">
-			<a class="btn primary" href="https://github.com/koulaxizis/null-jsfx/releases/download/media-kit/NULL-JSFX-orOS-noxpress-Media-Kit.zip" rel="nofollow noopener" data-i18n="mk_all_btn">Λήψη του ενιαίου πακέτου (.zip, 83 MB)</a>
+			<a class="btn primary" href="https://github.com/koulaxizis/null-jsfx/releases/download/media-kit/NULL-JSFX-orOS-noxpress-Media-Kit.zip" rel="nofollow noopener" data-i18n="mk_all_btn">Λήψη του ενιαίου πακέτου (.zip, 100 MB)</a>
 			<a class="btn" href="https://github.com/koulaxizis/null-jsfx/releases/download/media-kit/NULL-JSFX-orOS-noxpress-Wallpapers.zip" rel="nofollow noopener" data-i18n="mk_walls">Μόνο τα wallpapers</a>
 		</div>
 		<p class="mk-terms" data-i18n="mk_terms">Ελεύθερο για να παρουσιάσεις, να κάνεις κριτική ή να γράψεις για τα projects, και για να δείξεις τη στήριξή σου. Μην αλλάζεις τα σήματα, τα χρώματα ή τις αναλογίες τους και μην πουλάς το πακέτο ή προϊόντα που φτιάχνονται από αυτό. Οι γραμματοσειρές έχουν την άδεια SIL Open Font License. Για τον Τύπο και συνεντεύξεις: <a href="mailto:koulaxizis@glarolykoi.net">koulaxizis@glarolykoi.net</a></p>
