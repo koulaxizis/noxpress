@@ -175,6 +175,7 @@ a.lang-toggle { display: inline-block; text-decoration: none; }
 .video-cta:hover { background: #1d2029; color: #fff; }
 .video-cta:active, .hero-cta:active, .btn:active { transform: scale(0.97); }
 .video-cta:focus-visible, .hero-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hub-line a { color: var(--accent-bright); }
 .hub-line {
 	color: var(--text);
 	margin-top: 20px;
@@ -624,6 +625,23 @@ footer .heart { color: var(--accent-bright); }
 	cursor: pointer;
 }
 .vid-dialog .vid-close:hover { border-color: var(--accent); color: #fff; }
+
+/* Install steps (Bible 1.224) */
+section.install { padding-bottom: 120px; }
+.install-steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 0 20px; padding: 0; }
+.install-steps li { counter-increment: step; background: var(--surface); border-radius: 10px; padding: 20px; font-size: var(--fs-body); color: var(--text); }
+.install-steps li::before { content: counter(step); display: block; font-size: var(--fs-h3); font-weight: 700; color: var(--accent-bright); margin-bottom: 8px; }
+.install-steps strong { color: #f2f0fe; display: block; margin-bottom: 4px; }
+.install-hand ul { margin: 0; padding-left: 1.2em; color: var(--text); font-size: var(--fs-body); }
+.install-hand li + li { margin-top: 6px; }
+.install code { font-size: var(--fs-small); }
+.install a, .dl-disclaimer a { color: var(--accent-bright); }
+@media (max-width: 720px) { .install-steps { grid-template-columns: 1fr; } }
+.dl-first { margin: 0 0 16px; font-size: var(--fs-small); }
+.dl-first summary { cursor: pointer; color: var(--text); }
+.dl-first ol { margin: 8px 0 0; padding-left: 1.3em; }
+.dl-first li + li { margin-top: 4px; }
+.dl-first a { color: var(--accent-bright); }
 </style>
 <script type="application/ld+json" id="nx-jsonld">
 {"@context": "https://schema.org", "@graph": [
@@ -694,17 +712,36 @@ footer .heart { color: var(--accent-bright); }
 			<div class="support-row">
 				<a class="hero-cta" href="#plugins" data-i18n="hero_browse">Browse the plugins</a>
 				<a class="video-cta" href="media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" data-i18n="video_hub">▶ Tour of the Noxpress hub</a>
+				<a class="video-cta" href="media/videos/suite.mp4" data-video="suite" data-video-title="Noxpress" data-i18n="video_suite">▶ The whole suite in under a minute</a>
 			</div>
-			<p class="hub-line" data-i18n="hub_line">One “Noxpress” hub in WP admin installs, updates and removes the plugins, one at a time or all at once, from signed releases, on the Stable or Beta channel you choose.</p>
+			<p class="hub-line" data-i18n="hub_line">One “Noxpress” hub in WP admin installs, updates and removes the plugins, one at a time or all at once, from signed releases, on the Stable or Beta channel you choose. <a href="#install">How to install</a></p>
 			<p class="download-count" id="download-count" hidden></p>
 			<p class="download-count dl-android" data-dl="tech.noxpress." data-dl-say="android" hidden></p>
 		</div>
 		<figure class="hero-media">
-			<a class="hero-shot" href="media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" aria-label="Play the tour of the Noxpress hub" data-i18n-attr="aria-label:hero_play"><img src="media/shots/hub.webp" width="1120" height="700" alt="The Noxpress hub in WP admin: every plugin with its version, channel and an install or update button" data-i18n-attr="alt:hero_alt"></a>
-			<figcaption data-i18n="hero_cap">The hub in WP admin, on a demo shop. Click for the 40-second tour.</figcaption>
+			<a class="hero-shot" href="media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" aria-label="Play the tour of the Noxpress hub" data-i18n-attr="aria-label:hero_play"><img src="media/shots/hub-mockup.webp" width="1120" height="700" alt="A laptop showing the Noxpress hub in WP admin: every plugin with its version, channel and an install or update button" data-i18n-attr="alt:hero_alt"></a>
+			<figcaption data-i18n="hero_cap">The hub in WP admin, on a demo shop. Click for the tour.</figcaption>
 		</figure>
 	</div>
 </header>
+
+<section class="install" id="install" aria-labelledby="install-title">
+	<h2 class="section-title" id="install-title" data-i18n="in_title">Install in three steps</h2>
+	<ol class="install-steps">
+		<li data-i18n="in_s1"><strong>Download any plugin.</strong> Every .zip on this page carries the Noxpress hub, so the first one you need is enough.</li>
+		<li data-i18n="in_s2"><strong>Upload it to WordPress.</strong> In WP admin go to Plugins → Add New Plugin → Upload Plugin, choose the .zip, then Install Now and Activate.</li>
+		<li data-i18n="in_s3"><strong>Open the Noxpress menu.</strong> The hub there installs, updates and removes the other plugins, one at a time or all at once, on the Stable or Beta channel you choose.</li>
+	</ol>
+	<details class="alt-ways install-hand">
+		<summary data-i18n="in_hand">Install by hand</summary>
+		<ul>
+			<li data-i18n="in_h1">Upload each plugin’s .zip the same way, without the hub. Updates then show under Plugins like any other plugin.</li>
+			<li data-i18n="in_h2">With WP-CLI: <code>wp plugin install &lt;url-of-the-zip&gt; --activate</code>, using the download link of the card.</li>
+			<li data-i18n="in_h3">Every release is also on <a href="https://github.com/koulaxizis/noxpress/releases" rel="noopener">GitHub Releases</a>, with its notes.</li>
+			<li data-i18n="in_h4">Each card lists what it needs (WordPress, PHP, WooCommerce). Keep a backup and try new plugins on a staging copy first.</li>
+		</ul>
+	</details>
+</section>
 
 <section class="plugins" id="plugins">
 	<h2 class="section-title" data-i18n="plugins">Plugins</h2>
@@ -2174,6 +2211,14 @@ footer .heart { color: var(--accent-bright); }
 	<h2 id="dlTitle"><span data-i18n="dl_title">Your download is ready</span></h2>
 	<p data-i18n="dl_text">Noxpress plugins are free and open source, made by one person, and they stay that way. If this one saves you time, you can support it with a Noxpress t-shirt, mug or sticker, or a one-time donation. Nothing is unlocked.</p>
 	<p class="dl-disclaimer" data-i18n="dl_disclaimer">Use at your own risk: keep a full backup of your site before you install it (<a href="#disclaimer">disclaimer</a>).</p>
+	<details class="dl-first">
+		<summary data-i18n="dl_first">First time installing a plugin?</summary>
+		<ol>
+			<li data-i18n="dl_f1">In WP admin: Plugins → Add New Plugin → Upload Plugin.</li>
+			<li data-i18n="dl_f2">Choose the .zip you just downloaded, then Install Now and Activate.</li>
+			<li data-i18n="dl_f3">The Noxpress menu appears, with the hub for the other plugins. <a href="#install">All steps</a></li>
+		</ol>
+	</details>
 	<div class="dl-actions">
 		<a class="btn primary" id="dlSupport" href="/support/" target="_blank" rel="noopener" data-i18n="dl_support">Ways to support &amp; download</a>
 	</div>
@@ -2204,8 +2249,8 @@ footer .heart { color: var(--accent-bright); }
 		sup_cta: 'Support Noxpress',
 		hero_browse: 'Browse the plugins',
 		hero_play: 'Play the tour of the Noxpress hub',
-		hero_alt: 'The Noxpress hub in WP admin: every plugin with its version, channel and an install or update button',
-		hero_cap: 'The hub in WP admin, on a demo shop. Click for the 40-second tour.',
+		hero_alt: 'A laptop showing the Noxpress hub in WP admin: every plugin with its version, channel and an install or update button',
+		hero_cap: 'The hub in WP admin, on a demo shop. Click for the tour.',
 		plugins: 'Plugins',
 		rs_desc: 'Sales reporting with automatic per-product VAT extraction and dynamic revenue distribution among beneficiaries (authors, publishers, collaborators). Configure global defaults once, override per product, and let every beneficiary track their own net earnings through a private, key-protected portal with full transparency: sales breakdown, non-sales income, payments and outstanding balances.',
 		rs_li1: 'Per-product VAT override with global default (gross × rate ÷ (100 + rate)), aggregated per VAT rate',
@@ -2684,7 +2729,21 @@ footer .heart { color: var(--accent-bright); }
 		dl_close: 'Close',
 		video_btn: '▶ Video',
 		video_hub: '▶ Tour of the Noxpress hub',
-		hub_line: 'One “Noxpress” hub in WP admin installs, updates and removes the plugins, one at a time or all at once, from signed releases, on the Stable or Beta channel you choose.',
+		hub_line: 'One “Noxpress” hub in WP admin installs, updates and removes the plugins, one at a time or all at once, from signed releases, on the Stable or Beta channel you choose. <a href="#install">How to install</a>',
+		in_title: 'Install in three steps',
+		in_s1: '<strong>Download any plugin.</strong> Every .zip on this page carries the Noxpress hub, so the first one you need is enough.',
+		in_s2: '<strong>Upload it to WordPress.</strong> In WP admin go to Plugins → Add New Plugin → Upload Plugin, choose the .zip, then Install Now and Activate.',
+		in_s3: '<strong>Open the Noxpress menu.</strong> The hub there installs, updates and removes the other plugins, one at a time or all at once, on the Stable or Beta channel you choose.',
+		in_hand: 'Install by hand',
+		in_h1: 'Upload each plugin’s .zip the same way, without the hub. Updates then show under Plugins like any other plugin.',
+		in_h2: 'With WP-CLI: <code>wp plugin install &lt;url-of-the-zip&gt; --activate</code>, using the download link of the card.',
+		in_h3: 'Every release is also on <a href="https://github.com/koulaxizis/noxpress/releases" rel="noopener">GitHub Releases</a>, with its notes.',
+		in_h4: 'Each card lists what it needs (WordPress, PHP, WooCommerce). Keep a backup and try new plugins on a staging copy first.',
+		video_suite: '▶ The whole suite in under a minute',
+		dl_first: 'First time installing a plugin?',
+		dl_f1: 'In WP admin: Plugins → Add New Plugin → Upload Plugin.',
+		dl_f2: 'Choose the .zip you just downloaded, then Install Now and Activate.',
+		dl_f3: 'The Noxpress menu appears, with the hub for the other plugins. <a href="#install">All steps</a>',
 		video_close: 'Close',
 		spt_title: 'Free forever, and how to help',
 		ff_title: 'Free forever',
@@ -2765,8 +2824,8 @@ footer .heart { color: var(--accent-bright); }
 		sup_cta: 'Στήριξε το Noxpress',
 		hero_browse: 'Δες τα plugins',
 		hero_play: 'Δες την περιήγηση στο hub του Noxpress',
-		hero_alt: 'Το hub του Noxpress στο WP admin: κάθε plugin με την έκδοση, το κανάλι και κουμπί εγκατάστασης ή ενημέρωσης',
-		hero_cap: 'Το hub στο WP admin, σε demo κατάστημα. Πάτησε για την περιήγηση των 40 δευτερολέπτων.',
+		hero_alt: 'Laptop με το hub του Noxpress στο WP admin: κάθε plugin με την έκδοση, το κανάλι και κουμπί εγκατάστασης ή ενημέρωσης',
+		hero_cap: 'Το hub στο WP admin, σε demo κατάστημα. Πάτησε για την περιήγηση.',
 		plugins: 'Plugins',
 		rs_desc: 'Αναφορές πωλήσεων με αυτόματη αφαίρεση ΦΠΑ ανά προϊόν και δυναμικό καταμερισμό εσόδων σε δικαιούχους — συγγραφείς, εκδότες, συνεργάτες. Ρυθμίζεις τα global defaults μία φορά, κάνεις override ανά προϊόν, και κάθε δικαιούχος παρακολουθεί τα καθαρά του κέρδη μέσα από ένα ιδιωτικό, κλειδωμένο portal με πλήρη διαφάνεια: ανάλυση πωλήσεων, έσοδα εκτός πωλήσεων, πληρωμές και υπόλοιπα.',
 		rs_li1: 'Override ΦΠΑ ανά προϊόν με global default (gross × rate ÷ (100 + rate)), συγκεντρωτικά ανά συντελεστή ΦΠΑ',
@@ -3245,7 +3304,21 @@ footer .heart { color: var(--accent-bright); }
 		dl_close: 'Κλείσιμο',
 		video_btn: '▶ Βίντεο',
 		video_hub: '▶ Ξενάγηση στο hub του Noxpress',
-		hub_line: 'Ένα hub «Noxpress» στο WP admin εγκαθιστά, ενημερώνει και αφαιρεί τα plugins, ένα-ένα ή όλα μαζί, από υπογεγραμμένα releases, στο κανάλι Stable ή Beta που διαλέγεις.',
+		hub_line: 'Ένα hub «Noxpress» στο WP admin εγκαθιστά, ενημερώνει και αφαιρεί τα plugins, ένα-ένα ή όλα μαζί, από υπογεγραμμένα releases, στο κανάλι Stable ή Beta που διαλέγεις. <a href="#install">Πώς εγκαθίσταται</a>',
+		in_title: 'Εγκατάσταση σε τρία βήματα',
+		in_s1: '<strong>Κατέβασε οποιοδήποτε plugin.</strong> Κάθε .zip αυτής της σελίδας έχει μέσα το hub του Noxpress, οπότε αρκεί το πρώτο που χρειάζεσαι.',
+		in_s2: '<strong>Ανέβασέ το στο WordPress.</strong> Στο WP admin πήγαινε Πρόσθετα → Προσθήκη νέου → Ανέβασμα πρόσθετου (στα αγγλικά Plugins → Add New Plugin → Upload Plugin), διάλεξε το .zip και πάτα Εγκατάσταση και Ενεργοποίηση.',
+		in_s3: '<strong>Άνοιξε το μενού Noxpress.</strong> Το hub εκεί εγκαθιστά, ενημερώνει και αφαιρεί τα υπόλοιπα plugins, ένα-ένα ή όλα μαζί, στο κανάλι Stable ή Beta που διαλέγεις.',
+		in_hand: 'Εγκατάσταση με το χέρι',
+		in_h1: 'Ανέβασε το .zip κάθε plugin με τον ίδιο τρόπο, χωρίς το hub. Οι ενημερώσεις εμφανίζονται τότε στα Πρόσθετα, όπως για κάθε άλλο plugin.',
+		in_h2: 'Με WP-CLI: <code>wp plugin install &lt;url-του-zip&gt; --activate</code>, με τον σύνδεσμο λήψης της κάρτας.',
+		in_h3: 'Κάθε έκδοση υπάρχει και στα <a href="https://github.com/koulaxizis/noxpress/releases" rel="noopener">GitHub Releases</a>, με τις σημειώσεις της.',
+		in_h4: 'Κάθε κάρτα γράφει τι χρειάζεται (WordPress, PHP, WooCommerce). Κράτα backup και δοκίμασε τα νέα plugins πρώτα σε αντίγραφο του site.',
+		video_suite: '▶ Όλη η σουίτα σε λιγότερο από ένα λεπτό',
+		dl_first: 'Πρώτη φορά που εγκαθιστάς plugin;',
+		dl_f1: 'Στο WP admin: Πρόσθετα → Προσθήκη νέου → Ανέβασμα πρόσθετου (Plugins → Add New Plugin → Upload Plugin).',
+		dl_f2: 'Διάλεξε το .zip που μόλις κατέβασες και πάτα Εγκατάσταση και Ενεργοποίηση.',
+		dl_f3: 'Εμφανίζεται το μενού Noxpress, με το hub για τα υπόλοιπα plugins. <a href="#install">Όλα τα βήματα</a>',
 		video_close: 'Κλείσιμο',
 		spt_title: 'Δωρεάν για πάντα, και πώς να βοηθήσεις',
 		ff_title: 'Δωρεάν για πάντα',
@@ -3395,6 +3468,9 @@ footer .heart { color: var(--accent-bright); }
 	document.getElementById('dlSupport').addEventListener('click', startDownload);
 	document.getElementById('dlSkip').addEventListener('click', startDownload);
 	document.getElementById('dlClose').addEventListener('click', function () { remember(); pending = ''; dlg.close(); });
+	// «All steps» in the first-install help closes the popup and scrolls to #install.
+	var firstLink = dlg.querySelector('.dl-first a');
+	if (firstLink) { firstLink.addEventListener('click', function () { remember(); pending = ''; dlg.close(); }); }
 	dlg.addEventListener('click', function (e) {
 		if (e.target === dlg) { remember(); pending = ''; dlg.close(); }
 	});
