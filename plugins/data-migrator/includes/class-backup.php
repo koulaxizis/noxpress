@@ -1063,6 +1063,8 @@ final class NM_Backup {
 			'plugin'    => 'data-migrator',
 			'version'   => NM_VERSION,
 			'id'        => $job['backup'],
+			// 1.7.0: every encrypted entry carries its name tag (NM_Crypt::name_tag()).
+			'names'     => ! empty( $job['enc'] ),
 			'created'   => gmdate( 'c', (int) $job['created'] ),
 			'scope'     => $job['scope'],
 			'note'      => $job['note'],

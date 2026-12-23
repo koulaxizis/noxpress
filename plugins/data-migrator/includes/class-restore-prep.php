@@ -159,8 +159,9 @@ final class NM_Restore_Prep {
 			'created'  => (int) strtotime( (string) $manifest['created'] ),
 			'status'   => 'done',
 			'scope'    => (string) ( $manifest['scope'] ?? 'full' ),
-			'note'     => (string) ( $manifest['note'] ?? '' ),
-			'home'     => $home,
+			// 1.7.0: text from another site, cleaned like a note typed here.
+			'note'     => NM_Util::plain_note( (string) ( $manifest['note'] ?? '' ) ),
+			'home'     => esc_url_raw( $home ),
 			'enc'      => $enc,
 			'parts'    => $meta,
 			'size'     => array_sum( array_column( $meta, 'size' ) ),
@@ -205,8 +206,14 @@ final class NM_Restore_Prep {
 		if ( false === $m ) {
 			self::$error = $e ? $zr->error : 'none';
 		}
+		$tagged = $zr->tagged;
 		$zr->close();
 		$j = is_string( $m ) ? json_decode( $m, true ) : null;
+		// 1.7.0: a manifest that promises name tags must carry its own.
+		if ( is_array( $j ) && '' !== $pw && ! empty( $j['names'] ) && ! $tagged ) {
+			self::$error = 'auth';
+			return null;
+		}
 		return ( is_array( $j ) && 'data-migrator' === ( $j['plugin'] ?? '' ) && isset( $j['site']['home'] ) ) ? $j : null;
 	}
 
@@ -408,9 +415,22 @@ final class NM_Restore_Prep {
 				$job['error'] = '' !== self::pw_text( self::$error ) ? self::pw_text( self::$error ) : NM_Util::t( 'Το manifest του αρχείου δεν είναι έγκυρο.' );
 				return 'error';
 			}
+			// 1.7.0: the parts must be the ones the (authenticated) manifest
+			// names, not only the ones the plain header or a listing names.
+			$mparts = array_values( (array) ( $manifest['parts'] ?? array() ) );
+			if ( (string) ( $manifest['id'] ?? '' ) !== (string) $job['backup'] || count( $mparts ) + 1 !== count( $parts ) ) {
+				$job['error'] = NM_Util::t( 'Το manifest του αρχείου δεν είναι έγκυρο.' );
+				return 'error';
+			}
+			foreach ( $mparts as $k => $mp ) {
+				if ( ! is_array( $mp ) || (int) ( $mp['size'] ?? -1 ) !== (int) filesize( $parts[ $k ] ) || ! hash_equals( (string) ( $mp['sha256'] ?? '' ), (string) ( $meta['parts'][ $k ]['sha256'] ?? '-' ) ) ) {
+					$job['error'] = NM_Util::tf( 'Το κομμάτι %s είναι κατεστραμμένο (άλλο checksum).', basename( $parts[ $k ] ) );
+					return 'error';
+				}
+			}
 			if ( ! empty( $meta['enc'] ) && ! isset( $meta['wp'] ) ) {
 				// An uploaded encrypted copy: the rest of its details.
-				$meta['note']   = (string) ( $manifest['note'] ?? '' );
+				$meta['note']   = NM_Util::plain_note( (string) ( $manifest['note'] ?? '' ) );
 				$meta['files']  = (int) ( $manifest['files']['count'] ?? 0 );
 				$meta['tables'] = count( (array) ( $manifest['tables'] ?? array() ) );
 				$meta['wp']     = (string) ( $manifest['versions']['wp'] ?? '' );
@@ -422,6 +442,7 @@ final class NM_Restore_Prep {
 			$root   = array();
 			$drop   = array();
 			$usize  = 0;
+			$dbsize = 0;
 			foreach ( $parts as $p ) {
 				$zr = new NM_Zip_Reader( $p );
 				if ( ! $zr->open() ) {
@@ -432,6 +453,9 @@ final class NM_Restore_Prep {
 				$e   = $zr->entry_at( $pos, $next );
 				while ( $e ) {
 					$usize += $e['usize'];
+					if ( preg_match( '#^db/\d{5}\.sql$#', $e['name'] ) ) {
+						$dbsize += $e['usize'];
+					}
 					if ( preg_match( '#^files/([a-z-]+)/(.+)$#', $e['name'], $m ) ) {
 						$g = $m[1];
 						if ( ! isset( $groups[ $g ] ) ) {
@@ -460,6 +484,7 @@ final class NM_Restore_Prep {
 				'root'     => $root,
 				'dropins'  => $drop,
 				'usize'    => $usize,
+				'dbsize'   => $dbsize,
 			);
 			return 'next';
 		}
@@ -467,6 +492,15 @@ final class NM_Restore_Prep {
 		if ( 'extract' === $job['phase'] ) {
 			if ( empty( $job['result']['manifest']['db'] ) ) {
 				return 'next';
+			}
+			if ( ! $ss ) {
+				// 1.7.0: room for the SQL chunks before any is unpacked.
+				$free = NM_Util::free_space( NM_Storage::dir() );
+				$need = (float) ( $job['result']['dbsize'] ?? 0 ) * 1.1;
+				if ( $free >= 0 && $free < $need ) {
+					$job['error'] = NM_Util::tf( 'Δεν υπάρχει αρκετός χώρος στον δίσκο (ελεύθερα %1$s, χρειάζονται περίπου %2$s).', NM_Util::size( $free ), NM_Util::size( $need ) );
+					return 'error';
+				}
 			}
 			$ss += array(
 				'part' => 0,
@@ -477,7 +511,9 @@ final class NM_Restore_Prep {
 				if ( ! $zr->open() ) {
 					return 'error';
 				}
-				$zr->set_password( self::job_password( $job ) );
+				$pw = self::job_password( $job );
+				$zr->set_password( $pw );
+				$zr->require_names( '' !== $pw && ! empty( $job['result']['manifest']['names'] ) );
 				$e = $zr->entry_at( (int) $ss['pos'], $next );
 				while ( $e ) {
 					if ( preg_match( '#^db/\d{5}\.sql$#', $e['name'] ) ) {
@@ -830,6 +866,7 @@ final class NM_Restore_Prep {
 				'home'    => (string) $m['site']['home'],
 				'admins'  => (array) ( $m['admins'] ?? array() ),
 				'created' => (string) $m['created'],
+				'names'   => ! empty( $m['names'] ),
 			),
 			'target'     => array(
 				'dirs'         => NM_Backup::dirs(),

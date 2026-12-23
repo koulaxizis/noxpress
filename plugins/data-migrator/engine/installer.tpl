@@ -8,10 +8,17 @@
  *
  * - Key: only its sha256 is in this file. 5 wrong attempts from one address lock
  *   that address out for 15 minutes; it stops working 7 days after it was made.
- * - It never reads or writes outside its own folder.
- * - It writes wp-config.php from the backup's wp-config-sample.php with
- *   the database details you give and fresh salts (the old site's
- *   wp-config.php is never in a backup).
+ * - It works in its own folder and, when that folder is the web root and
+ *   the one above it is writable, in a work folder up there, out of reach
+ *   of the web (1.7.0). After you give the key, the backup parts move into
+ *   the work folder; the decrypted data never sits in a public folder when
+ *   the folder above can be used. Rules in .htaccess / web.config and empty
+ *   index.php files keep the rest from being listed or downloaded.
+ * - Before any WordPress file goes live it puts a placeholder wp-config.php
+ *   in place (1.7.0), so nobody can run WordPress's setup in the meantime;
+ *   at the end it writes the real wp-config.php from the backup's
+ *   wp-config-sample.php with the database details you give and fresh
+ *   salts (the old site's wp-config.php is never in a backup).
  * - An encrypted backup asks for its password once; it is kept sealed
  *   (AES-256-GCM, with a key from this file) in the installer's state.
  * - At the end it deletes the backup parts, its work folder, its state
@@ -43,12 +50,7 @@ final class NM_Installer_App {
 		$this->dir        = NM_Util::norm( __DIR__ );
 		$this->state_file = $this->dir . '/.nm-installer-' . substr( NM_INST_KEYHASH, 0, 12 ) . '.php';
 		$st               = NM_Util::read_state( $this->state_file );
-		$this->st         = is_array( $st ) ? $st : array(
-			'fails'  => 0,
-			'locked' => 0,
-			'sess'   => '',
-			'lang'   => '',
-		);
+		$this->st         = ( is_array( $st ) ? $st : array() ) + self::fresh();
 		$this->self_url   = self::own_path( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ); // phpcs:ignore
 	}
 
@@ -68,8 +70,41 @@ final class NM_Installer_App {
 		return $path;
 	}
 
+	/** Empty installer state. */
+	private static function fresh(): array {
+		return array(
+			'fails' => 0,
+			'sess'  => '',
+			'work'  => '',
+		);
+	}
+
 	private function save(): void {
 		NM_Util::write_state( $this->state_file, $this->st );
+	}
+
+	/**
+	 * 1.7.0: change the state under an exclusive lock, on a fresh read, so
+	 * two requests at once cannot undo each other's change (a new session,
+	 * the sealed password, the failed-login counter).
+	 *
+	 * @param callable $fn Gets the state by reference; its result is returned.
+	 * @return mixed
+	 */
+	private function mutate( callable $fn ) {
+		$lh = @fopen( $this->state_file . '.lock', 'c' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( $lh ) {
+			flock( $lh, LOCK_EX );
+		}
+		$st       = NM_Util::read_state( $this->state_file );
+		$this->st = ( is_array( $st ) ? $st : array() ) + self::fresh();
+		$out      = $fn( $this->st );
+		$this->save();
+		if ( $lh ) {
+			flock( $lh, LOCK_UN );
+			fclose( $lh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		}
+		return $out;
 	}
 
 	private function cookie_name(): string {
@@ -96,17 +131,35 @@ final class NM_Installer_App {
 	/* ------------------------------------------------------------- */
 
 	public function run(): void {
+		// 1.7.0: the language lives in a cookie, never in the shared state.
 		$lang = isset( $_GET['lang'] ) && in_array( $_GET['lang'], array( 'el', 'en' ), true ) ? $_GET['lang'] : ''; // phpcs:ignore
 		if ( '' !== $lang ) {
-			$this->st['lang'] = $lang;
-			$this->save();
+			setcookie(
+				'nm_inst_lang',
+				$lang,
+				array(
+					'expires'  => 0,
+					'path'     => '/',
+					'secure'   => $this->https(),
+					'httponly' => true,
+					'samesite' => 'Lax',
+				)
+			);
+		} else {
+			$lang = isset( $_COOKIE['nm_inst_lang'] ) && is_string( $_COOKIE['nm_inst_lang'] ) ? $_COOKIE['nm_inst_lang'] : ''; // phpcs:ignore
 		}
-		NM_Util::$lang = 'en' === $this->st['lang'] ? 'en' : 'el';
+		NM_Util::$lang = 'en' === $lang ? 'en' : 'el';
 		NM_Crypt::$key = hash( 'sha256', 'pw|' . NM_INST_KEYHASH . __FILE__, true );
 
 		if ( time() > NM_INST_EXPIRES ) {
-			$this->page_msg( NM_Util::t( 'Ο installer έληξε (ισχύει 7 ημέρες). Φτιάξε νέο από τη σελίδα «Αντίγραφα» του Data Migrator.' ) );
+			// 1.7.0: no decrypted data stays behind an installer that expired.
+			$this->drop_plain();
+			$this->page_msg( trim( NM_Util::t( 'Ο installer έληξε (ισχύει 7 ημέρες). Φτιάξε νέο από τη σελίδα «Αντίγραφα» του Data Migrator.' ) . ' ' . $this->parts_note() ) );
 			return;
+		}
+		$now = $this->job();
+		if ( ! $now || 'installed' !== ( $now['status'] ?? '' ) ) {
+			$this->guard_root();
 		}
 		$method = (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ); // phpcs:ignore
 		if ( ! $this->authed() ) {
@@ -116,6 +169,13 @@ final class NM_Installer_App {
 			}
 			$this->page_login( '' );
 			return;
+		}
+		if ( ! $this->ensure_work() ) {
+			$this->page_msg( NM_Util::t( 'Ο φάκελος δεν γράφεται από την PHP.' ) );
+			return;
+		}
+		if ( ! $this->job() ) {
+			$this->stash_parts();
 		}
 		if ( 'POST' === $method && ! hash_equals( $this->csrf(), $this->post( 't' ) ) ) {
 			$this->page_msg( NM_Util::t( 'Μη έγκυρο αίτημα.' ) );
@@ -145,32 +205,43 @@ final class NM_Installer_App {
 	private function login(): void {
 		// 1.2.3: the 5-tries lock is per visitor address, so a stranger
 		// cannot keep the right operator locked out.
-		$who  = substr( hash( 'sha256', (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) . '|' . NM_INST_KEYHASH ), 0, 16 ); // phpcs:ignore
-		$byip = isset( $this->st['by_ip'] ) && is_array( $this->st['by_ip'] ) ? $this->st['by_ip'] : array();
-		$mine = isset( $byip[ $who ] ) && is_array( $byip[ $who ] ) ? $byip[ $who ] : array( 0, 0 );
-		if ( (int) $mine[1] > time() ) {
+		$who    = substr( hash( 'sha256', (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) . '|' . NM_INST_KEYHASH ), 0, 16 ); // phpcs:ignore
+		$key    = strtolower( preg_replace( '/[^A-Za-z0-9]/', '', $this->post( 'key' ) ) );
+		$secret = NM_Util::hex( 32 );
+		// 1.7.0: the check and the counter change together, under the lock.
+		$res = $this->mutate(
+			static function ( array &$st ) use ( $who, $key, $secret ) {
+				$byip = isset( $st['by_ip'] ) && is_array( $st['by_ip'] ) ? $st['by_ip'] : array();
+				$mine = isset( $byip[ $who ] ) && is_array( $byip[ $who ] ) ? $byip[ $who ] : array( 0, 0 );
+				if ( (int) $mine[1] > time() ) {
+					return 'locked';
+				}
+				if ( ! hash_equals( NM_INST_KEYHASH, hash( 'sha256', $key ) ) ) {
+					$mine = array( (int) $mine[0] + 1, 0 );
+					if ( $mine[0] >= 5 ) {
+						$mine = array( 0, time() + 900 );
+					}
+					unset( $byip[ $who ] );
+					$byip[ $who ] = $mine;
+					$st['by_ip']  = array_slice( $byip, -200, null, true );
+					return 'wrong';
+				}
+				$st['sess']  = hash( 'sha256', $secret );
+				$st['fails'] = 0;
+				unset( $byip[ $who ] );
+				$st['by_ip'] = $byip;
+				return 'ok';
+			}
+		);
+		if ( 'locked' === $res ) {
 			$this->page_login( NM_Util::t( 'Πολλές λάθος προσπάθειες. Δοκίμασε ξανά σε 15 λεπτά.' ) );
 			return;
 		}
-		$key = strtolower( preg_replace( '/[^A-Za-z0-9]/', '', $this->post( 'key' ) ) );
-		if ( ! hash_equals( NM_INST_KEYHASH, hash( 'sha256', $key ) ) ) {
-			$mine = array( (int) $mine[0] + 1, 0 );
-			if ( $mine[0] >= 5 ) {
-				$mine = array( 0, time() + 900 );
-			}
-			unset( $byip[ $who ] );
-			$byip[ $who ]      = $mine;
-			$this->st['by_ip'] = array_slice( $byip, -200, null, true );
-			$this->save();
+		if ( 'wrong' === $res ) {
 			sleep( 1 );
 			$this->page_login( NM_Util::t( 'Λάθος κλειδί.' ) );
 			return;
 		}
-		$secret             = NM_Util::hex( 32 );
-		$this->st['sess']   = hash( 'sha256', $secret );
-		$this->st['fails']  = 0;
-		unset( $this->st['by_ip'][ $who ] );
-		$this->save();
 		setcookie(
 			$this->cookie_name(),
 			$secret,
@@ -187,17 +258,51 @@ final class NM_Installer_App {
 
 	/* ------------------------------------------------------------- */
 
-	/** Archive parts next to the installer, in order. */
+	/** Archive parts in the work folder or next to the installer, in order. */
 	private function parts(): array {
 		$found = array();
-		foreach ( (array) glob( $this->dir . '/*' . NM_INST_BACKUP . '*.zip' ) as $f ) {
-			$b = basename( (string) $f );
-			if ( preg_match( '/^[a-z0-9.-]{1,80}-\d{8}-\d{6}-' . NM_INST_BACKUP . '(-part(\d{1,3}))?\.zip$/', $b, $m ) ) {
-				$found[ isset( $m[2] ) ? (int) $m[2] : 1 ] = (string) $f;
+		$dirs  = array( $this->dir );
+		if ( '' !== $this->work() ) {
+			array_unshift( $dirs, $this->work() . '/parts' );
+		}
+		foreach ( $dirs as $d ) {
+			foreach ( (array) glob( $d . '/*' . NM_INST_BACKUP . '*.zip' ) as $f ) {
+				$b = basename( (string) $f );
+				if ( preg_match( '/^[a-z0-9.-]{1,80}-\d{8}-\d{6}-' . NM_INST_BACKUP . '(-part(\d{1,3}))?\.zip$/', $b, $m ) ) {
+					$n = isset( $m[2] ) ? (int) $m[2] : 1;
+					if ( ! isset( $found[ $n ] ) ) {
+						$found[ $n ] = (string) $f;
+					}
+				}
 			}
 		}
 		ksort( $found );
 		return array_values( $found );
+	}
+
+	/**
+	 * 1.7.0: once the key is given, the parts leave the public folder for
+	 * the work folder (a rename on the same disk, no copy).
+	 */
+	private function stash_parts(): void {
+		$to = $this->work() . '/parts';
+		if ( '' === $this->work() || ! is_dir( $to ) ) {
+			return;
+		}
+		foreach ( $this->parts() as $p ) {
+			if ( NM_Util::norm( dirname( $p ) ) === $this->dir ) {
+				NM_Util::move( $p, $to . '/' . basename( $p ) );
+			}
+		}
+	}
+
+	/** Where the parts are, for the messages after a failure or the expiry. */
+	private function parts_note(): string {
+		$p = $this->parts();
+		if ( ! $p ) {
+			return '';
+		}
+		return NM_Util::tf( 'Τα κομμάτια του αντιγράφου είναι στον φάκελο %s: σβήσε τα αν δεν τα χρειάζεσαι πια.', dirname( $p[0] ) );
 	}
 
 	/** @var string Why manifest() found nothing: '', nopass, password, … */
@@ -212,14 +317,21 @@ final class NM_Installer_App {
 		if ( ! $zr->open() ) {
 			return null;
 		}
-		$zr->set_password( '' !== $pw ? $pw : $this->password() );
+		$use = '' !== $pw ? $pw : $this->password();
+		$zr->set_password( $use );
 		$e = $zr->find( 'nm/manifest.json' );
 		$m = $e ? $zr->read( $e ) : false;
 		if ( false === $m && $e ) {
 			$this->merr = $zr->error;
 		}
+		$tagged = $zr->tagged;
 		$zr->close();
 		$j = is_string( $m ) ? json_decode( $m, true ) : null;
+		// 1.7.0: a manifest that promises name tags must carry its own.
+		if ( is_array( $j ) && '' !== $use && ! empty( $j['names'] ) && ! $tagged ) {
+			$this->merr = 'auth';
+			return null;
+		}
 		return is_array( $j ) && NM_INST_BACKUP === ( $j['id'] ?? '' ) ? $j : null;
 	}
 
@@ -242,8 +354,12 @@ final class NM_Installer_App {
 			$this->page_form( array( 'openssl' === $this->merr ? NM_Util::t( 'Το αντίγραφο είναι κρυπτογραφημένο και η PHP του server δεν έχει την επέκταση OpenSSL.' ) : NM_Util::t( 'Λάθος κωδικός για αυτό το αντίγραφο.' ) ) );
 			return;
 		}
-		$this->st['pw'] = NM_Crypt::seal( $pw );
-		$this->save();
+		$sealed = NM_Crypt::seal( $pw );
+		$this->mutate(
+			static function ( array &$st ) use ( $sealed ) {
+				$st['pw'] = $sealed;
+			}
+		);
 		header( 'Location: ' . $this->self_url, true, 303 );
 	}
 
@@ -255,8 +371,164 @@ final class NM_Installer_App {
 		return NM_Util::read_state( $this->job_file() );
 	}
 
+	/**
+	 * The work folder ('' before the key is given). 1.7.0: its name is 128
+	 * random bits kept in the state, not derived from the key, and it sits
+	 * in the folder above the site when that one is outside the web root.
+	 */
 	private function work(): string {
-		return $this->dir . '/nm-installer-work-' . substr( NM_INST_KEYHASH, 0, 12 );
+		$w = (string) ( $this->st['work'] ?? '' );
+		if ( ! preg_match( '#/nm-installer-work-[a-f0-9]{32}$#', $w ) ) {
+			return '';
+		}
+		$base = NM_Util::norm( dirname( $w ) );
+		return ( $base === $this->dir || $base === NM_Util::norm( dirname( $this->dir ) ) ) ? $w : '';
+	}
+
+	/** The folder that holds the work folder (the guard for deleting in it). */
+	private function work_guard(): string {
+		return '' === $this->work() ? $this->dir : NM_Util::norm( dirname( $this->work() ) );
+	}
+
+	/** The folder above the site, when the site folder is the web root and that one is writable. */
+	private function private_base(): string {
+		$root = isset( $_SERVER['DOCUMENT_ROOT'] ) && is_string( $_SERVER['DOCUMENT_ROOT'] ) ? (string) @realpath( $_SERVER['DOCUMENT_ROOT'] ) : ''; // phpcs:ignore
+		$here = (string) @realpath( $this->dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$up   = NM_Util::norm( dirname( $this->dir ) );
+		if ( '' === $root || '' === $here || NM_Util::norm( $root ) !== NM_Util::norm( $here ) || $up === $this->dir ) {
+			return '';
+		}
+		return @is_dir( $up ) && @is_writable( $up ) ? $up : ''; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	}
+
+	/** Create the work folder and its guards; false when it cannot. */
+	private function ensure_work(): bool {
+		if ( '' === $this->work() ) {
+			$base = $this->private_base();
+			$name = ( '' !== $base ? $base : $this->dir ) . '/nm-installer-work-' . NM_Util::hex( 16 );
+			$this->mutate(
+				static function ( array &$st ) use ( $name ) {
+					if ( empty( $st['work'] ) ) {
+						$st['work'] = $name;
+					}
+				}
+			);
+		}
+		$work = $this->work();
+		if ( '' === $work ) {
+			return false;
+		}
+		foreach ( array( '', '/db', '/stage', '/rollback', '/parts' ) as $sub ) {
+			if ( ! NM_Util::mkdirp( $work . $sub ) ) {
+				return false;
+			}
+			if ( ! is_file( $work . $sub . '/index.php' ) ) {
+				@file_put_contents( $work . $sub . '/index.php', "<?php\n" ); // phpcs:ignore
+			}
+		}
+		if ( ! is_file( $work . '/.htaccess' ) ) {
+			@file_put_contents( $work . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder deny,allow\nDeny from all\n</IfModule>\n" ); // phpcs:ignore
+		}
+		if ( ! is_file( $work . '/web.config' ) ) {
+			@file_put_contents( $work . '/web.config', "<?xml version=\"1.0\"?>\n<configuration><system.webServer><authorization><deny users=\"*\" /></authorization></system.webServer></configuration>\n" ); // phpcs:ignore
+		}
+		return true;
+	}
+
+	const ROOT_MARK = '# BEGIN Data Migrator installer';
+
+	/**
+	 * 1.7.0: rules in the site folder before the first page: no listing
+	 * (an empty index.php until WordPress's own arrives), no download of
+	 * archives, installer state or the work folder (.htaccess for Apache,
+	 * web.config for IIS; nginx lists nothing by default, and the folder
+	 * names cannot be guessed).
+	 */
+	private function guard_root(): void {
+		if ( ! is_file( $this->dir . '/index.php' ) ) {
+			@file_put_contents( $this->dir . '/index.php', "<?php\n// Data Migrator installer: placeholder until WordPress is in place.\n" ); // phpcs:ignore
+		}
+		$ht  = $this->dir . '/.htaccess';
+		$cur = is_file( $ht ) ? (string) @file_get_contents( $ht ) : ''; // phpcs:ignore
+		if ( false === strpos( $cur, self::ROOT_MARK ) ) {
+			$block = self::ROOT_MARK . "\nOptions -Indexes\n<FilesMatch \"(\\.zip|^\\.nm-installer-.*)$\">\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder deny,allow\nDeny from all\n</IfModule>\n</FilesMatch>\n<IfModule mod_alias.c>\nRedirectMatch 404 /nm-installer-work-\n</IfModule>\n# END Data Migrator installer\n";
+			@file_put_contents( $ht, $block . $cur ); // phpcs:ignore
+		}
+		$wc = $this->dir . '/web.config';
+		if ( ! is_file( $wc ) ) {
+			@file_put_contents( $wc, "<?xml version=\"1.0\"?>\n<!-- Data Migrator installer -->\n<configuration><system.webServer><directoryBrowse enabled=\"false\" /><security><requestFiltering><fileExtensions><add fileExtension=\".zip\" allowed=\"false\" /></fileExtensions><denyUrlSequences><add sequence=\"nm-installer-work-\" /><add sequence=\".nm-installer-\" /></denyUrlSequences></requestFiltering></security></system.webServer></configuration>\n" ); // phpcs:ignore
+		}
+	}
+
+	/** At the end: our rules out of .htaccess and web.config, WordPress's rewrite rules in. */
+	private function unguard_root( string $home ): void {
+		$ht  = $this->dir . '/.htaccess';
+		$cur = is_file( $ht ) ? (string) @file_get_contents( $ht ) : ''; // phpcs:ignore
+		$cur = (string) preg_replace( '/' . preg_quote( self::ROOT_MARK, '/' ) . '.*?# END Data Migrator installer\n?/s', '', $cur );
+		if ( false === strpos( $cur, '# BEGIN WordPress' ) ) {
+			$base = rtrim( (string) parse_url( $home, PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+			$cur .= "# BEGIN WordPress\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase " . $base . "/\nRewriteRule ^index\\.php$ - [L]\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule . " . $base . "/index.php [L]\n</IfModule>\n# END WordPress\n";
+		}
+		@file_put_contents( $ht, $cur ); // phpcs:ignore
+		$wc = $this->dir . '/web.config';
+		if ( is_file( $wc ) && false !== strpos( (string) @file_get_contents( $wc ), '<!-- Data Migrator installer -->' ) ) { // phpcs:ignore
+			@unlink( $wc ); // phpcs:ignore
+		}
+	}
+
+	/** 1.7.0: delete the decrypted data (SQL chunks, staged files). */
+	private function drop_plain(): void {
+		$w = $this->work();
+		if ( '' !== $w ) {
+			NM_Util::rrmdir( $w . '/db', $this->work_guard() );
+			NM_Util::rrmdir( $w . '/stage', $this->work_guard() );
+		}
+	}
+
+	const CONFIG_MARK = 'NM_INSTALLER_PLACEHOLDER';
+
+	/** Whether wp-config.php here is the installer's placeholder. */
+	private function placeholder(): bool {
+		$f = $this->dir . '/wp-config.php';
+		return is_file( $f ) && false !== strpos( (string) @file_get_contents( $f, false, null, 0, 512 ), self::CONFIG_MARK ); // phpcs:ignore
+	}
+
+	/**
+	 * Whether this host serves the work folder over HTTP, by a probe file:
+	 * true (served), false (not served or not public) or null (no answer).
+	 */
+	private function served(): ?bool {
+		$w = $this->work();
+		if ( '' === $w || ! NM_Util::inside( $w, $this->dir ) ) {
+			return false;
+		}
+		if ( ! function_exists( 'curl_init' ) ) {
+			return null;
+		}
+		$tok = NM_Util::hex( 16 );
+		$f   = $w . '/nm-probe.txt';
+		if ( false === @file_put_contents( $f, $tok ) ) { // phpcs:ignore
+			return null;
+		}
+		$ch = curl_init( $this->default_url() . '/' . basename( $w ) . '/nm-probe.txt' );
+		curl_setopt_array(
+			$ch,
+			array(
+				CURLOPT_RETURNTRANSFER => true,
+				CURLOPT_TIMEOUT        => 4,
+				CURLOPT_FOLLOWLOCATION => false,
+				CURLOPT_SSL_VERIFYPEER => false,
+				CURLOPT_SSL_VERIFYHOST => 0,
+			)
+		); // phpcs:ignore
+		$out  = curl_exec( $ch ); // phpcs:ignore
+		$code = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE ); // phpcs:ignore
+		curl_close( $ch ); // phpcs:ignore
+		@unlink( $f ); // phpcs:ignore
+		if ( false === $out || 0 === $code ) {
+			return null;
+		}
+		return 200 === $code && hash_equals( $tok, trim( (string) $out ) );
 	}
 
 	private function default_url(): string {
@@ -288,6 +560,12 @@ final class NM_Installer_App {
 			$out[] = array( 'fail', NM_Util::tf( 'Βρέθηκαν %1$d από %2$d κομμάτια.', count( $parts ), count( (array) $m['parts'] ) + 1 ) );
 		} else {
 			$out[] = array( 'ok', NM_Util::tf( 'Αντίγραφο του %1$s, %2$s.', (string) $m['site']['home'], (string) $m['created'] ) );
+			// 1.7.0: each part has the size the (authenticated) manifest gives.
+			foreach ( array_values( (array) $m['parts'] ) as $i => $mp ) {
+				if ( ! is_array( $mp ) || (int) ( $mp['size'] ?? -1 ) !== (int) filesize( $parts[ $i ] ) ) {
+					$out[] = array( 'fail', NM_Util::tf( 'Το κομμάτι %s είναι κατεστραμμένο (άλλο checksum).', basename( $parts[ $i ] ) ) );
+				}
+			}
 			if ( empty( $m['db'] ) || ! in_array( 'core', (array) $m['groups'], true ) ) {
 				$out[] = array( 'fail', NM_Util::t( 'Ο installer χρειάζεται πλήρες αντίγραφο (βάση και αρχεία του WordPress).' ) );
 			}
@@ -300,7 +578,10 @@ final class NM_Installer_App {
 				$out[] = array( 'fail', NM_Util::tf( 'Δεν υπάρχει αρκετός χώρος στον δίσκο (ελεύθερα %1$s, χρειάζονται περίπου %2$s).', NM_Util::size( $free ), NM_Util::size( $size * 2.2 ) ) );
 			}
 		}
-		if ( is_file( $this->dir . '/wp-config.php' ) && ! $this->job() ) {
+		if ( true === $this->served() ) {
+			$out[] = array( 'warn', NM_Util::t( 'Ο server δίνει αρχεία από τον φάκελο εργασίας του installer (δεν διαβάζει το .htaccess, π.χ. nginx). Το όνομά του δεν μαντεύεται, αλλά καλό είναι να μπλοκάρεις τους φακέλους nm-installer-work-* στις ρυθμίσεις του server πριν συνεχίσεις.' ) );
+		}
+		if ( is_file( $this->dir . '/wp-config.php' ) && ! $this->job() && ! $this->placeholder() ) {
 			$out[] = array( 'fail', NM_Util::t( 'Υπάρχει ήδη wp-config.php εδώ. Για site που ήδη τρέχει, χρησιμοποίησε την επαναφορά μέσα από το plugin.' ) );
 		}
 		return $out;
@@ -349,12 +630,13 @@ final class NM_Installer_App {
 		}
 
 		$work  = $this->work();
-		$guard = $this->dir;
-		NM_Util::mkdirp( $work . '/db' );
-		NM_Util::mkdirp( $work . '/stage' );
-		NM_Util::mkdirp( $work . '/rollback' );
-		file_put_contents( $work . '/index.php', "<?php\n" ); // phpcs:ignore
-		file_put_contents( $work . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder deny,allow\nDeny from all\n</IfModule>\n" ); // phpcs:ignore
+		$guard = $this->work_guard();
+		// 1.7.0: a placeholder wp-config.php before any WordPress file goes
+		// live: WordPress's setup refuses to run and every page answers 503.
+		if ( ! is_file( $this->dir . '/wp-config.php' ) && ! NM_Util::write_atomic( $this->dir . '/wp-config.php', "<?php\n// " . self::CONFIG_MARK . ": Data Migrator is installing this site; the real wp-config.php replaces this file at the end.\nhttp_response_code( 503 );\nheader( 'Retry-After: 300' );\nexit( 'This site is being installed.' );\n" ) ) {
+			$this->page_form( array( NM_Util::t( 'Ο φάκελος δεν γράφεται από την PHP.' ) ) );
+			return;
+		}
 
 		$d       = $this->dir;
 		$content = $d . '/wp-content';
@@ -433,6 +715,7 @@ final class NM_Installer_App {
 				'fks'    => (array) ( $m['fks'] ?? array() ),
 				'home'   => (string) $m['site']['home'],
 				'admins' => (array) ( $m['admins'] ?? array() ),
+				'names'  => ! empty( $m['names'] ),
 			),
 			'target'   => array(
 				'dirs'         => $dirs,
@@ -529,6 +812,9 @@ final class NM_Installer_App {
 			if ( 'done' === $out ) {
 				$job['status'] = 'config';
 				$save( $job );
+			} elseif ( 'failed' === $job['status'] ) {
+				// 1.7.0: a stopped install keeps no decrypted data around.
+				$this->drop_plain();
 			}
 		}
 		if ( 'config' === $job['status'] ) {
@@ -541,9 +827,7 @@ final class NM_Installer_App {
 				$r->finalize();
 				$job           = $r->job;
 				$job['status'] = 'installed';
-				if ( ! is_file( $this->dir . '/.htaccess' ) ) {
-					@file_put_contents( $this->dir . '/.htaccess', "# BEGIN WordPress\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteBase " . rtrim( (string) parse_url( (string) $job['target']['home'], PHP_URL_PATH ), '/' ) . "/\nRewriteRule ^index\\.php$ - [L]\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule . " . rtrim( (string) parse_url( (string) $job['target']['home'], PHP_URL_PATH ), '/' ) . "/index.php [L]\n</IfModule>\n# END WordPress\n" ); // phpcs:ignore
-				}
+				$this->unguard_root( (string) $job['target']['home'] );
 			}
 			$save( $job );
 		}
@@ -708,7 +992,7 @@ final class NM_Installer_App {
 			return;
 		}
 		echo '<p class="fail">' . NM_Page::h( NM_Util::tf( 'Η εγκατάσταση σταμάτησε: %s', (string) ( $job['error'] ?? '' ) ) ) . '</p>'; // phpcs:ignore
-		echo '<p class="muted">' . NM_Page::h( NM_Util::t( 'Διόρθωσε την αιτία και σβήσε το αρχείο .nm-installer-…-job.php για να ξεκινήσεις από την αρχή.' ) ) . '</p>'; // phpcs:ignore
+		echo '<p class="muted">' . NM_Page::h( trim( NM_Util::t( 'Διόρθωσε την αιτία και σβήσε το αρχείο .nm-installer-…-job.php για να ξεκινήσεις από την αρχή.' ) . ' ' . $this->parts_note() ) ) . '</p>'; // phpcs:ignore
 		NM_Page::close();
 	}
 
@@ -717,10 +1001,11 @@ final class NM_Installer_App {
 		foreach ( $this->parts() as $p ) {
 			@unlink( $p ); // phpcs:ignore
 		}
-		NM_Util::rrmdir( $this->work(), $this->dir );
+		NM_Util::rrmdir( $this->work(), $this->work_guard() );
 		@unlink( $this->job_file() ); // phpcs:ignore
 		@unlink( $this->job_file() . '.lock' ); // phpcs:ignore
 		@unlink( $this->state_file ); // phpcs:ignore
+		@unlink( $this->state_file . '.lock' ); // phpcs:ignore
 		@unlink( __FILE__ ); // phpcs:ignore
 	}
 }

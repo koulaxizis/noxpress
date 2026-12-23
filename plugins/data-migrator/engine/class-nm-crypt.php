@@ -25,6 +25,7 @@ final class NM_Crypt {
 	const MAC      = 10;
 	const OVERHEAD = 28; // salt + verifier + MAC.
 	const MIN      = 12; // Shortest password we accept.
+	const TAG      = 16; // Name tag (name_tag()).
 
 	/** Key for seal() / unseal(); '' = from the site's salts (wp-config.php). */
 	public static $key = '';
@@ -88,12 +89,29 @@ final class NM_Crypt {
 		return substr( hash_final( $ctx, true ), 0, self::MAC );
 	}
 
-	/** One entry's encrypted form (small entries, in memory). */
-	public static function encrypt( string $password, string $data ): string {
+	/**
+	 * One entry's encrypted form (small entries, in memory). $mac_key
+	 * receives the entry's HMAC key, for name_tag().
+	 *
+	 * @param-out string $mac_key
+	 */
+	public static function encrypt( string $password, string $data, ?string &$mac_key = null ): string {
 		$salt                  = random_bytes( self::SALT );
 		list( $ek, $mk, $pv ) = self::derive( $password, $salt );
 		$ct                    = self::ctr( $ek, $data, 0 );
+		$mac_key               = $mk;
 		return $salt . $pv . $ct . self::mac( $mk, $ct );
+	}
+
+	/**
+	 * 1.7.0: binds an entry's name to its encrypted data. AE-2's MAC covers
+	 * only the data, so the archive keeps this tag (extra field 0x4e4d in
+	 * the central record) under the entry's own HMAC key: without the
+	 * password nobody can rename an entry or point a record at another
+	 * entry's data. Zip tools skip the unknown extra field.
+	 */
+	public static function name_tag( string $mac_key, string $name ): string {
+		return substr( hash_hmac( 'sha256', 'nm-name|' . $name, $mac_key, true ), 0, self::TAG );
 	}
 
 	/**
@@ -102,11 +120,12 @@ final class NM_Crypt {
 	 *
 	 * @return string|array Data, or array( error ).
 	 */
-	public static function decrypt( string $password, string $blob ) {
+	public static function decrypt( string $password, string $blob, ?string &$mac_key = null ) {
 		if ( strlen( $blob ) < self::OVERHEAD ) {
 			return array( 'auth' );
 		}
 		list( $ek, $mk, $pv ) = self::derive( $password, substr( $blob, 0, self::SALT ) );
+		$mac_key               = $mk;
 		if ( ! hash_equals( $pv, substr( $blob, self::SALT, 2 ) ) ) {
 			return array( 'password' );
 		}

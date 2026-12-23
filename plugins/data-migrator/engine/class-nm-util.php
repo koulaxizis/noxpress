@@ -144,7 +144,9 @@ final class NM_Util {
 	 * "..", no absolute path, no drive letter, no NUL, no empty parts.
 	 */
 	public static function safe_rel( string $rel ): bool {
-		if ( '' === $rel || false !== strpos( $rel, "\0" ) || false !== strpos( $rel, '\\' ) ) {
+		// 1.7.0: no control characters (CR, LF, tab, NUL…): they would
+		// change the name in the line-based file list and undo journal.
+		if ( '' === $rel || preg_match( '/[\x00-\x1F\x7F]/', $rel ) || false !== strpos( $rel, '\\' ) ) {
 			return false;
 		}
 		if ( '/' === $rel[0] || preg_match( '#^[A-Za-z]:#', $rel ) ) {
@@ -156,6 +158,16 @@ final class NM_Util {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * 1.7.0: a backup note from anywhere as plain text: no control
+	 * characters (C0, DEL, C1), one line, at most 120 characters.
+	 */
+	public static function plain_note( string $s ): string {
+		$s = (string) preg_replace( '/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', ' ', $s );
+		$s = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $s ) : trim( (string) preg_replace( '/\s+/', ' ', strip_tags( $s ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
+		return function_exists( 'mb_substr' ) ? mb_substr( $s, 0, 120 ) : substr( $s, 0, 120 );
 	}
 
 	/** mkdir -p with 0755; true when the folder exists afterwards. */

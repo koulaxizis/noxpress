@@ -9,6 +9,12 @@
  * Every extracted entry is checked against its CRC-32, or, for AES
  * entries (WinZip AE-1 / AE-2, NM_Crypt), against its HMAC. Errors
  * 'nopass' and 'password' mean a missing or wrong password.
+ *
+ * 1.7.0: an encrypted entry's name tag (NM_Crypt::name_tag(), extra field
+ * 0x4e4d) is checked whenever it is there, and required for every entry
+ * once require_names() is on (the archive's manifest says it has them).
+ * A central record must point at a local header of the same name, and
+ * inflated data may never grow past the entry's declared size.
  */
 
 defined( 'ABSPATH' ) || defined( 'NM_STANDALONE' ) || exit;
@@ -23,6 +29,14 @@ final class NM_Zip_Reader {
 	private $path;
 	/** @var string */
 	private $pw = '';
+	/** @var bool Every encrypted entry must carry a valid name tag. */
+	private $names = false;
+
+	/** Whether the last read() checked a valid name tag. */
+	public $tagged = false;
+
+	/** Plain chunk for inflating: small, so one call cannot grow huge. */
+	const INFLATE_IN = 16384;
 
 	public $cd_off  = 0;
 	public $cd_size = 0;
@@ -98,6 +112,22 @@ final class NM_Zip_Reader {
 		$this->pw = $password;
 	}
 
+	/** 1.7.0: refuse encrypted entries without a valid name tag. */
+	public function require_names( bool $on ): void {
+		$this->names = $on;
+	}
+
+	/**
+	 * '' when the entry's name tag is fine for this archive, else 'auth'.
+	 * $mk is the entry's HMAC key.
+	 */
+	private function name_check( array $e, string $mk ): string {
+		if ( '' === $e['ntag'] ) {
+			return $this->names ? 'auth' : '';
+		}
+		return hash_equals( NM_Crypt::name_tag( $mk, $e['name'] ), $e['ntag'] ) ? '' : 'auth';
+	}
+
 	public function close(): void {
 		if ( $this->fh ) {
 			fclose( $this->fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
@@ -133,6 +163,7 @@ final class NM_Zip_Reader {
 		$aes  = -1;
 		$aesv = 0;
 		$st   = 0;
+		$ntag = '';
 		// ZIP64 extended information: only the fields that overflowed.
 		$p = 0;
 		while ( $p + 4 <= strlen( $extra ) ) {
@@ -143,6 +174,8 @@ final class NM_Zip_Reader {
 				$aes  = (int) $a['m'];
 				$aesv = (int) $a['v'];
 				$st   = (int) $a['s'];
+			} elseif ( 0x4e4d === $x['id'] && NM_Crypt::TAG === $x['len'] ) {
+				$ntag = substr( $extra, $p + 4, NM_Crypt::TAG );
 			} elseif ( 0x0001 === $x['id'] ) {
 				$f = substr( $extra, $p + 4, (int) $x['len'] );
 				$q = 0;
@@ -172,6 +205,7 @@ final class NM_Zip_Reader {
 			// Real method of an AES entry (-1: not AES); only 256-bit is read.
 			'aes'    => 99 === (int) $h['method'] && 3 === $st ? $aes : -1,
 			'aesv'   => $aesv,
+			'ntag'   => strlen( $ntag ) === NM_Crypt::TAG ? $ntag : '',
 		);
 	}
 
@@ -219,7 +253,11 @@ final class NM_Zip_Reader {
 			return -1;
 		}
 		$h = unpack( 'Vsig/vneed/vflags/vmethod/vtime/vdate/Vcrc/Vcsize/Vusize/vnlen/velen', $raw );
-		if ( 0x04034b50 !== $h['sig'] ) {
+		if ( 0x04034b50 !== $h['sig'] || (int) $h['nlen'] !== strlen( $e['name'] ) ) {
+			return -1;
+		}
+		// 1.7.0: the record must point at the local header of the same entry.
+		if ( (int) $h['nlen'] > 0 && (string) fread( $this->fh, (int) $h['nlen'] ) !== $e['name'] ) {
 			return -1;
 		}
 		return $e['lho'] + 30 + (int) $h['nlen'] + (int) $h['elen'];
@@ -230,7 +268,8 @@ final class NM_Zip_Reader {
 	 * or false with $this->error set.
 	 */
 	public function read( array $e ) {
-		$this->error = '';
+		$this->error  = '';
+		$this->tagged = false;
 		$meth        = $e['aes'] >= 0 ? $e['aes'] : $e['method'];
 		if ( $e['usize'] > 268435456 || ( 0 !== $meth && 8 !== $meth ) || ( self::encrypted( $e ) && $e['aes'] < 0 ) ) {
 			$this->error = 'method';
@@ -260,15 +299,24 @@ final class NM_Zip_Reader {
 				$this->error = 'openssl';
 				return false;
 			}
-			$data = NM_Crypt::decrypt( $this->pw, $data );
+			$mk   = '';
+			$data = NM_Crypt::decrypt( $this->pw, $data, $mk );
 			if ( is_array( $data ) ) {
 				$this->error = $data[0];
 				return false;
 			}
+			$bad = $this->name_check( $e, (string) $mk );
+			if ( '' !== $bad ) {
+				$this->error = $bad;
+				return false;
+			}
+			$this->tagged = '' !== $e['ntag'];
 		}
 		if ( 8 === $meth ) {
-			$data = @gzinflate( $data ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			// 1.7.0: never more than the declared size (+1 to notice more).
+			$data = @gzinflate( $data, $e['usize'] + 1 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			if ( false === $data ) {
+				$this->error = 'crc';
 				return false;
 			}
 		}
@@ -342,7 +390,7 @@ final class NM_Zip_Reader {
 		fseek( $this->fh, $at );
 		$total = 0;
 		while ( $left > 0 ) {
-			$buf = fread( $this->fh, (int) min( self::CHUNK, $left ) );
+			$buf = fread( $this->fh, (int) min( self::INFLATE_IN, $left ) );
 			if ( false === $buf || '' === $buf ) {
 				fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 				return 'read';
@@ -355,6 +403,12 @@ final class NM_Zip_Reader {
 			}
 			hash_update( $hash, $plain );
 			$total += strlen( $plain );
+			if ( $total > $e['usize'] ) {
+				// 1.7.0: more data than the entry declares: stop, drop the file.
+				fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				@unlink( $dest ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
+				return 'crc';
+			}
 			if ( '' !== $plain && fwrite( $out, $plain ) !== strlen( $plain ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 				fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 				return 'write';
@@ -405,6 +459,9 @@ final class NM_Zip_Reader {
 		list( $ek, $mk, $pv ) = NM_Crypt::derive( $this->pw, substr( $head, 0, NM_Crypt::SALT ) );
 		if ( ! hash_equals( $pv, substr( $head, NM_Crypt::SALT ) ) ) {
 			return 'password';
+		}
+		if ( '' !== $this->name_check( $e, $mk ) ) {
+			return 'auth';
 		}
 		$ct  = $at + NM_Crypt::SALT + 2;
 		$out = @fopen( $dest, $done > 0 ? 'r+b' : 'wb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen

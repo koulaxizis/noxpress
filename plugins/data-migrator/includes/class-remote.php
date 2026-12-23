@@ -899,7 +899,9 @@ final class NM_Remote {
 					if ( empty( $old['remote'] ) ) {
 						// Known here, and it is in Dropbox: note it.
 						$m = self::import( $id, $host, $names, (string) json_encode( $old ), $folder );
-						if ( $m ) {
+						// 1.7.0: the same name and size are not enough: the
+						// Dropbox content hash of every local part must match.
+						if ( $m && self::same_content( $old, (array) $m['remote']['files'] ) ) {
 							$old['remote'] = $m['remote'];
 							NM_Storage::save_meta( $old );
 						}
@@ -923,6 +925,51 @@ final class NM_Remote {
 		}
 		NM_Util::log( 'dropbox: list read, ' . $added . ' new' );
 		return $added;
+	}
+
+	/**
+	 * 1.7.0: whether every local part of a backup has the content hash the
+	 * Dropbox listing gives for the file of that name.
+	 */
+	private static function same_content( array $m, array $files ): bool {
+		$parts = (array) ( $m['parts'] ?? array() );
+		if ( ! $parts ) {
+			return false;
+		}
+		foreach ( $parts as $p ) {
+			$f    = (string) ( $p['file'] ?? '' );
+			$want = (string) ( $files[ $f ]['hash'] ?? '' );
+			$path = NM_Storage::part_path( $f );
+			if ( '' === $want || '' === $path || ! is_file( $path ) ) {
+				return false;
+			}
+			$have = self::content_hash( $path );
+			if ( '' === $have || ! hash_equals( $want, $have ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Dropbox content hash of a file (sha256 of the 4 MB blocks' sha256), '' on error. */
+	public static function content_hash( string $path ): string {
+		$in = @fopen( $path, 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( ! $in ) {
+			return '';
+		}
+		$ctx = hash_init( 'sha256' );
+		while ( ! feof( $in ) ) {
+			$buf = fread( $in, self::BLOCK ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			if ( false === $buf ) {
+				fclose( $in ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				return '';
+			}
+			if ( '' !== $buf ) {
+				hash_update( $ctx, hash( 'sha256', $buf, true ) );
+			}
+		}
+		fclose( $in ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		return hash_final( $ctx );
 	}
 
 	/** A metadata record from a JSON in Dropbox, or null when anything is off. */
@@ -959,7 +1006,7 @@ final class NM_Remote {
 			'created'  => max( 0, (int) ( $j['created'] ?? 0 ) ),
 			'status'   => 'done',
 			'scope'    => in_array( $j['scope'] ?? '', $scopes, true ) ? $j['scope'] : 'full',
-			'note'     => substr( sanitize_text_field( (string) ( $j['note'] ?? '' ) ), 0, 120 ),
+			'note'     => NM_Util::plain_note( (string) ( $j['note'] ?? '' ) ),
 			'sched'    => '',
 			'enc'      => ! empty( $j['enc'] ),
 			'home'     => esc_url_raw( (string) ( $j['home'] ?? '' ) ),
