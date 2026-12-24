@@ -17,12 +17,8 @@ MODE=${2:-}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CONF=$(mktemp -d)/phpstan.neon
 
-# The copies of Noxpress Core are identical to Revenue Splitter's (checked by
-# the lint job): analyse that one only, but keep scanning all, as WordPress
-# loads whichever copy is newest.
-skip=$(for d in "$ROOT"/plugins/*/includes/noxpress-core; do
-	[ "$d" = "$ROOT/plugins/revenue-splitter/includes/noxpress-core" ] || printf '      - %s\n' "$d"
-done)
+# Noxpress Core has one source, core/ (Bible §16). Copies that sync-core.sh
+# made in plugins/*/includes/noxpress-core/ for a local test are skipped.
 
 baseline=''
 if [ "$MODE" != '--generate-baseline' ] && [ -f "$ROOT/.github/phpstan/baseline.neon" ]; then
@@ -35,11 +31,11 @@ includes:
 $baseline
 parameters:
   level: $LEVEL
-  paths: [ $ROOT/plugins ]
+  paths: [ $ROOT/core, $ROOT/plugins ]
   excludePaths:
     analyse:
       - '*/vendor/*'
-$skip
+      - '*/includes/noxpress-core/*'
   bootstrapFiles: [ $ROOT/.github/phpstan/bootstrap.php ]
   scanFiles:
     - $QA/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php

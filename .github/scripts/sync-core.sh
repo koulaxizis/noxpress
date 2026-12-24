@@ -1,13 +1,32 @@
 #!/usr/bin/env bash
-# Copies Noxpress Core (Bible §16) from Revenue Splitter, the reference
-# implementation, to every other suite plugin. Run it after any change in
-# plugins/revenue-splitter/includes/noxpress-core/ (and bump the version
-# key in loader.php). The release workflow fails when the copies differ.
+# Copies Noxpress Core (Bible §16) from core/, its only source in the repo,
+# into includes/noxpress-core/ of every suite plugin. The copies are not in
+# git (.gitignore): run this after a clone or a change in core/, before
+# loading the plugins (tests, a local site) and before building a zip. The
+# release workflow runs it, so every zip still carries its own copy and sites
+# see no difference.
+#
+#   .github/scripts/sync-core.sh            into plugins/*/ of this repo
+#   .github/scripts/sync-core.sh <dir>      into <dir>/<slug>/ for every suite
+#                                           plugin folder found there (e.g. the
+#                                           wp-content/plugins of a test site)
+#
+# A change in core/ bumps the version key in core/loader.php.
 set -euo pipefail
-cd "$(dirname "$0")/../.."
-src=plugins/revenue-splitter/includes/noxpress-core
-for slug in store-pulse smart-formatter theme-patcher shop-filters product-formats easy-withdrawal shipping-notes book-preview featured-creators store-pickup hide-catalog variation-picker greeklish-permalinks oros-connect product-bundles site-bridge publishing-quote pre-orders wish-shelf checkout-extras data-migrator home-sections book-feed live-operator trade-accounts fast-pages broadcast magic-login trade-feed-import lean-images redirects search-signals production-ledger product-tabs product-feed invoice-details activity-log mail-relay login-guard forms live-search back-in-stock events gift-cards ebook-delivery maintenance-mode discount-rules visitor-language; do
-  rm -rf "plugins/$slug/includes/noxpress-core"
-  cp -R "$src" "plugins/$slug/includes/noxpress-core"
-  echo "synced $slug"
+root=$(cd "$(dirname "$0")/../.." && pwd)
+target=${1:-$root/plugins}
+target=$(cd "$target" && pwd)
+cd "$root"
+src=core
+[ -f "$src/loader.php" ] || { echo "core/loader.php is missing" >&2; exit 1; }
+n=0
+for d in plugins/*/; do
+  slug=$(basename "$d")
+  [ -f "plugins/$slug/$slug.php" ] || continue
+  [ -d "$target/$slug" ] || continue
+  rm -rf "$target/$slug/includes/noxpress-core"
+  mkdir -p "$target/$slug/includes"
+  cp -R "$src" "$target/$slug/includes/noxpress-core"
+  n=$((n + 1))
 done
+echo "Noxpress Core $(grep -oE "candidates'\]\['[0-9.]+'" "$src/loader.php" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+') copied into $n plugins"

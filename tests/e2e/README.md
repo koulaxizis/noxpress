@@ -38,7 +38,7 @@ test shop: the browser and WordPress never reach another host.
 `bin/changed-plugins.py` decides, to keep CI minutes low:
 
 - a plugin whose own files changed is tested on its own, in both environments;
-- a change only inside the Core copies (`includes/noxpress-core/`, identical everywhere) or only to
+- a change only to Noxpress Core (`core/` or `.github/scripts/sync-core.sh`) or only to
   these tests tests the two sentinels, Revenue Splitter and Invoice Details;
 - a change to more than 8 plugins runs once with all of them active together;
 - «Run workflow» on the «E2E smoke» workflow takes a list of slugs or `all`.
@@ -60,7 +60,8 @@ finding that is **not** in the list fails the run.
 ## Run locally
 
 Needs PHP 7.4 or newer with `mysqli`, an empty MySQL or MariaDB database the tests may wipe (never a
-real site's), Node 20 or newer, git, curl and unzip.
+real site's), Node 20 or newer, git, curl and unzip. `setup-site.sh` copies Noxpress Core from `core/`
+into every plugin of the site, as the release does.
 
 ```sh
 cd tests/e2e && npm ci && npx playwright install chromium && cd ../..
