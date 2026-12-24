@@ -183,24 +183,35 @@ final class IVD_Admin_UI {
 		$tz   = wp_timezone();
 		$from = ( new DateTimeImmutable( $f['from'] . ' 00:00:00', $tz ) )->getTimestamp();
 		$to   = ( new DateTimeImmutable( $f['to'] . ' 23:59:59', $tz ) )->getTimestamp();
-		$r    = wc_get_orders(
-			array(
-				'type'         => 'shop_order',
-				'status'       => array_map(
-					static function ( $s ) {
-						return 'wc-' . $s;
-					},
-					$f['statuses']
-				),
-				'date_created' => $from . '...' . $to,
-				'meta_query'   => array( IVD_Order::meta_query() ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the list is filtered by the invoice marker.
-				'limit'        => $limit,
-				'paged'        => max( 1, $page ),
-				'orderby'      => 'date',
-				'order'        => 'ASC',
-				'paginate'     => true,
-			)
+		$args = array(
+			'type'         => 'shop_order',
+			'status'       => array_map(
+				static function ( $s ) {
+					return 'wc-' . $s;
+				},
+				$f['statuses']
+			),
+			'date_created' => $from . '...' . $to,
+			'limit'        => $limit,
+			'paged'        => max( 1, $page ),
+			'orderby'      => 'date',
+			'order'        => 'ASC',
+			'paginate'     => true,
 		);
+		// The posts order store ignores meta_query in wc_get_orders() (WooCommerce 9.2+ only
+		// warns), which counted and paged every order: there the marker is added to the
+		// WP_Query through WooCommerce's own filter instead.
+		$legacy = ! IVD_Order::hpos();
+		if ( $legacy ) {
+			$args['ivd_invoice'] = true;
+			add_filter( 'woocommerce_order_data_store_cpt_get_orders_query', array( 'IVD_Order', 'legacy_query' ), 10, 2 );
+		} else {
+			$args['meta_query'] = array( IVD_Order::meta_query() ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the list is filtered by the invoice marker.
+		}
+		$r = wc_get_orders( $args );
+		if ( $legacy ) {
+			remove_filter( 'woocommerce_order_data_store_cpt_get_orders_query', array( 'IVD_Order', 'legacy_query' ), 10 );
+		}
 		return array(
 			'orders' => is_object( $r ) && isset( $r->orders ) ? $r->orders : array(),
 			'total'  => is_object( $r ) && isset( $r->total ) ? (int) $r->total : 0,
