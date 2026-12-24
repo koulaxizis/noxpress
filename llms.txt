@@ -78,7 +78,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 - [Login Guard](https://noxpress.tech/#login-guard): Limits on failed logins per IP and per account, with lockouts and an unlock link by e-mail, XML-RPC logins switched off, protection against user enumeration and an e-mail when an administrator logs in from a new device. (beta 1.2.8)
 - [Magic Login](https://noxpress.tech/#magic-login): Passwordless login for customers: a one-time link by email from the login form and the checkout, with expiry, rate limits and a confirmation page. (beta 1.1.9)
 - [Maintenance Mode](https://noxpress.tech/#maintenance-mode): A «Coming soon» or «Maintenance» page for visitors, while you, your client with a preview link and your IPs see the real site. 503 with Retry-After or noindex, start and end times, page cache purging, and payments, REST and login never cut off. (beta 1.0.12)
-- [Site Bridge](https://noxpress.tech/#site-bridge): Claude manages your sites over MCP, from your own servers, with an access level per site and a log of every call. (stable 1.12.0, beta 1.16.6)
+- [Site Bridge](https://noxpress.tech/#site-bridge): Claude manages your sites over MCP, from your own servers, with an access level per site and a log of every call. (stable 1.12.0, beta 1.17.0)
 
 ## Optional
 
