@@ -467,7 +467,7 @@ final class SBR_Admin_UI {
 		echo '<ul class="sbr-hint">';
 		foreach ( $sc['abilities'] as $a ) {
 			$ab   = function_exists( 'wp_has_ability' ) && wp_has_ability( $a ) ? wp_get_ability( $a ) : null;
-			$desc = $ab && method_exists( $ab, 'get_description' ) ? (string) $ab->get_description() : __( 'Δεν υπάρχει σε αυτό το site.', 'site-bridge' );
+			$desc = $ab ? (string) $ab->get_description() : __( 'Δεν υπάρχει σε αυτό το site.', 'site-bridge' );
 			echo '<li><code>' . esc_html( $a ) . '</code>: ' . esc_html( $desc ) . '</li>';
 		}
 		echo '</ul>';
