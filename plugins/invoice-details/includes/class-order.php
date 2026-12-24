@@ -427,6 +427,31 @@ final class IVD_Order {
 		}
 	}
 
+	/** True when WooCommerce keeps orders in its own tables (HPOS). */
+	public static function hpos(): bool {
+		return class_exists( '\\Automattic\\WooCommerce\\Utilities\\OrderUtil' )
+			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+	}
+
+	/**
+	 * Adds the invoice marker to a wc_get_orders() call on the posts order store
+	 * (woocommerce_order_data_store_cpt_get_orders_query), for calls that ask for it
+	 * with the query var ivd_invoice.
+	 *
+	 * @param array $wp_args    WP_Query arguments.
+	 * @param array $query_vars wc_get_orders() arguments.
+	 * @return array
+	 */
+	public static function legacy_query( $wp_args, $query_vars ) {
+		if ( empty( $query_vars['ivd_invoice'] ) ) {
+			return $wp_args;
+		}
+		$mq                    = isset( $wp_args['meta_query'] ) ? (array) $wp_args['meta_query'] : array();
+		$mq[]                  = self::meta_query();
+		$wp_args['meta_query'] = $mq; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the list is filtered by the invoice marker.
+		return $wp_args;
+	}
+
 	/** Meta query for invoice orders, old Timologia / OBS ones included. */
 	public static function meta_query(): array {
 		return array(
