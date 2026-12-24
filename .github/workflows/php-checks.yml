@@ -3,7 +3,8 @@
 # 2026-11 audit; tests, PHPStan level 5 and blocking PHPCS from Bible 1.214).
 #
 #  - lint:    php -l on PHP 7.4 (the suite minimum), 8.4, 8.5 and 8.6 (the newest),
-#             version headers and identical copies of Noxpress Core. Blocks.
+#             version headers and the one source of Noxpress Core (core/,
+#             no copy in git). Blocks.
 #             Personal data rule (Bible §12, check-privacy.py): exporter /
 #             eraser / policy text. Blocks for what a plugin of the table lacks,
 #             warns for plugins not yet classified.
@@ -13,15 +14,16 @@
 #             versions are pinned so a new release cannot fail a PR on its own.
 #  - tests:   PHPUnit tests of the Tier 1 money and access logic (tests/, never
 #             in a plugin zip) on PHP 7.4 and 8.4 with WordPress, WooCommerce
-#             and MySQL. Blocks.
+#             and MySQL, after sync-core.sh has copied core/ into the plugins
+#             as release.yml does. Blocks.
 name: PHP checks
 
 on:
   pull_request:
-    paths: ['plugins/**', 'tests/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/scripts/phpstan.sh', '.github/phpstan/**']
+    paths: ['plugins/**', 'core/**', 'tests/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/scripts/phpstan.sh', '.github/scripts/sync-core.sh', '.github/phpstan/**']
   push:
     branches: [main]
-    paths: ['plugins/**', 'tests/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/scripts/phpstan.sh', '.github/phpstan/**']
+    paths: ['plugins/**', 'core/**', 'tests/**', '.github/workflows/php-checks.yml', '.github/scripts/check-plugin-headers.py', '.github/scripts/check-privacy.py', '.github/scripts/phpstan.sh', '.github/scripts/sync-core.sh', '.github/phpstan/**']
   workflow_dispatch:
 
 permissions:
@@ -53,9 +55,9 @@ jobs:
           while IFS= read -r -d '' f; do
             out=$(php -d error_reporting=-1 -d display_errors=1 -l "$f" 2>&1) || { echo "$out"; fail=1; continue; }
             if echo "$out" | grep -qE 'Deprecated|Warning'; then echo "$out"; fail=1; fi
-          done < <(find plugins -name '*.php' -not -path '*/vendor/*' -print0)
+          done < <(find core plugins -name '*.php' -not -path '*/vendor/*' -print0)
           exit $fail
-      - name: Headers and Core copies
+      - name: Headers and Core source
         if: matrix.php == '8.4'
         run: python3 .github/scripts/check-plugin-headers.py
       - name: Personal data (Bible §12)
@@ -86,7 +88,7 @@ jobs:
         run: |
           set -o pipefail
           "$RUNNER_TEMP/qa/vendor/bin/phpcs" --standard=PHPCompatibilityWP --runtime-set testVersion 7.4- \
-            --extensions=php --ignore='*/vendor/*' -q --report=summary plugins tests | tee -a "$GITHUB_STEP_SUMMARY"
+            --extensions=php --ignore='*/vendor/*' -q --report=summary core plugins tests | tee -a "$GITHUB_STEP_SUMMARY"
       - name: PHPStan (level 5 with baseline)
         run: |
           set +e
@@ -128,6 +130,8 @@ jobs:
       - name: Install PHPUnit
         working-directory: tests
         run: composer install -n --no-progress
+      - name: Noxpress Core into the plugins
+        run: bash .github/scripts/sync-core.sh
       - name: WordPress and WooCommerce
         env:
           NOX_TESTS_TMP: ${{ runner.temp }}/noxpress-tests

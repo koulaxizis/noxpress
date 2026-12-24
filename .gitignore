@@ -14,3 +14,7 @@ dist/
 *.pid
 __pycache__/
 *.pyc
+
+# Noxpress Core copies (Bible §16): core/ is the only source; sync-core.sh
+# copies it into every plugin for tests, local sites and release zips.
+plugins/*/includes/noxpress-core/

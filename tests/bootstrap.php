@@ -17,6 +17,12 @@ if ( ! file_exists( $nox_config ) ) {
 	exit( 1 );
 }
 
+// Noxpress Core lives once in core/ (Bible §16); the plugins load their copy.
+if ( ! file_exists( dirname( __DIR__ ) . '/plugins/revenue-splitter/includes/noxpress-core/loader.php' ) ) {
+	fwrite( STDERR, "Missing the Noxpress Core copies: run .github/scripts/sync-core.sh first.\n" );
+	exit( 1 );
+}
+
 require_once __DIR__ . '/vendor/yoast/phpunit-polyfills/phpunitpolyfills-autoload.php';
 
 define( 'WP_TESTS_CONFIG_FILE_PATH', $nox_config );

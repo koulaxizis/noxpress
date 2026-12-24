@@ -20,7 +20,7 @@ name: E2E smoke
 
 on:
   pull_request:
-    paths: ['plugins/**', 'tests/e2e/**', '.github/workflows/e2e.yml']
+    paths: ['plugins/**', 'core/**', 'tests/e2e/**', '.github/workflows/e2e.yml', '.github/scripts/sync-core.sh']
   workflow_dispatch:
     inputs:
       plugins:

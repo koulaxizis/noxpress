@@ -6,7 +6,9 @@ For each plugins/<slug>/:
   - Requires PHP: 7.4;
   - readme.txt's Tested up to: is the same in every plugin;
   - a plugin with "WC requires at least:" also has "WC tested up to:", the same in every plugin;
-  - every copy of includes/noxpress-core/ is identical.
+  - Noxpress Core has one source, core/ (Bible §16): no plugin has a copy of
+    its own in git, every plugin loads includes/noxpress-core/loader.php, and
+    a copy made by sync-core.sh (not in git) is the same as core/.
 
 Prints one line per problem and exits 1 if there is any. Standard library only.
 """
@@ -14,6 +16,7 @@ Prints one line per problem and exits 1 if there is any. Standard library only.
 import filecmp
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -69,6 +72,8 @@ def main():
         tested.setdefault(readme(txt, 'Tested up to'), []).append(slug)
         if header(php, 'WC requires at least'):
             wc_tested.setdefault(header(php, 'WC tested up to'), []).append(slug)
+        if "includes/noxpress-core/loader.php" not in php:
+            problems.append(f'{slug}: the main file does not load includes/noxpress-core/loader.php')
         core = os.path.join(PLUGINS, slug, 'includes', 'noxpress-core')
         if os.path.isdir(core):
             cores.append((slug, core))
@@ -76,11 +81,20 @@ def main():
         if len(values) > 1:
             parts = '; '.join(f'{k}: {", ".join(v)}' for k, v in sorted(values.items(), key=lambda kv: str(kv[0])))
             problems.append(f'{label} differs between plugins ({parts})')
-    if cores:
-        ref_slug, ref = cores[0]
-        for slug, core in cores[1:]:
-            if not same_tree(ref, core):
-                problems.append(f'{slug}: includes/noxpress-core differs from {ref_slug} (run .github/scripts/sync-core.sh)')
+    src = os.path.join(ROOT, 'core')
+    if not os.path.isfile(os.path.join(src, 'loader.php')):
+        problems.append('core/loader.php is missing: core/ is the only source of Noxpress Core')
+    else:
+        for slug, core in cores:
+            if not same_tree(src, core):
+                problems.append(f'{slug}: includes/noxpress-core is not the same as core/ (run .github/scripts/sync-core.sh)')
+    try:
+        tracked = subprocess.run(['git', '-C', ROOT, 'ls-files', 'plugins/*/includes/noxpress-core/*'],
+                                 capture_output=True, text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        tracked = []
+    for slug in sorted({t.split('/')[1] for t in tracked}):
+        problems.append(f'{slug}: includes/noxpress-core is in git; core/ is the only source (git rm -r --cached it)')
     for p in problems:
         print(p)
     return 1 if problems else 0

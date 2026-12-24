@@ -6,11 +6,12 @@ Usage: python3 -I check.py <noxpress checkout> [--since <sha>] [--pr] [--json ou
         newer than its release is then expected and reported as info.
 
 Checks (each finding has an id, a severity and a one-line message):
-  R  release.yml: AUTO list, slug_of / name_of maps, Core-copy loop,
-     header comment; .github/scripts/sync-core.sh list.
+  R  release.yml: AUTO list, slug_of / name_of maps, header comment, and
+     the step that copies core/ into every plugin (sync-core.sh).
   U  every uninstall.php suite slug list holds every plugin.
-  C  Core catalog lists every plugin, no duplicate keys; Core copies
-     identical; Core version key bumped on every Core change.
+  C  Core catalog lists every plugin, no duplicate keys; Noxpress Core has
+     one source, core/, and no plugin keeps a copy in git (Bible 1.233);
+     Core version key bumped on every Core change.
   B  Bible: changelog versions unique and descending, header version newest,
      §14 rules numbered 1..N without duplicates, §8 menu priorities unique
      and matching the code.
@@ -104,19 +105,10 @@ def main():
         if s not in S:
             add("R3", "medium", f"release.yml slug_of maps '{code_of[s]}' to {s}, which has no plugin folder")
 
-    core_loop = re.search(r"ref=plugins/revenue-splitter/includes/noxpress-core\s*\n\s*for slug in ([^;]+);", rel)
-    loop = set(core_loop.group(1).split()) if core_loop else set()
-    for s in sorted(S - loop - {"revenue-splitter"}):
-        add("R7", "medium", f"{s}: missing from release.yml «Check Noxpress Core copies» loop")
-    for s in sorted(loop - S):
-        add("R7", "low", f"release.yml Core-copy loop lists {s}, which has no plugin folder")
-    sync = read(os.path.join(repo, ".github/scripts/sync-core.sh"))
-    sm = re.search(r"for slug in ([^;]+);", sync)
-    sset = set(sm.group(1).split()) if sm else set()
-    for s in sorted(S - sset - {"revenue-splitter"}):
-        add("R8", "medium", f"{s}: missing from .github/scripts/sync-core.sh")
-    for s in sorted(sset - S):
-        add("R8", "low", f"sync-core.sh lists {s}, which has no plugin folder")
+    if "sync-core.sh" not in rel:
+        add("R7", "high", "release.yml does not run sync-core.sh: zips would ship without Noxpress Core")
+    if not os.path.isfile(os.path.join(repo, ".github/scripts/sync-core.sh")):
+        add("R8", "high", ".github/scripts/sync-core.sh is missing")
 
     # ---------------------------------------------------------------- U
     for s in slugs:
@@ -145,7 +137,7 @@ def main():
                 add("U3", "low", f"{s}/uninstall.php{tag} repeats: {', '.join(dup)}")
 
     # ---------------------------------------------------------------- C
-    core_dir = os.path.join(pdir, "revenue-splitter/includes/noxpress-core")
+    core_dir = os.path.join(repo, "core")
     core = read(os.path.join(core_dir, "class-noxpress-core.php"))
     cm = re.search(r"function catalog\(\)\s*:\s*array\s*\{\s*return array\((.*?)\n\t\t\);", core, re.S)
     keys = re.findall(r"^\t\t\t'([a-z0-9-]+)'\s*=>\s*array\(", cm.group(1), re.M) if cm else []
@@ -158,39 +150,36 @@ def main():
         add("C2", "high", f"{s}: missing from the Core catalog (hub never shows it)")
     for s in sorted(set(keys) - S):
         add("C3", "low", f"Core catalog lists {s}, which has no plugin folder")
-    differ = []
-    for s in slugs:
-        if s == "revenue-splitter":
-            continue
-        d = os.path.join(pdir, s, "includes/noxpress-core")
-        r = subprocess.run(["diff", "-rq", core_dir, d], capture_output=True, text=True)
-        if r.returncode != 0:
-            differ.append(s)
-    if len(differ) > 5:
-        add("C4", "high", f"{len(differ)} plugins' Core copies differ from Revenue Splitter's: RS copy changed without sync-core.sh?")
-    else:
-        for s in differ:
-            add("C4", "high", f"{s}: Core copy differs from Revenue Splitter's (run sync-core.sh)")
+    tracked = subprocess.run(["git", "-C", repo, "ls-files", "plugins/*/includes/noxpress-core/*"],
+                             capture_output=True, text=True).stdout.split()
+    for s in sorted({t.split("/")[1] for t in tracked}):
+        add("C4", "high", f"{s}: has a Noxpress Core copy in git; core/ is the only source")
     loader = read(os.path.join(core_dir, "loader.php"))
     km = re.search(r"noxpress_core_candidates'\]\['([\d.]+)'\]", loader)
     core_key = km.group(1) if km else ""
     # History: every main commit (first parent) since the last run that
     # changes the Core folder must raise the key, and no key may be
     # introduced twice. --since <sha> comes from state.json.
-    rel_core = "plugins/revenue-splitter/includes/noxpress-core"
+    # Before Bible 1.233 the source was Revenue Splitter's copy.
+    rel_core = "core"
+    old_core = "plugins/revenue-splitter/includes/noxpress-core"
     since = sys.argv[sys.argv.index("--since") + 1] if "--since" in sys.argv else ""
 
     def key_at(ref):
-        t = subprocess.run(["git", "-C", repo, "show", f"{ref}:{rel_core}/loader.php"],
-                           capture_output=True, text=True).stdout
+        t = ""
+        for p in (rel_core, old_core):
+            t = subprocess.run(["git", "-C", repo, "show", f"{ref}:{p}/loader.php"],
+                               capture_output=True, text=True).stdout
+            if t:
+                break
         mk = re.search(r"noxpress_core_candidates'\]\['([\d.]+)'\]", t)
         return mk.group(1) if mk else ""
     if since:
         rng = f"{since}..HEAD"
-        log = subprocess.run(["git", "-C", repo, "log", "--first-parent", "--format=%H %s", rng, "--", rel_core],
+        log = subprocess.run(["git", "-C", repo, "log", "--first-parent", "--format=%H %s", rng, "--", rel_core, old_core],
                              capture_output=True, text=True).stdout.split("\n")
         all_keys = {}
-        for line in subprocess.run(["git", "-C", repo, "log", "--first-parent", "--format=%H", since, "--", rel_core],
+        for line in subprocess.run(["git", "-C", repo, "log", "--first-parent", "--format=%H", since, "--", rel_core, old_core],
                                    capture_output=True, text=True).stdout.split():
             k = key_at(line)
             if k:

@@ -54,6 +54,8 @@ fi
 cp "$TMP/cache/wp-cli-$WPCLI_VERSION.phar" "$TMP/wp-cli.phar"
 # Every plugin of the suite is copied (never linked); the runner activates them one at a time.
 for d in "$ROOT"/plugins/*/; do cp -R "$d" "$WP_DIR/wp-content/plugins/"; done
+# Noxpress Core has one source, core/: copy it into every plugin, as release.yml does.
+bash "$ROOT/.github/scripts/sync-core.sh" "$WP_DIR/wp-content/plugins"
 # Router for the PHP built-in server (pretty permalinks) and the test-only must-use plugin.
 cp "$HERE/router.php" "$TMP/router.php"
 mkdir -p "$WP_DIR/wp-content/mu-plugins"

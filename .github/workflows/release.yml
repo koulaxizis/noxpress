@@ -52,7 +52,8 @@
 #   dr → discount-rules
 #   vl → visitor-language
 #
-# Το zip περιέχει τον φάκελο του plugin στη ρίζα (<slug>/...) και
+# Το zip περιέχει τον φάκελο του plugin στη ρίζα (<slug>/...) μαζί με το
+# αντίγραφο του Noxpress Core από το core/ (includes/noxpress-core/) και
 # ανεβαίνει ως <slug>.zip — αυτό το URL χρησιμοποιεί το noxpress.tech.
 # Οι εκδόσεις βγαίνουν ως pre-release (beta)· όταν δοκιμαστούν,
 # αφαιρείς το «pre-release» από τη σελίδα του release στο GitHub.
@@ -72,7 +73,7 @@ name: Release plugin
 on:
   push:
     branches: [main]
-    paths: ['plugins/**', '.github/workflows/release.yml', '.github/scripts/**']
+    paths: ['plugins/**', 'core/**', '.github/workflows/release.yml', '.github/scripts/**']
     tags: ['nox-*-*']
   release:
     types: [published, edited, prereleased, released, unpublished, deleted]
@@ -113,16 +114,16 @@ jobs:
             exit 1
           fi
 
-      - name: Check Noxpress Core copies
+      - name: Copy Noxpress Core into every plugin
+        # core/ is the only source (Bible §16): every zip gets its own copy in
+        # includes/noxpress-core/, as before, so sites see no difference.
         run: |
           set -euo pipefail
-          ref=plugins/revenue-splitter/includes/noxpress-core
-          for slug in store-pulse smart-formatter theme-patcher shop-filters product-formats easy-withdrawal shipping-notes book-preview featured-creators store-pickup hide-catalog variation-picker greeklish-permalinks oros-connect product-bundles site-bridge publishing-quote pre-orders wish-shelf checkout-extras data-migrator home-sections book-feed live-operator trade-accounts fast-pages broadcast magic-login trade-feed-import lean-images redirects search-signals production-ledger product-tabs product-feed invoice-details activity-log mail-relay login-guard forms live-search back-in-stock events gift-cards ebook-delivery maintenance-mode discount-rules visitor-language; do
-            if ! diff -r "$ref" "plugins/$slug/includes/noxpress-core" > /dev/null; then
-              echo "::error::plugins/$slug/includes/noxpress-core differs from Revenue Splitter's copy: run .github/scripts/sync-core.sh"
-              exit 1
-            fi
-          done
+          if git ls-files 'plugins/*/includes/noxpress-core/*' | grep -q .; then
+            echo "::error::A plugin has its own committed copy of Noxpress Core: core/ is the only source (Bible §16)."
+            exit 1
+          fi
+          bash .github/scripts/sync-core.sh
 
       - name: Build and publish missing releases
         env:

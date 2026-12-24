@@ -23,13 +23,15 @@ database that the tests may empty (never a real site's database).
 
 ```sh
 cd tests && composer install && cd ..
+.github/scripts/sync-core.sh                       # Noxpress Core from core/ into every plugin
 tests/bin/install.sh wp_tests wp wp 127.0.0.1      # WordPress 7.2 + WooCommerce 11.4.1 from GitHub
 tests/vendor/bin/phpunit -c tests/phpunit.xml.dist # all suites
 tests/vendor/bin/phpunit -c tests/phpunit.xml.dist --testsuite gift-cards
 ```
 
 `WP_VERSION`, `WC_VERSION` and `NOX_TESTS_TMP` (default `/tmp/noxpress-tests`) change what
-`install.sh` downloads and where; pass the same `NOX_TESTS_TMP` to PHPUnit.
+`install.sh` downloads and where; pass the same `NOX_TESTS_TMP` to PHPUnit. Noxpress Core lives once,
+in `core/`, and its copies in the plugins are not in git: run `sync-core.sh` again after a change there.
 
 ## Rules
 
