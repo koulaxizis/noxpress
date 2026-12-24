@@ -92,6 +92,7 @@ final class Noxpress_Status {
 			'publishing-quote'     => $mode( 'pbq_settings', 'test' ),
 			'redirects'            => $mode( 'rdr_settings', 'test' ),
 			'search-signals'       => $mode( 'ssg_settings', 'test' ),
+			'site-alerts'          => $mode( 'sal_settings', 'test' ),
 			'store-pickup'         => $mode( 'pkp_settings', 'off' ),
 			'trade-accounts'       => $mode( 'tra_settings', 'test' ),
 			'variation-picker'     => $mode( 'vpk_settings', 'off' ),

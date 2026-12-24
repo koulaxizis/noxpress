@@ -563,6 +563,12 @@ final class Noxpress_Core {
 				'page' => 'vlg-settings',
 				'cat'  => 'shop',
 			),
+			'site-alerts'       => array(
+				'name' => 'Site Alerts',
+				'desc' => __( 'Το ίδιο το site σού στέλνει email όταν κάτι δεν πάει καλά: καμία παραγγελία για μέρες, πτώση επισκεπτών, αποτυχημένες εργασίες, σφάλματα συγχρονισμού, παλιά αντίγραφα ασφαλείας. Ένα email ανά αλλαγή, όχι κάθε ώρα.', 'noxpress' ),
+				'page' => 'sal-settings',
+				'cat'  => 'system',
+			),
 			'site-bridge'       => array(
 				'name' => 'Site Bridge',
 				'desc' => __( 'Το Claude διαχειρίζεται τα sites σου μέσω MCP, από τους δικούς σου servers, με επίπεδο πρόσβασης ανά site και ιστορικό κάθε κλήσης.', 'noxpress' ),
