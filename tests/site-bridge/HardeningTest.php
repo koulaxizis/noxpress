@@ -74,7 +74,7 @@ class SBR_HardeningTest extends Nox_TestCase {
 		$variant = SBR_Guard::clean_tree( array( 'mailserver_pass ' => 'secret1', 'mailserver_páss' => 'secret2' ) );
 		$this->assertSame( SBR_Guard::MASK, $variant['mailserver_pass '] );
 		$this->assertSame( SBR_Guard::MASK, $variant['mailserver_páss'] );
-		$bare = SBR_Guard::clean_tree( array( 'key' => 'LIC-1234-5678' ) );
+		$bare = SBR_Guard::clean_tree( array( 'key' => 'LIC-' . 'TEST-VALUE' ) ); // A made-up licence string.
 		$this->assertSame( SBR_Guard::MASK, $bare['key'] );
 		$meta = SBR_Guard::clean_tree( array( 'id' => 1, 'key' => 'color', 'value' => 'red' ) );
 		$this->assertSame( 'color', $meta['key'] );
