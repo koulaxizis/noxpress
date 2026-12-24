@@ -83,6 +83,7 @@ Requirements: WordPress 6.0+, PHP 7.4+, and WooCommerce 7.1+ for the shop plugin
 - [Login Guard](https://noxpress.tech/#login-guard): Limits on failed logins per IP and per account, with lockouts and an unlock link by e-mail, XML-RPC logins switched off, protection against user enumeration and an e-mail when an administrator logs in from a new device.
 - [Magic Login](https://noxpress.tech/#magic-login): Passwordless login for customers: a one-time link by email from the login form and the checkout, with expiry, rate limits and a confirmation page.
 - [Maintenance Mode](https://noxpress.tech/#maintenance-mode): A «Coming soon» or «Maintenance» page for visitors, while you, your client with a preview link and your IPs see the real site. 503 with Retry-After or noindex, start and end times, page cache purging, and payments, REST and login never cut off.
+- [Site Alerts](https://noxpress.tech/#site-alerts): The site itself emails you when something is wrong: no orders for days, a sharp drop in visitors, failed scheduled jobs, sync errors, old backups or new PHP errors. One email when a problem starts, not every hour, and one when it is back to normal.
 - [Site Bridge](https://noxpress.tech/#site-bridge): Claude manages your sites over MCP, from your own servers, with an access level per site and a log of every call.
 <!-- plugins:end -->
 
