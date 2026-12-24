@@ -17,8 +17,8 @@ android {
         minSdk = 28
         targetSdk = 35
         // The release workflow tags nox-sba-<versionName>.
-        versionCode = 13
-        versionName = "1.8.1"
+        versionCode = 14
+        versionName = "1.9.0"
     }
 
     signingConfigs {

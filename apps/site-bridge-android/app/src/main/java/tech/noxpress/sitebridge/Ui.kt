@@ -112,6 +112,7 @@ fun SiteBridgeApp(
     onPick: (Int) -> Unit,
     onOpen: (Site) -> Unit,
     onClose: (Site) -> Unit,
+    onScope: (Site, Scope, Boolean) -> Unit,
     onLog: (String) -> Unit,
     onTile: (Site?) -> Unit,
     onDisconnect: () -> Unit,
@@ -183,7 +184,7 @@ fun SiteBridgeApp(
                         )
                     }
                     when (tabs[at].first) {
-                        "sites" -> SitesScreen(ui, store, onRefresh, onPick, onOpen, onClose)
+                        "sites" -> SitesScreen(ui, store, onRefresh, onPick, onOpen, onClose, onScope)
                         "bf" -> BookFeedScreen(ui, bf)
                         "br" -> BroadcastScreen(ui, br)
                         "log" -> LogScreen(ui, onLog)
@@ -268,6 +269,7 @@ private fun SitesScreen(
     onPick: (Int) -> Unit,
     onOpen: (Site) -> Unit,
     onClose: (Site) -> Unit,
+    onScope: (Site, Scope, Boolean) -> Unit,
 ) {
     var now by remember { mutableLongStateOf(store.now()) }
     LaunchedEffect(Unit) {
@@ -299,7 +301,7 @@ private fun SitesScreen(
         if (ui.sites.isEmpty() && !ui.busy) {
             item { Zone { Text(stringResource(R.string.no_sites), color = Nx.muted) } }
         }
-        items(ui.sites, key = { it.id }) { s -> SiteCard(s, now, ui.busy, ui.picked, onOpen, onClose) }
+        items(ui.sites, key = { it.id }) { s -> SiteCard(s, now, ui.busy, ui.picked, onOpen, onClose, onScope) }
         item {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
                 TextButton(onClick = onRefresh, enabled = !ui.busy) { Text(stringResource(R.string.refresh), color = Nx.link) }
@@ -309,7 +311,15 @@ private fun SitesScreen(
 }
 
 @Composable
-private fun SiteCard(s: Site, now: Long, busy: Boolean, picked: Int, onOpen: (Site) -> Unit, onClose: (Site) -> Unit) {
+private fun SiteCard(
+    s: Site,
+    now: Long,
+    busy: Boolean,
+    picked: Int,
+    onOpen: (Site) -> Unit,
+    onClose: (Site) -> Unit,
+    onScope: (Site, Scope, Boolean) -> Unit,
+) {
     val open = s.windowUntil > now
     Zone {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -329,6 +339,15 @@ private fun SiteCard(s: Site, now: Long, busy: Boolean, picked: Int, onOpen: (Si
             if (s.source == "schedule") {
                 Text(stringResource(R.string.wn_by_schedule), color = Nx.muted, fontSize = 13.sp)
             }
+            // Site Bridge 1.17.0: the scope of the open range, or one that waits for approval.
+            s.scope?.let { sc ->
+                Text(stringResource(R.string.sc_now, sc.name), color = Nx.heading, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(scopeLine(sc), color = Nx.muted, fontSize = 13.sp)
+                Text(stringResource(R.string.sc_left, sc.writesLeft), color = Nx.muted, fontSize = 13.sp)
+            }
+            if (s.scope == null && s.scopePending.isNotEmpty()) {
+                Text(stringResource(R.string.sc_pending_now, s.scopePending), color = Nx.warn, fontSize = 13.sp)
+            }
         } else {
             Text(stringResource(R.string.closed), color = Nx.ok, fontWeight = FontWeight.SemiBold)
         }
@@ -339,6 +358,7 @@ private fun SiteCard(s: Site, now: Long, busy: Boolean, picked: Int, onOpen: (Si
         if (s.scheduleOn && s.nextOpen > now) {
             Text(stringResource(R.string.wn_next, WindowWatch.at(s.nextOpen)), color = Nx.muted, fontSize = 13.sp)
         }
+        s.scopeRequests.forEach { sc -> ScopeRequest(s, sc, busy, onScope) }
         if (!s.reachable) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.unreachable, s.error), color = Nx.danger, fontSize = 13.sp)
@@ -365,6 +385,63 @@ private fun SiteCard(s: Site, now: Long, busy: Boolean, picked: Int, onOpen: (Si
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Nx.accent),
             ) { Text(stringResource(R.string.open_btn, duration(picked))) }
+        }
+    }
+}
+
+/** «Products, Media · ability book-feed/import · no deletions · 300 writes per opening». */
+@Composable
+private fun scopeLine(sc: Scope): String {
+    val names = mapOf(
+        "products" to stringResource(R.string.sc_p_products),
+        "orders" to stringResource(R.string.sc_p_orders),
+        "coupons" to stringResource(R.string.sc_p_coupons),
+        "content" to stringResource(R.string.sc_p_content),
+        "media" to stringResource(R.string.sc_p_media),
+        "cache" to stringResource(R.string.sc_p_cache),
+    )
+    val parts = mutableListOf<String>()
+    if (sc.perms.isNotEmpty()) parts.add(sc.perms.joinToString(", ") { names[it] ?: it })
+    sc.abilities.forEach { parts.add("ability $it") }
+    sc.options.forEach { parts.add("option $it") }
+    parts.add(stringResource(if (sc.delete) R.string.sc_delete else R.string.sc_no_delete))
+    if (sc.maxWrites > 0) parts.add(stringResource(R.string.sc_writes, sc.maxWrites))
+    return parts.joinToString(" · ")
+}
+
+/** A scope proposal waiting for the owner: what it allows, and Approve / Reject (fingerprint). */
+@Composable
+private fun ScopeRequest(s: Site, sc: Scope, busy: Boolean, onScope: (Site, Scope, Boolean) -> Unit) {
+    val days = listOf(
+        R.string.sc_d1, R.string.sc_d2, R.string.sc_d3, R.string.sc_d4, R.string.sc_d5, R.string.sc_d6, R.string.sc_d7,
+    ).map { stringResource(it) }
+    Spacer(Modifier.height(10.dp))
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(1.dp, Nx.border, RoundedCornerShape(10.dp))
+            .padding(12.dp),
+    ) {
+        Text(stringResource(R.string.sc_req_title, sc.name), color = Nx.warn, fontWeight = FontWeight.SemiBold)
+        if (sc.byClaude) Text(stringResource(R.string.sc_by_claude), color = Nx.muted, fontSize = 12.sp)
+        Text(stringResource(R.string.sc_req_allows, scopeLine(sc)), color = Nx.text, fontSize = 13.sp)
+        if (sc.days.isNotEmpty()) {
+            val d = sc.days.mapNotNull { days.getOrNull(it - 1) }.joinToString(", ")
+            Text(stringResource(R.string.sc_req_range, d, sc.from, sc.to), color = Nx.text, fontSize = 13.sp)
+        }
+        if (sc.note.isNotEmpty()) Text(sc.note, color = Nx.muted, fontSize = 13.sp)
+        Text(stringResource(R.string.sc_req_hint), color = Nx.muted, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { onScope(s, sc, true) },
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = Nx.accent),
+            ) { Text(stringResource(R.string.sc_approve)) }
+            OutlinedButton(onClick = { onScope(s, sc, false) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.sc_reject))
+            }
         }
     }
 }

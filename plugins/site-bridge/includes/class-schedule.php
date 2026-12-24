@@ -8,8 +8,11 @@
  *  sbr_schedule (autoload, read by every write-window check)
  *    on       the schedule opens the window too (off by default, §14.1)
  *    days     ISO weekday '1' (Mon) … '7' (Sun) => up to 3 ranges
- *             [ 'HH:MM', 'HH:MM' ]; an end at or before the start ends
- *             on the next day (22:00–02:00), '24:00' = midnight
+ *             [ 'HH:MM', 'HH:MM', scope id ]; an end at or before the
+ *             start ends on the next day (22:00–02:00), '24:00' =
+ *             midnight; the scope id (1.17.0, SBR_Scope) is '' for a
+ *             full range. Ranges with different scopes never overlap:
+ *             they may touch, and then stay separate stretches
  *    closed   up to 30 dates 'Y-m-d' that open no window (a range is
  *             skipped when it starts on such a date); past dates are
  *             dropped on every save
@@ -20,9 +23,10 @@
  *    seen_end    end of the last stretch told «closed» (no repeat)
  *
  * Safety (Bible §21): no stretch of open window is longer than 12 hours.
- * Ranges that touch or overlap are one stretch, so sanitize() drops a
- * range that would make a stretch longer than MAX minutes (wall clock),
- * and windows() cuts a stretch at MAX real minutes (a DST night).
+ * Ranges that touch or overlap are one stretch (also with different
+ * scopes, for this check), so sanitize() drops a range that would make a
+ * stretch longer than MAX minutes (wall clock), and windows() cuts a
+ * stretch at MAX real minutes (a DST night).
  *
  * The window is worked out on every read (correct without cron, Bible
  * §14 «a state with an end date»). One WP-Cron event (sbr_schedule_tick)
@@ -125,14 +129,15 @@ final class SBR_Schedule {
 					++$dropped;
 					continue;
 				}
+				$scope = isset( $range[2] ) && is_string( $range[2] ) && SBR_Scope::valid_id( $range[2] ) ? $range[2] : '';
 				$start = ( (int) $day - 1 ) * 1440 + $a;
 				$end   = ( (int) $day - 1 ) * 1440 + $b + ( $b > $a ? 0 : 1440 );
-				if ( ! self::fits( $week, array( $start, $end ) ) ) {
+				if ( ! self::fits( $week, array( $start, $end ) ) || self::clashes( $week, array( $start, $end, $scope ) ) ) {
 					++$dropped;
 					continue;
 				}
-				$week[] = array( $start, $end );
-				$keep[] = array( self::hm( $a ), self::hm( $b ) );
+				$week[] = array( $start, $end, $scope );
+				$keep[] = array( self::hm( $a ), self::hm( $b ), $scope );
 			}
 			usort(
 				$keep,
@@ -204,6 +209,24 @@ final class SBR_Schedule {
 		return true;
 	}
 
+	/**
+	 * 1.17.0: true when $new overlaps (not only touches) a range with
+	 * another scope, the week wrapping from Sunday to Monday.
+	 */
+	private static function clashes( array $week, array $new ): bool {
+		foreach ( $week as $r ) {
+			if ( $r[2] === $new[2] ) {
+				continue;
+			}
+			foreach ( array( -10080, 0, 10080 ) as $shift ) {
+				if ( $new[0] < $r[1] + $shift && $r[0] + $shift < $new[1] ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	/** 'HH:MM' → minutes of the day; '24:00' only as an end. */
 	private static function minutes( string $hm, bool $end ): ?int {
 		if ( ! preg_match( '/^([01]?\d|2[0-4]):([0-5]\d)$/', $hm, $m ) ) {
@@ -238,7 +261,8 @@ final class SBR_Schedule {
 
 	/**
 	 * The stretches (merged, sorted, at most MAX minutes) that touch
-	 * [from, to), as [ start, end ] timestamps.
+	 * [from, to), as [ start, end, scope id ] (timestamps; 1.17.0: only
+	 * ranges with the same scope merge).
 	 */
 	public static function windows( int $from, int $to ): array {
 		$s    = self::get();
@@ -255,7 +279,7 @@ final class SBR_Schedule {
 					$start = self::at( $day, (int) $a );
 					$end   = self::at( $b > $a ? $day : $day->modify( '+1 day' ), (int) $b );
 					if ( $end > $start ) {
-						$out[] = array( $start, $end );
+						$out[] = array( $start, $end, isset( $range[2] ) ? (string) $range[2] : '' );
 					}
 				}
 			}
@@ -270,7 +294,7 @@ final class SBR_Schedule {
 		$merged = array();
 		foreach ( $out as $w ) {
 			$n = count( $merged );
-			if ( $n && $w[0] <= $merged[ $n - 1 ][1] ) {
+			if ( $n && $w[0] <= $merged[ $n - 1 ][1] && $w[2] === $merged[ $n - 1 ][2] ) {
 				$merged[ $n - 1 ][1] = max( $merged[ $n - 1 ][1], $w[1] );
 			} else {
 				$merged[] = $w;
@@ -436,7 +460,16 @@ final class SBR_Schedule {
 			if ( $st['seen_start'] !== $w['cur'][0] ) {
 				self::set_state( array( 'seen_start' => $w['cur'][0] ) );
 				if ( $st['pause'] < $w['cur'][1] ) {
-					SBR_Notify::change( 'schedule_open', 'schedule', array( 'until' => (int) $w['cur'][1] ) );
+					$sc = '' !== $w['cur'][2] ? SBR_Scope::get( $w['cur'][2] ) : null;
+					SBR_Notify::change(
+						'schedule_open',
+						'schedule',
+						array(
+							'until'      => (int) $w['cur'][1],
+							'scope_name' => $sc ? $sc['name'] : '',
+							'scope_line' => $sc && SBR_Scope::approved( $sc ) ? SBR_Scope::describe_line( $sc ) : '',
+						)
+					);
 				}
 			}
 		} else {
@@ -462,6 +495,78 @@ final class SBR_Schedule {
 			}
 		}
 		self::reschedule();
+	}
+
+	/* =====================================================================
+	 * Scopes (1.17.0)
+	 * =================================================================== */
+
+	/**
+	 * After a scope is approved: give it to the full ranges that match its
+	 * proposed range exactly, and with $add (WP admin only) add the ranges
+	 * that are missing. Never changes a range that has another scope.
+	 *
+	 * @param array $range days, from, to (SBR_Scope).
+	 * @return string added | attached | exists | dropped | missing
+	 */
+	public static function attach_scope( string $id, array $range, bool $add ): string {
+		$s     = self::get();
+		$days  = $s['days'];
+		$to    = '00:00' === $range['to'] ? '24:00' : $range['to'];
+		$seen  = array();
+		$added = 0;
+		foreach ( $range['days'] as $d ) {
+			$d     = (string) $d;
+			$found = false;
+			foreach ( $days[ $d ] as $i => $r ) {
+				if ( $r[0] === $range['from'] && ( $r[1] === $to || $r[1] === $range['to'] ) ) {
+					$found = true;
+					if ( '' === $r[2] ) {
+						$days[ $d ][ $i ][2] = $id;
+						$seen['attached']    = true;
+					} elseif ( $id === $r[2] ) {
+						$seen['exists'] = true;
+					} else {
+						$seen['missing'] = true;
+					}
+				}
+			}
+			if ( ! $found ) {
+				if ( $add ) {
+					$days[ $d ][] = array( $range['from'], $to, $id );
+					++$added;
+				} else {
+					$seen['missing'] = true;
+				}
+			}
+		}
+		if ( $days === $s['days'] ) {
+			return isset( $seen['missing'] ) ? 'missing' : 'exists';
+		}
+		$dropped = self::save( array( 'days' => $days ) );
+		if ( $dropped ) {
+			return 'dropped';
+		}
+		if ( isset( $seen['missing'] ) ) {
+			return 'missing';
+		}
+		return $added ? 'added' : 'attached';
+	}
+
+	/** A scope was removed: its ranges become full again (as before 1.17.0). */
+	public static function detach_scope( string $id ): void {
+		$s    = self::get();
+		$days = $s['days'];
+		foreach ( $days as $d => $ranges ) {
+			foreach ( $ranges as $i => $r ) {
+				if ( $id === $r[2] ) {
+					$days[ $d ][ $i ][2] = '';
+				}
+			}
+		}
+		if ( $days !== $s['days'] ) {
+			self::save( array( 'days' => $days ) );
+		}
 	}
 
 	/* =====================================================================
@@ -494,7 +599,7 @@ final class SBR_Schedule {
 		return wp_date( 'j/n', $ts ) . ' ' . $hm;
 	}
 
-	/** One line per day for the log and the e-mails: «Mon 09:00–14:00». */
+	/** One line per day for the log and the e-mails: «Mon 09:00–14:00, 10:30–11:30 [Book Feed]». */
 	public static function summary( array $s ): string {
 		$en    = array( '1' => 'Mon', '2' => 'Tue', '3' => 'Wed', '4' => 'Thu', '5' => 'Fri', '6' => 'Sat', '7' => 'Sun' );
 		$lines = array( 'Schedule: ' . ( $s['on'] ? 'on' : 'off' ) );
@@ -504,7 +609,8 @@ final class SBR_Schedule {
 					', ',
 					array_map(
 						static function ( $r ) {
-							return $r[0] . '–' . $r[1];
+							$sc = '' !== ( $r[2] ?? '' ) ? SBR_Scope::get( $r[2] ) : null;
+							return $r[0] . '–' . $r[1] . ( '' !== ( $r[2] ?? '' ) ? ' [' . ( $sc ? $sc['name'] : $r[2] ) . ']' : '' );
 						},
 						$ranges
 					)

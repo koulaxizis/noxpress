@@ -339,6 +339,45 @@ final class SBR_Hub {
 		return ! empty( $r['ok'] ) ? (array) $r['result'] : new WP_Error( 'sbr_refused', (string) ( $r['error']['message'] ?? 'Error.' ) );
 	}
 
+	/**
+	 * 1.17.0: approve or reject one pending scope of a site (the app). It
+	 * can only narrow what the site allows (SBR_Scope).
+	 *
+	 * @param string $decision approve | reject.
+	 * @return array|WP_Error The site's status plus decided and range.
+	 */
+	public static function scope_decide( array $site, string $id, string $decision, string $via = 'hub', string $who = '' ) {
+		$via = 'app' === $via ? 'app' : 'hub';
+		if ( ! SBR_Scope::valid_id( $id ) || ! in_array( $decision, array( 'approve', 'reject' ), true ) ) {
+			return new WP_Error( 'sbr_args', 'Invalid scope or decision.' );
+		}
+		if ( ! empty( $site['self'] ) ) {
+			$res = 'approve' === $decision ? SBR_Scope::approve( $id, $via, $who, false ) : SBR_Scope::remove( $id, $via, $who );
+			if ( is_wp_error( $res ) ) {
+				return $res;
+			}
+			return array(
+				'decided' => true,
+				'range'   => is_array( $res ) ? $res['range'] : 'none',
+			) + SBR_Site::status();
+		}
+		$r = self::send(
+			$site,
+			array(
+				'op'       => 'scope',
+				'id'       => $id,
+				'decision' => $decision,
+				'via'      => $via,
+				'who'      => substr( $who, 0, 60 ),
+			),
+			10
+		);
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		return ! empty( $r['ok'] ) ? (array) $r['result'] : new WP_Error( 'sbr_refused', (string) ( $r['error']['message'] ?? 'Error.' ) );
+	}
+
 	/* =====================================================================
 	 * Tool calls from a connection
 	 * =================================================================== */
@@ -535,6 +574,29 @@ final class SBR_Hub {
 						'paused_until' => ! empty( $st['paused_until'] ) ? gmdate( 'c', (int) $st['paused_until'] ) : null,
 					);
 				}
+				// 1.17.0: the scope of the range that keeps the window open.
+				if ( ! empty( $st['scope'] ) && is_array( $st['scope'] ) && ! empty( $st['window_until'] ) ) {
+					$sc                  = $st['scope'];
+					$row['write_window'] .= ' (scope: ' . (string) ( $sc['name'] ?? '' ) . ')';
+					$row['window_scope']  = array(
+						'name'        => (string) ( $sc['name'] ?? '' ),
+						'until'       => ! empty( $sc['until'] ) ? gmdate( 'c', (int) $sc['until'] ) : null,
+						'perms'       => array_values( (array) ( $sc['perms'] ?? array() ) ),
+						'abilities'   => array_values( (array) ( $sc['abilities'] ?? array() ) ),
+						'options'     => array_values( (array) ( $sc['options'] ?? array() ) ),
+						'delete'      => ! empty( $sc['delete'] ),
+						'writes_left' => (int) ( $sc['writes_left'] ?? 0 ),
+						'admin_tools' => false,
+					);
+				} elseif ( ! empty( $st['scope_pending'] ) && ! empty( $st['window_until'] ) ) {
+					$row['window_scope'] = array(
+						'name'   => (string) $st['scope_pending'],
+						'status' => 'waiting for the owner\'s approval: the window is full until then',
+					);
+				}
+				if ( ! empty( $st['scope_requests'] ) && is_array( $st['scope_requests'] ) ) {
+					$row['scope_proposals_waiting'] = count( $st['scope_requests'] );
+				}
 				$row['woocommerce']  = ! empty( $st['woocommerce'] );
 			}
 			$out[] = $row;
@@ -542,7 +604,7 @@ final class SBR_Hub {
 		return array(
 			'sites'        => $out,
 			'scopes'       => explode( ' ', (string) $grant['scope'] ),
-			'how_to_write' => 'Writes need the site\'s level (write or admin) and an open write window. Only the owner opens it, in WP admin → Noxpress → Site Bridge. Never try to work around a refusal.',
+			'how_to_write' => 'Writes need the site\'s level (write or admin) and an open write window. Only the owner opens it, in WP admin → Noxpress → Site Bridge. A window with a scope (window_scope) lets through only the writes that scope allows; a routine can ask for one with window_scope_propose. Never try to work around a refusal.',
 		);
 	}
 }

@@ -263,6 +263,11 @@ final class SBR_Tools_Write {
 		return 'write';
 	}
 
+	/** 1.17.0: a pending scope proposal; nothing is in force until the owner approves it. */
+	public static function tool_window_scope_propose( array $a ) {
+		return SBR_Scope::propose( $a );
+	}
+
 	public static function tool_ability_run( array $a ) {
 		if ( ! function_exists( 'wp_get_ability' ) ) {
 			return new WP_Error( 'sbr_tool', 'This site has no Abilities API (WordPress 6.9+).' );

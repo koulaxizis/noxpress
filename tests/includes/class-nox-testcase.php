@@ -22,6 +22,8 @@ abstract class Nox_TestCase extends WP_UnitTestCase {
 		'LGD_Settings'     => array( 'cache' => null ),
 		'MGL_Settings'     => array( 'cache' => null ),
 		'SBR_Settings'     => array( 'cache' => null ),
+		'SBR_Schedule'     => array( 'cache' => null, 'window' => array() ),
+		'SBR_Scope'        => array( 'cache' => null ),
 	);
 
 	public function set_up() {

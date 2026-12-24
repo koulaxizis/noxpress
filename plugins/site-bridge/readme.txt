@@ -5,7 +5,7 @@ Tags: mcp, claude, ai, remote management, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.16.5
+Stable tag: 1.17.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -24,6 +24,7 @@ Claude manages your WordPress / WooCommerce sites over MCP, from your own server
 * Level per site: off, read, write or admin. New sites start at read.
 * Write and admin tools only run while the site's **write window** is open (15, 30 or 60 minutes, 3, 5 or 12 hours, opened by the site's owner in WP admin; the Hub may open it only when the site allows that, off by default).
 * Optional **window schedule** per site (off by default): the write window opens and closes by itself on chosen days and hours (up to 3 ranges a day, past midnight too, 30 closed dates), in the site's time zone. No open stretch is longer than 12 hours. "Close now" inside a stretch pauses it until it ends. Set only in the site's own WP admin; no tool can change it.
+* **Window scopes** (1.17.0): a range of the schedule can carry a scope, a short list of what may change in it (products, orders, coupons, content, media, cache, abilities and options by exact name, deletions off by default, a cap on writes per opening). Inside that range every write, whoever makes it, must fit the scope; admin tools never run. A scope is in force only once the site's owner approves it, in WP admin or in the Site Bridge app, and any change of what it allows needs a new approval. Claude can propose one with `window_scope_propose`. Three refused calls in one opening pause the range and e-mail the owner. A window opened by hand is always full.
 * Tools run as an administrator chosen on the site, so WordPress's own permissions and hooks apply.
 * Personal data (email, phone, address, postcode, IP) is masked by default; secrets (passwords, keys, tokens, salts) are always returned as `***`.
 * Widgets and sidebars are writable only when the site's owner ticks «Widgets» in Access (off by default): one widget or sidebar per call, never with masked values.
@@ -32,6 +33,7 @@ Claude manages your WordPress / WooCommerce sites over MCP, from your own server
 
 **Tools**
 
+* Proposal: `window_scope_propose` (a pending scope for a range of the schedule; nothing is in force until the owner approves it).
 * Read: `list_sites`, `site_info`, `bridge_status`, `audit_log`, `plugins_list`, `themes_list`, `option_get`, `db_tables`, `db_describe`, `db_select` (SELECT / SHOW / DESCRIBE / EXPLAIN only, with guards, optionally through a read-only database user), `rest_get`, `page_html`, `files_list`, `file_read`, `files_search`, `upload_read`, `logs_tail`, `cron_list`, `site_health`, `abilities_list`, `core_update_check`.
 * Write: `rest_write` (the site's own REST API, so plugins validate and hook as usual), `option_set`, `media_upload_from_url`, `cache_flush`, `ability_run` (WordPress Abilities API, class taken from the ability's annotations), `write_window_close` (closes the window early, never opens it).
 * Admin: `plugins_install` (zip only from allowed URL prefixes, by default the noxpress GitHub releases and downloads.wordpress.org), `plugins_activate`, `plugins_deactivate`, `plugins_update`, `themes_update`, `noxpress_channel_set`.
@@ -102,6 +104,14 @@ Every setting, key, pairing, connection and the audit log are deleted, so no tok
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.17.0 =
+* Window scopes: each range of the write-window schedule can carry a scope that lists what may change in it (products, orders, coupons, content, media, cache, named abilities and options, deletions, writes per opening). Every write inside the range is checked against it at the site's own gate; admin tools and destructive abilities never run in a scope; a window opened by hand stays full.
+* A scope is in force only after the owner approves it (WP admin → Access, or the Site Bridge app through the Hub). Approval stores a hash of what the scope allows, so any change needs a new approval. Until then, and for ranges without a scope, the window opens as before.
+* New tool `window_scope_propose`: Claude proposes a scope and a range; the owner gets an e-mail and approves or rejects it with one button. Proposals end after 14 days, at most 10 wait at once.
+* Three calls outside the scope in one opening pause the range for the rest of it and e-mail the owner; the app sees the window closed.
+* `list_sites`, `bridge_status` and the Hub's status show the scope in force, writes left and waiting proposals. App route `/app/scope` (fingerprint key) approves or rejects a waiting scope.
+* The site status no longer logs a WordPress notice when Book Feed or Broadcast is not installed.
 
 = 1.16.5 =
 * Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.

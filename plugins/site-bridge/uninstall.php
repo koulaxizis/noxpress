@@ -9,6 +9,7 @@
  *    (1.16.1, ids already given), sbr_dcr_clients,
  *    sbr_app_devices and sbr_app_pairing (the Android app, 1.6.0),
  *    sbr_schedule and sbr_sched_state (write-window schedule, 1.12.0),
+ *    sbr_scopes and sbr_scope_state (window scopes, 1.17.0),
  *    sbr_db_version.
  *  - Every sbr_* transient (OAuth requests and codes, nonces, rate
  *    counters, CIMD cache, PRG notices).

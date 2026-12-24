@@ -23,6 +23,10 @@
  *                      and the Hub may open it, the Hub opens it for
  *                      AUTO_WINDOW minutes first (logged and e-mailed like
  *                      any opening from the app)
+ *  - POST /app/scope   approve or reject one pending scope of a site
+ *                      (1.17.0, act key), through the Hub
+ *                      (SBR_Hub::scope_decide(); it can only narrow what
+ *                      the site allows)
  *  - POST /app/forget  the device removes itself
  *
  * Devices (option sbr_app_devices, autoload off): two ECDSA P-256 keys
@@ -99,6 +103,7 @@ final class SBR_App {
 			'/app/window'  => array( 'POST', 'window' ),
 			'/app/log'     => array( 'GET', 'log' ),
 			'/app/ability' => array( 'POST', 'ability' ),
+			'/app/scope'   => array( 'POST', 'scope' ),
 			'/app/forget'  => array( 'POST', 'forget' ),
 		);
 		foreach ( $routes as $path => $r ) {
@@ -130,7 +135,8 @@ final class SBR_App {
 			return $out;
 		}
 		foreach ( self::MODULES as $m => $def ) {
-			if ( wp_get_ability( $def['probe'] ) ) {
+			// 1.17.0: wp_has_ability() first, so a missing probe is no notice (WP 6.9+).
+			if ( function_exists( 'wp_has_ability' ) ? wp_has_ability( $def['probe'] ) : wp_get_ability( $def['probe'] ) ) {
 				$out[] = $m;
 			}
 		}
@@ -377,6 +383,48 @@ final class SBR_App {
 		);
 	}
 
+	/** 1.17.0: approve or reject a pending scope (fingerprint key). */
+	public static function scope( WP_REST_Request $req ): WP_REST_Response {
+		$dev = self::auth( $req, 'act' );
+		if ( $dev instanceof WP_REST_Response ) {
+			return $dev;
+		}
+		$data     = json_decode( (string) $req->get_body(), true );
+		$data     = is_array( $data ) ? $data : array();
+		$id       = sanitize_key( (string) ( $data['site'] ?? '' ) );
+		$scope    = is_string( $data['id'] ?? null ) ? (string) $data['id'] : '';
+		$decision = is_string( $data['decision'] ?? null ) ? (string) $data['decision'] : '';
+		$args     = array(
+			'site'     => $id,
+			'scope'    => $scope,
+			'decision' => $decision,
+		);
+		if ( ! SBR_Scope::valid_id( $scope ) || ! in_array( $decision, array( 'approve', 'reject' ), true ) ) {
+			self::audit( 'app_scope', 'denied', 'Invalid scope or decision', $args, $dev );
+			return self::fail( 400, 'bad_args', 'Invalid scope or decision.' );
+		}
+		$sites = SBR_Hub::sites();
+		$row   = isset( $sites[ $id ] ) ? self::site_row( $sites[ $id ], false ) : null;
+		if ( ! $row ) {
+			self::audit( 'app_scope', 'denied', 'Unknown site or level read', $args, $dev );
+			return self::fail( 404, 'unknown_site', 'This site is not on the Hub, or its level is not write or admin.' );
+		}
+		$r = SBR_Hub::scope_decide( $sites[ $id ], $scope, $decision, 'app', (string) $dev['name'] );
+		if ( is_wp_error( $r ) ) {
+			self::audit( 'app_scope', 'error', $r->get_error_message(), $args, $dev );
+			return self::fail( 409, 'site', $r->get_error_message() );
+		}
+		self::audit( 'app_scope', 'ok', '', $args + array( 'range' => (string) ( $r['range'] ?? '' ) ), $dev );
+		$fresh = self::site_row( array_merge( $sites[ $id ], array( 'status' => $r ) ), false );
+		return self::ok(
+			array(
+				'site'  => $fresh ? $fresh : $row,
+				'range' => (string) ( $r['range'] ?? 'none' ),
+				'now'   => time(),
+			)
+		);
+	}
+
 	public static function ability( WP_REST_Request $req ): WP_REST_Response {
 		$data  = json_decode( (string) $req->get_body(), true );
 		$data  = is_array( $data ) ? $data : array();
@@ -536,6 +584,43 @@ final class SBR_App {
 			'reachable'    => '' === $error,
 			'error'        => $error,
 			'modules'      => array_values( array_intersect( array_keys( self::MODULES ), (array) ( $st['modules'] ?? array() ) ) ),
+			// 1.17.0 (older sites send nothing).
+			'scope'        => $until > time() ? self::scope_row( $st['scope'] ?? null ) : null,
+			'scope_pending' => $until > time() && is_string( $st['scope_pending'] ?? null ) ? (string) $st['scope_pending'] : '',
+			'scope_requests' => array_values(
+				array_filter(
+					array_map( array( __CLASS__, 'scope_row' ), array_slice( (array) ( $st['scope_requests'] ?? array() ), 0, SBR_Scope::MAX_PENDING ) )
+				)
+			),
+		);
+	}
+
+	/** A scope as the app shows it (only known keys, plain types), or null. */
+	private static function scope_row( $sc ): ?array {
+		if ( ! is_array( $sc ) || ! isset( $sc['name'] ) ) {
+			return null;
+		}
+		$strs  = static function ( $v ): array {
+			return array_values( array_map( 'strval', array_filter( (array) $v, 'is_scalar' ) ) );
+		};
+		$range = isset( $sc['range'] ) && is_array( $sc['range'] ) ? array(
+			'days' => array_values( array_map( 'intval', (array) ( $sc['range']['days'] ?? array() ) ) ),
+			'from' => (string) ( $sc['range']['from'] ?? '' ),
+			'to'   => (string) ( $sc['range']['to'] ?? '' ),
+		) : null;
+		return array(
+			'id'          => isset( $sc['id'] ) && SBR_Scope::valid_id( (string) $sc['id'] ) ? (string) $sc['id'] : '',
+			'name'        => (string) $sc['name'],
+			'perms'       => $strs( $sc['perms'] ?? array() ),
+			'abilities'   => $strs( $sc['abilities'] ?? array() ),
+			'options'     => $strs( $sc['options'] ?? array() ),
+			'delete'      => ! empty( $sc['delete'] ),
+			'max_writes'  => (int) ( $sc['max_writes'] ?? 0 ),
+			'writes_left' => (int) ( $sc['writes_left'] ?? 0 ),
+			'until'       => (int) ( $sc['until'] ?? 0 ),
+			'range'       => $range,
+			'note'        => (string) ( $sc['note'] ?? '' ),
+			'source'      => 'claude' === ( $sc['source'] ?? '' ) ? 'claude' : 'admin',
 		);
 	}
 

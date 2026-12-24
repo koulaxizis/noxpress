@@ -116,6 +116,7 @@ class MainActivity : FragmentActivity() {
                 onPick = { m -> ui.picked = m; store.minutes = m },
                 onOpen = { s -> setWindow(s, ui.picked) },
                 onClose = { s -> setWindow(s, 0) },
+                onScope = ::decideScope,
                 onLog = ::loadLog,
                 onTile = ::setTile,
                 onDisconnect = ::disconnect,
@@ -260,6 +261,19 @@ class MainActivity : FragmentActivity() {
             if (fresh.id == store.tileSite) store.tileUntil = fresh.windowUntil
             updateTile()
             ui.message = if (minutes > 0) getString(R.string.opened, Ui.time(fresh.windowUntil)) else getString(R.string.closed_msg)
+        }
+    }
+
+    /** Site Bridge 1.17.0: approve or reject a waiting scope, after the fingerprint. */
+    private fun decideScope(site: Site, scope: Scope, approve: Boolean) {
+        call {
+            val (fresh, range) = api.scope(site.id, scope.id, approve) { m -> actSignAs(getString(R.string.sc_prompt), m) }
+            ui.sites = ui.sites.map { if (it.id == fresh.id) fresh else it }
+            ui.message = when {
+                !approve -> getString(R.string.sc_rejected, scope.name)
+                range == "missing" -> getString(R.string.sc_approved_missing, scope.name)
+                else -> getString(R.string.sc_approved, scope.name)
+            }
         }
     }
 

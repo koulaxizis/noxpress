@@ -1,5 +1,10 @@
 # Site Bridge app — changelog
 
+## 1.9.0
+
+* New: write-window scopes. A site card shows the scope of the open range of the schedule (name, what it allows, writes left in this opening), or that its scope still waits for approval, in which case the window is full as before.
+* New: scope proposals waiting for the owner (for example from a Claude routine) show on the site card with what they allow, their range and note, and «Approve» / «Reject» buttons behind the fingerprint. Approving can only narrow what the site allows; a new range is added only on the site. Needs Site Bridge 1.17.0+ on the Hub and on the site; older sites look as before.
+
 ## 1.8.1
 
 * Change: when Koulaxizis Apps (the app manager for all our Android apps) installed or updated the app, its own "New version" bar and notification stay quiet, since the manager already tells about new versions. Installed from the APK, the app tells as before.

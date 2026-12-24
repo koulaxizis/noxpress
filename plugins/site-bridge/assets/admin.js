@@ -3,7 +3,7 @@
  *  1. data-sbr-copy="<id>": copies the text of that element (code or textarea).
  *  2. data-sbr-confirm="<question>": asks before the form is submitted.
  *  3. data-sbr-copy-weekdays: copies Monday's ranges of the write-window
- *     schedule to Tuesday … Friday (1.12.0).
+ *     schedule to Tuesday … Friday (1.12.0), with their scopes (1.17.0).
  */
 (function () {
 	'use strict';
@@ -61,9 +61,9 @@
 			return;
 		}
 		var table = btn.closest('form').querySelector('.sbr-sched');
-		var mon = table ? table.querySelectorAll('tr[data-sbr-day="1"] input[type="time"]') : [];
+		var mon = table ? table.querySelectorAll('tr[data-sbr-day="1"] input[type="time"], tr[data-sbr-day="1"] select') : [];
 		['2', '3', '4', '5'].forEach(function (d) {
-			var row = table.querySelectorAll('tr[data-sbr-day="' + d + '"] input[type="time"]');
+			var row = table.querySelectorAll('tr[data-sbr-day="' + d + '"] input[type="time"], tr[data-sbr-day="' + d + '"] select');
 			for (var i = 0; i < row.length && i < mon.length; i++) {
 				row[i].value = mon[i].value;
 			}

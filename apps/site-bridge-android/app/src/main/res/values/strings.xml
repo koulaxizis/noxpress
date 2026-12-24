@@ -186,4 +186,35 @@
     <string name="wn_sched_off">The automatic schedule was turned off</string>
     <string name="wn_sched_edited">The schedule was changed</string>
     <string name="wn_by_schedule">Opened by the site’s schedule</string>
+    <!-- Write-window scopes (1.9.0, Site Bridge 1.17.0) -->
+    <string name="sc_now">Scope: %1$s</string>
+    <string name="sc_left">%1$d writes left in this opening</string>
+    <string name="sc_pending_now">The scope «%1$s» waits for approval: the window is full until then</string>
+    <string name="sc_req_title">Scope proposal: %1$s</string>
+    <string name="sc_by_claude">Proposed by Claude</string>
+    <string name="sc_req_allows">Allows: %1$s</string>
+    <string name="sc_req_range">Range: %1$s %2$s–%3$s</string>
+    <string name="sc_req_hint">Approving can only narrow what the site allows. A new range is added only on the site (Site Bridge → Access).</string>
+    <string name="sc_approve">Approve</string>
+    <string name="sc_reject">Reject</string>
+    <string name="sc_prompt">Approve or reject a scope</string>
+    <string name="sc_approved">Scope «%1$s» approved</string>
+    <string name="sc_approved_missing">Scope «%1$s» approved. Its range is not in the schedule yet: add it on the site (Site Bridge → Access).</string>
+    <string name="sc_rejected">Proposal «%1$s» rejected</string>
+    <string name="sc_p_products">Products</string>
+    <string name="sc_p_orders">Orders</string>
+    <string name="sc_p_coupons">Coupons</string>
+    <string name="sc_p_content">Content</string>
+    <string name="sc_p_media">Media</string>
+    <string name="sc_p_cache">Cache flush</string>
+    <string name="sc_delete">deletions allowed</string>
+    <string name="sc_no_delete">no deletions</string>
+    <string name="sc_writes">%1$d writes per opening</string>
+    <string name="sc_d1">Mon</string>
+    <string name="sc_d2">Tue</string>
+    <string name="sc_d3">Wed</string>
+    <string name="sc_d4">Thu</string>
+    <string name="sc_d5">Fri</string>
+    <string name="sc_d6">Sat</string>
+    <string name="sc_d7">Sun</string>
 </resources>

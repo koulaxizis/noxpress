@@ -5,7 +5,9 @@
  * REST routes (namespace site-bridge/v1):
  *  - POST /site  signed requests from the paired Hub only: op "tool",
  *                "status", "window" (only when the site allows the Hub to
- *                open it) and "unpair". Every answer is signed by this
+ *                open it), "scope" (1.17.0: approve or reject a pending
+ *                scope, which can only narrow what the site allows) and
+ *                "unpair". Every answer is signed by this
  *                site, so the Hub knows who answered.
  *  - POST /pair  one-time pairing with a code made in this site's admin.
  *
@@ -17,7 +19,8 @@
  *
  * execute() is the single gate every tool call passes, local or remote:
  * site role on, level (off < read < write < admin), open write window for
- * write and admin, the connection's scope, rate limit, "run as" user.
+ * write and admin, the scope of that window (1.17.0, SBR_Scope), the
+ * connection's scope, rate limit, "run as" user.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -261,6 +264,14 @@ final class SBR_Site {
 		if ( 'read' !== $class && ! SBR_Settings::window_until() && ! self::no_window( $tool, $class, $args ) ) {
 			return array( 'window_closed', 'The write window of this site is closed. Ask the owner to open it in WP admin → Noxpress → Site Bridge → Access (or from the Hub, if this site allows it), then try again.' );
 		}
+		// 1.17.0: a range of the schedule with an approved scope lets
+		// through only the writes that fit it (SBR_Scope::check()).
+		if ( 'read' !== $class && ! self::no_window( $tool, $class, $args ) ) {
+			$scope = SBR_Scope::check( $tool, $class, $args );
+			if ( $scope ) {
+				return $scope;
+			}
+		}
 		$scopes = isset( $ctx['scopes'] ) && is_array( $ctx['scopes'] ) ? $ctx['scopes'] : array();
 		if ( ! in_array( $class, $scopes, true ) ) {
 			return array( 'scope', sprintf( 'This connection was approved without the "%s" scope. Connect again and tick it on the approval screen.', $class ) );
@@ -382,7 +393,7 @@ final class SBR_Site {
 			'woocommerce'   => function_exists( 'WC' ),
 			// Plugins whose abilities the Hub's phone app can use (1.7.0).
 			'modules'       => SBR_App::modules_here(),
-		);
+		) + SBR_Scope::status(); // 1.17.0: scope, scope_pending, scope_requests.
 	}
 
 	/* =====================================================================
@@ -458,6 +469,17 @@ final class SBR_Site {
 					)
 				);
 				return self::answer( $nonce, array( 'ok' => true, 'result' => self::status() ) );
+			case 'scope':
+				$id  = (string) ( $data['id'] ?? '' );
+				$via = 'app' === ( $data['via'] ?? '' ) ? 'app' : 'hub';
+				$who = sanitize_text_field( substr( (string) ( $data['who'] ?? '' ), 0, 60 ) );
+				$res = 'approve' === ( $data['decision'] ?? '' )
+					? SBR_Scope::approve( $id, $via, $who, false )
+					: ( 'reject' === ( $data['decision'] ?? '' ) ? SBR_Scope::remove( $id, $via, $who ) : new WP_Error( 'sbr_args', 'decision is approve or reject.' ) );
+				if ( is_wp_error( $res ) ) {
+					return self::answer( $nonce, array( 'ok' => false, 'error' => array( 'code' => 'scope', 'message' => $res->get_error_message() ) ) );
+				}
+				return self::answer( $nonce, array( 'ok' => true, 'result' => array( 'decided' => true, 'range' => is_array( $res ) ? $res['range'] : 'none' ) + self::status() ) );
 			case 'unpair':
 				delete_option( self::TRUST );
 				return self::answer( $nonce, array( 'ok' => true, 'result' => array( 'unpaired' => true ) ) );
