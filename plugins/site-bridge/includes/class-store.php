@@ -271,16 +271,50 @@ final class SBR_Store {
 	 * Rate counters
 	 * =================================================================== */
 
+	/** 1.17.0: new rate counters a minute, site-wide, before new senders wait. */
+	const NEW_PER_MIN = 300;
+
 	/**
 	 * Counts one hit for $key and says whether it stays within $per_min and
 	 * $per_day. Transient buckets; approximate under heavy concurrency,
 	 * which is enough for its purpose (stopping a runaway loop).
 	 */
 	public static function hit( string $key, int $per_min, int $per_day ): bool {
-		$k   = substr( md5( $key ), 0, 16 );
-		$min = 'sbr_rl_m_' . $k . '_' . (int) floor( time() / 60 );
-		$day = 'sbr_rl_d_' . $k . '_' . gmdate( 'Ymd' );
-		$m   = (int) get_transient( $min ) + 1;
+		// 1.17.0: an IPv6 address counts as its /64 network, since one
+		// sender holds all of it (an IPv4 address written as IPv6 stays
+		// that IPv4 address); and at most NEW_PER_MIN new counters a minute
+		// site-wide, so many senders cannot fill the options table.
+		$key = (string) preg_replace_callback(
+			'/[0-9a-f]*:[0-9a-f:.]+/i',
+			static function ( array $m ): string {
+				$bin = @inet_pton( $m[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- not an address: left as it is.
+				if ( false === $bin || 16 !== strlen( $bin ) ) {
+					return $m[0];
+				}
+				if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $bin, 0, 12 ) ) {
+					return (string) inet_ntop( substr( $bin, 12 ) );
+				}
+				return bin2hex( substr( $bin, 0, 8 ) ) . '::/64';
+			},
+			$key
+		);
+		$k    = substr( md5( $key ), 0, 16 );
+		$slot = (int) floor( time() / 60 );
+		$min  = 'sbr_rl_m_' . $k . '_' . $slot;
+		$day  = 'sbr_rl_d_' . $k . '_' . gmdate( 'Ymd' );
+		$was  = get_transient( $min );
+		if ( false === $was && false === get_transient( $day ) ) {
+			$fresh = 'sbr_rl_new_' . $slot;
+			$n     = (int) get_transient( $fresh ) + 1;
+			if ( $n > self::NEW_PER_MIN ) {
+				// Past the budget a new counter is not written, and the
+				// call is not refused for it: other senders never decide
+				// whether a caller may pass.
+				return true;
+			}
+			set_transient( $fresh, $n, 120 );
+		}
+		$m   = (int) $was + 1;
 		$d   = (int) get_transient( $day ) + 1;
 		set_transient( $min, $m, 120 );
 		set_transient( $day, $d, DAY_IN_SECONDS + HOUR_IN_SECONDS );

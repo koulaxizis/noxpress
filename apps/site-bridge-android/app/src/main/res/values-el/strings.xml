@@ -181,4 +181,35 @@
     <string name="wn_sched_off">Το αυτόματο ωράριο απενεργοποιήθηκε</string>
     <string name="wn_sched_edited">Το ωράριο άλλαξε</string>
     <string name="wn_by_schedule">Άνοιξε από το ωράριο του site</string>
+    <!-- Write-window scopes (1.9.0, Site Bridge 1.17.0) -->
+    <string name="sc_now">Εύρος: %1$s</string>
+    <string name="sc_left">Απομένουν %1$d εγγραφές σε αυτό το άνοιγμα</string>
+    <string name="sc_pending_now">Το εύρος «%1$s» περιμένει έγκριση: ως τότε το παράθυρο είναι πλήρες</string>
+    <string name="sc_req_title">Πρόταση εύρους: %1$s</string>
+    <string name="sc_by_claude">Πρόταση του Claude</string>
+    <string name="sc_req_allows">Επιτρέπει: %1$s</string>
+    <string name="sc_req_range">Διάστημα: %1$s %2$s–%3$s</string>
+    <string name="sc_req_hint">Η έγκριση μόνο στενεύει ό,τι επιτρέπει το site. Νέο διάστημα μπαίνει μόνο στο site (Site Bridge → Πρόσβαση).</string>
+    <string name="sc_approve">Έγκριση</string>
+    <string name="sc_reject">Απόρριψη</string>
+    <string name="sc_prompt">Έγκριση ή απόρριψη εύρους</string>
+    <string name="sc_approved">Το εύρος «%1$s» εγκρίθηκε</string>
+    <string name="sc_approved_missing">Το εύρος «%1$s» εγκρίθηκε. Το διάστημά του δεν είναι ακόμα στο ωράριο: πρόσθεσέ το στο site (Site Bridge → Πρόσβαση).</string>
+    <string name="sc_rejected">Η πρόταση «%1$s» απορρίφθηκε</string>
+    <string name="sc_p_products">Προϊόντα</string>
+    <string name="sc_p_orders">Παραγγελίες</string>
+    <string name="sc_p_coupons">Κουπόνια</string>
+    <string name="sc_p_content">Περιεχόμενο</string>
+    <string name="sc_p_media">Πολυμέσα</string>
+    <string name="sc_p_cache">Καθαρισμός cache</string>
+    <string name="sc_delete">με διαγραφές</string>
+    <string name="sc_no_delete">χωρίς διαγραφές</string>
+    <string name="sc_writes">έως %1$d εγγραφές σε κάθε άνοιγμα</string>
+    <string name="sc_d1">Δευ</string>
+    <string name="sc_d2">Τρι</string>
+    <string name="sc_d3">Τετ</string>
+    <string name="sc_d4">Πεμ</string>
+    <string name="sc_d5">Παρ</string>
+    <string name="sc_d6">Σαβ</string>
+    <string name="sc_d7">Κυρ</string>
 </resources>

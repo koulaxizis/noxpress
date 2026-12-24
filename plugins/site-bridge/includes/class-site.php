@@ -5,7 +5,9 @@
  * REST routes (namespace site-bridge/v1):
  *  - POST /site  signed requests from the paired Hub only: op "tool",
  *                "status", "window" (only when the site allows the Hub to
- *                open it) and "unpair". Every answer is signed by this
+ *                open it), "scope" (1.17.0: approve or reject a pending
+ *                scope, which can only narrow what the site allows) and
+ *                "unpair". Every answer is signed by this
  *                site, so the Hub knows who answered.
  *  - POST /pair  one-time pairing with a code made in this site's admin.
  *
@@ -17,7 +19,8 @@
  *
  * execute() is the single gate every tool call passes, local or remote:
  * site role on, level (off < read < write < admin), open write window for
- * write and admin, the connection's scope, rate limit, "run as" user.
+ * write and admin, the scope of that window (1.17.0, SBR_Scope), the
+ * connection's scope, rate limit, "run as" user.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -115,6 +118,12 @@ final class SBR_Site {
 		if ( ! Noxpress_Safe::public_url( (string) $url ) ) {
 			return new WP_Error( 'sbr_http', 'During a Site Bridge call the site only connects to public addresses.' );
 		}
+		// 1.17.0: without cURL's CURLOPT_RESOLVE the connection cannot be
+		// tied to the addresses just checked (as Noxpress_Safe::public_get).
+		$host = (string) wp_parse_url( (string) $url, PHP_URL_HOST );
+		if ( ! defined( 'CURLOPT_RESOLVE' ) && ! filter_var( trim( $host, '[]' ), FILTER_VALIDATE_IP ) ) {
+			return new WP_Error( 'sbr_http', 'This server has no cURL, so during a Site Bridge call the site does not connect to other hosts by name.' );
+		}
 		// 1.13.12: connect only to the addresses just checked (cURL), and
 		// check every redirect the same way (pin_curl / check_redirect
 		// are hooked for the whole call in execute()).
@@ -199,6 +208,9 @@ final class SBR_Site {
 		add_filter( 'pre_http_request', array( __CLASS__, 'only_public' ), 1, 3 );
 		add_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10, 1 );
 		add_action( 'http_api_curl', array( 'Noxpress_Safe', 'pin_curl' ), 11, 1 ); // 11: public_get() hooks and unhooks its own at 10.
+		// 1.17.0: a request that falls back to fsockopen (which looks the
+		// name up again) is refused, redirects included.
+		add_action( 'requests-fsockopen.remote_socket', array( 'Noxpress_Safe', 'refuse_socket' ), 11, 0 );
 		wp_set_current_user( SBR_Settings::run_as_user()->ID );
 		kses_init(); // Also when the run-as user was already the current one.
 		self::announce( 'sbr_call_start', $tool, (string) ( $ctx['client'] ?? '' ), 0 );
@@ -211,6 +223,7 @@ final class SBR_Site {
 		remove_filter( 'pre_http_request', array( __CLASS__, 'only_public' ), 1 );
 		remove_action( 'requests-requests.before_redirect', array( __CLASS__, 'check_redirect' ), 10 );
 		remove_action( 'http_api_curl', array( 'Noxpress_Safe', 'pin_curl' ), 11 );
+		remove_action( 'requests-fsockopen.remote_socket', array( 'Noxpress_Safe', 'refuse_socket' ), 11 );
 		wp_set_current_user( $prev );
 		kses_init();
 		$state->done = true;
@@ -270,6 +283,15 @@ final class SBR_Site {
 		}
 		if ( ! SBR_Settings::run_as_user() ) {
 			return array( 'no_user', 'No administrator is set to run tools on this site (Access → "Run as").' );
+		}
+		// 1.17.0: a range of the schedule with an approved scope lets
+		// through only the writes that fit it (SBR_Scope::check()). Last,
+		// so that only a call that may write counts against the scope.
+		if ( 'read' !== $class && ! self::no_window( $tool, $class, $args ) ) {
+			$scope = SBR_Scope::check( $tool, $class, $args );
+			if ( $scope ) {
+				return $scope;
+			}
 		}
 		return null;
 	}
@@ -382,7 +404,7 @@ final class SBR_Site {
 			'woocommerce'   => function_exists( 'WC' ),
 			// Plugins whose abilities the Hub's phone app can use (1.7.0).
 			'modules'       => SBR_App::modules_here(),
-		);
+		) + SBR_Scope::status(); // 1.17.0: scope, scope_pending, scope_requests.
 	}
 
 	/* =====================================================================
@@ -458,6 +480,17 @@ final class SBR_Site {
 					)
 				);
 				return self::answer( $nonce, array( 'ok' => true, 'result' => self::status() ) );
+			case 'scope':
+				$id  = (string) ( $data['id'] ?? '' );
+				$via = 'app' === ( $data['via'] ?? '' ) ? 'app' : 'hub';
+				$who = sanitize_text_field( substr( (string) ( $data['who'] ?? '' ), 0, 60 ) );
+				$res = 'approve' === ( $data['decision'] ?? '' )
+					? SBR_Scope::approve( $id, $via, $who, false )
+					: ( 'reject' === ( $data['decision'] ?? '' ) ? SBR_Scope::remove( $id, $via, $who ) : new WP_Error( 'sbr_args', 'decision is approve or reject.' ) );
+				if ( is_wp_error( $res ) ) {
+					return self::answer( $nonce, array( 'ok' => false, 'error' => array( 'code' => 'scope', 'message' => $res->get_error_message() ) ) );
+				}
+				return self::answer( $nonce, array( 'ok' => true, 'result' => array( 'decided' => true, 'range' => is_array( $res ) ? $res['range'] : 'none' ) + self::status() ) );
 			case 'unpair':
 				delete_option( self::TRUST );
 				return self::answer( $nonce, array( 'ok' => true, 'result' => array( 'unpaired' => true ) ) );

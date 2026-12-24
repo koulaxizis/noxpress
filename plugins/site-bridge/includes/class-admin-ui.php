@@ -373,6 +373,7 @@ final class SBR_Admin_UI {
 								<input type="time" name="sbr_sched[<?php echo esc_attr( $d ); ?>][<?php echo (int) $i; ?>][0]" value="<?php echo esc_attr( $r[0] ); ?>" aria-label="<?php echo esc_attr( $label . ' ' . __( 'από', 'site-bridge' ) ); ?>">
 								–
 								<input type="time" name="sbr_sched[<?php echo esc_attr( $d ); ?>][<?php echo (int) $i; ?>][1]" value="<?php echo esc_attr( '24:00' === $r[1] ? '00:00' : $r[1] ); ?>" aria-label="<?php echo esc_attr( $label . ' ' . __( 'έως', 'site-bridge' ) ); ?>">
+								<?php self::scope_select( 'sbr_sched[' . $d . '][' . $i . '][2]', (string) ( $r[2] ?? '' ), $label ); ?>
 							</td>
 						<?php endfor; ?>
 					</tr>
@@ -392,6 +393,226 @@ final class SBR_Admin_UI {
 			<span class="sbr-hint"><?php esc_html_e( 'Αυτές τις μέρες το ωράριο δεν ανοίγει. Οι περασμένες σβήνονται μόνες τους.', 'site-bridge' ); ?></span>
 		</div>
 		<p class="sbr-submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'Αποθήκευση ωραρίου', 'site-bridge' ); ?></button></p>
+		</form>
+		<?php
+		self::render_scopes();
+	}
+
+	/* ----- Scopes of the write window (1.17.0) ----- */
+
+	/** The «Εύρος» drop-down of one range of the schedule. */
+	private static function scope_select( string $name, string $cur, string $day ): void {
+		$all = SBR_Scope::all();
+		echo '<br><select name="' . esc_attr( $name ) . '" aria-label="' . esc_attr( $day . ' ' . __( 'εύρος', 'site-bridge' ) ) . '">';
+		echo '<option value="">' . esc_html__( 'Πλήρες', 'site-bridge' ) . '</option>';
+		foreach ( $all as $id => $sc ) {
+			$label = $sc['name'] . ( SBR_Scope::approved( $sc ) ? '' : ' (' . __( 'περιμένει έγκριση', 'site-bridge' ) . ')' );
+			echo '<option value="' . esc_attr( $id ) . '"' . selected( $cur, $id, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		if ( '' !== $cur && ! isset( $all[ $cur ] ) ) {
+			echo '<option value="" selected>' . esc_html__( 'Πλήρες (το εύρος σβήστηκε)', 'site-bridge' ) . '</option>';
+		}
+		echo '</select>';
+	}
+
+	/** Which ranges of the schedule use a scope: «Δευ 10:30–11:30». */
+	private static function scope_ranges( string $id ): string {
+		$names = SBR_Schedule::day_names();
+		$out   = array();
+		foreach ( SBR_Schedule::get()['days'] as $d => $ranges ) {
+			foreach ( $ranges as $r ) {
+				if ( $id === ( $r[2] ?? '' ) ) {
+					$out[] = $names[ $d ] . ' ' . $r[0] . '–' . ( '24:00' === $r[1] ? '00:00' : $r[1] );
+				}
+			}
+		}
+		return $out ? implode( ', ', $out ) : '—';
+	}
+
+	/** «Προϊόντα, Πολυμέσα · ability book-feed/import · χωρίς διαγραφές · έως 300 εγγραφές». */
+	private static function scope_line( array $sc ): string {
+		$perm  = array(
+			'products' => __( 'Προϊόντα', 'site-bridge' ),
+			'orders'   => __( 'Παραγγελίες', 'site-bridge' ),
+			'coupons'  => __( 'Κουπόνια', 'site-bridge' ),
+			'content'  => __( 'Περιεχόμενο', 'site-bridge' ),
+			'media'    => __( 'Πολυμέσα', 'site-bridge' ),
+			'cache'    => __( 'Καθαρισμός cache', 'site-bridge' ),
+		);
+		$parts = array();
+		$names = array();
+		foreach ( $sc['perms'] as $p ) {
+			$names[] = $perm[ $p ] ?? $p;
+		}
+		if ( $names ) {
+			$parts[] = implode( ', ', $names );
+		}
+		foreach ( $sc['abilities'] as $a ) {
+			$parts[] = 'ability ' . $a;
+		}
+		foreach ( $sc['options'] as $o ) {
+			$parts[] = 'option ' . $o;
+		}
+		$parts[] = $sc['delete'] ? __( 'με διαγραφές', 'site-bridge' ) : __( 'χωρίς διαγραφές', 'site-bridge' );
+		/* translators: %d: number of writes */
+		$parts[] = sprintf( __( 'έως %d εγγραφές σε κάθε άνοιγμα', 'site-bridge' ), $sc['max'] );
+		return implode( ' · ', $parts );
+	}
+
+	/** The description of each ability, so the owner sees what it does before approving. */
+	private static function scope_abilities( array $sc ): void {
+		if ( ! $sc['abilities'] ) {
+			return;
+		}
+		echo '<ul class="sbr-hint">';
+		foreach ( $sc['abilities'] as $a ) {
+			$ab   = function_exists( 'wp_has_ability' ) && wp_has_ability( $a ) ? wp_get_ability( $a ) : null;
+			$desc = $ab ? (string) $ab->get_description() : __( 'Δεν υπάρχει σε αυτό το site.', 'site-bridge' );
+			echo '<li><code>' . esc_html( $a ) . '</code>: ' . esc_html( $desc ) . '</li>';
+		}
+		echo '</ul>';
+	}
+
+	private static function render_scopes(): void {
+		$all     = SBR_Scope::all();
+		$cur     = SBR_Scope::current();
+		$edit_id = self::q( 'scope' );
+		$edit    = SBR_Scope::valid_id( $edit_id ) && isset( $all[ $edit_id ] ) ? $all[ $edit_id ] : null;
+		$names   = SBR_Schedule::day_names();
+		?>
+		<h2 class="sbr-h2" id="sbr-scopes"><?php esc_html_e( 'Εύρη παραθύρου', 'site-bridge' ); ?></h2>
+		<div class="sbr-zone">
+			<p class="description"><?php esc_html_e( 'Ένα εύρος περιορίζει τι αλλάζει σε ένα διάστημα του ωραρίου, π.χ. «μόνο προϊόντα» για μια εβδομαδιαία ρουτίνα. Μέσα στο διάστημα κάθε εγγραφή, από όποιον κι αν έρχεται, πρέπει να ανήκει στο εύρος· τα εργαλεία διαχείρισης δεν τρέχουν ποτέ. Τρεις αρνήσεις στο ίδιο άνοιγμα κλείνουν το διάστημα νωρίτερα και σου στέλνουν email. Το χειροκίνητο παράθυρο μένει πάντα πλήρες.', 'site-bridge' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Ένα εύρος ισχύει μόνο αφού το εγκρίνεις. Κάθε αλλαγή του τι επιτρέπει θέλει νέα έγκριση· ως τότε το διάστημα ανοίγει πλήρες, όπως πριν. Αν γυρίσεις το Site Bridge σε έκδοση πριν την 1.17.0, τα εύρη αγνοούνται και τα διαστήματα γίνονται πάλι πλήρη.', 'site-bridge' ); ?></p>
+			<?php if ( $cur ) : ?>
+				<p><span class="sbr-badge sbr-badge--warn">
+					<?php
+					/* translators: 1: scope name, 2: time */
+					echo esc_html( sprintf( __( 'Τώρα ισχύει: %1$s, ως %2$s', 'site-bridge' ), $cur['name'], wp_date( 'H:i', $cur['end'] ) ) );
+					?>
+				</span>
+				<?php
+				/* translators: %d: writes left */
+				echo ' <span class="sbr-hint">' . esc_html( sprintf( __( 'Απομένουν %d εγγραφές σε αυτό το άνοιγμα.', 'site-bridge' ), SBR_Scope::writes_left( $cur ) ) ) . '</span>';
+				?>
+				</p>
+			<?php elseif ( SBR_Scope::current_pending() ) : ?>
+				<p class="description sbr-warn">
+					<?php
+					/* translators: %s: scope name */
+					echo esc_html( sprintf( __( 'Το τρέχον διάστημα έχει το εύρος «%s», που περιμένει έγκριση: ως τότε το παράθυρο είναι πλήρες.', 'site-bridge' ), SBR_Scope::current_pending()['name'] ) );
+					?>
+				</p>
+			<?php endif; ?>
+
+			<?php if ( $all ) : ?>
+			<table class="widefat sbr-table">
+				<thead><tr>
+					<th><?php esc_html_e( 'Εύρος', 'site-bridge' ); ?></th>
+					<th><?php esc_html_e( 'Επιτρέπει', 'site-bridge' ); ?></th>
+					<th><?php esc_html_e( 'Διαστήματα', 'site-bridge' ); ?></th>
+					<th><?php esc_html_e( 'Κατάσταση', 'site-bridge' ); ?></th>
+					<th></th>
+				</tr></thead>
+				<tbody>
+				<?php foreach ( $all as $id => $sc ) : ?>
+					<?php $ok = SBR_Scope::approved( $sc ); ?>
+					<tr>
+						<td><strong><?php echo esc_html( $sc['name'] ); ?></strong>
+							<?php if ( 'claude' === $sc['source'] ) : ?>
+								<br><span class="sbr-hint"><?php esc_html_e( 'Πρόταση του Claude', 'site-bridge' ); ?></span>
+							<?php endif; ?>
+							<?php if ( '' !== $sc['note'] ) : ?>
+								<br><span class="sbr-hint"><?php echo esc_html( $sc['note'] ); ?></span>
+							<?php endif; ?>
+						</td>
+						<td><?php echo esc_html( self::scope_line( $sc ) ); ?><?php self::scope_abilities( $sc ); ?></td>
+						<td><?php echo esc_html( self::scope_ranges( $id ) ); ?>
+							<?php if ( $sc['range'] ) : ?>
+								<br><span class="sbr-hint">
+								<?php
+								$days = implode( ', ', array_map( static function ( $d ) use ( $names ) { return $names[ (string) $d ]; }, $sc['range']['days'] ) );
+								/* translators: 1: days, 2: from, 3: to */
+								echo esc_html( sprintf( __( 'Προτεινόμενο: %1$s %2$s–%3$s', 'site-bridge' ), $days, $sc['range']['from'], $sc['range']['to'] ) );
+								?>
+								</span>
+							<?php endif; ?>
+						</td>
+						<td>
+							<?php if ( $ok ) : ?>
+								<span class="sbr-badge sbr-badge--ok"><?php esc_html_e( 'Εγκεκριμένο', 'site-bridge' ); ?></span>
+								<br><span class="sbr-hint"><?php echo esc_html( $sc['approved_by'] . ' · ' . self::when( $sc['approved_at'] ) ); ?></span>
+							<?php else : ?>
+								<span class="sbr-badge sbr-badge--warn"><?php esc_html_e( 'Περιμένει έγκριση', 'site-bridge' ); ?></span>
+								<?php if ( $sc['expires'] ) : ?>
+									<?php /* translators: %s: date */ ?>
+									<br><span class="sbr-hint"><?php echo esc_html( sprintf( __( 'Λήγει %s', 'site-bridge' ), self::when( $sc['expires'] ) ) ); ?></span>
+								<?php endif; ?>
+							<?php endif; ?>
+						</td>
+						<td>
+							<?php if ( ! $ok ) : ?>
+								<?php self::form_open( 'scope_approve' ); ?>
+									<input type="hidden" name="sbr_scope" value="<?php echo esc_attr( $id ); ?>">
+									<?php if ( $sc['range'] ) : ?>
+										<label class="sbr-check"><input type="checkbox" name="sbr_scope_add" value="1" checked> <?php esc_html_e( 'Πρόσθεσε και το διάστημα στο ωράριο', 'site-bridge' ); ?></label>
+									<?php endif; ?>
+									<button type="submit" class="button button-primary"><?php esc_html_e( 'Έγκριση', 'site-bridge' ); ?></button>
+								</form>
+							<?php endif; ?>
+							<a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'access', 'scope' => $id ), admin_url( 'admin.php' ) ) . '#sbr-scope-form' ); ?>"><?php esc_html_e( 'Επεξεργασία', 'site-bridge' ); ?></a>
+							<?php self::form_open( 'scope_delete' ); ?>
+								<input type="hidden" name="sbr_scope" value="<?php echo esc_attr( $id ); ?>">
+								<button type="submit" class="button"><?php echo esc_html( $ok ? __( 'Διαγραφή', 'site-bridge' ) : __( 'Απόρριψη', 'site-bridge' ) ); ?></button>
+							</form>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+			<?php else : ?>
+				<p><?php esc_html_e( 'Δεν υπάρχουν εύρη ακόμα. Όλα τα διαστήματα είναι πλήρη.', 'site-bridge' ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<?php self::form_open( 'scope_save' ); ?>
+		<h3 class="sbr-h2" id="sbr-scope-form"><?php echo esc_html( $edit ? __( 'Επεξεργασία εύρους', 'site-bridge' ) : __( 'Νέο εύρος', 'site-bridge' ) ); ?></h3>
+		<div class="sbr-zone">
+			<input type="hidden" name="sbr_scope" value="<?php echo esc_attr( $edit ? $edit_id : '' ); ?>">
+			<label class="sbr-label" for="sbr_scope_name"><?php esc_html_e( 'Όνομα', 'site-bridge' ); ?></label>
+			<input type="text" id="sbr_scope_name" name="sbr_scope_name" maxlength="60" class="regular-text" value="<?php echo esc_attr( $edit ? $edit['name'] : '' ); ?>">
+			<fieldset>
+				<legend class="sbr-label"><?php esc_html_e( 'Τι επιτρέπει', 'site-bridge' ); ?></legend>
+				<?php
+				$perm_help = array(
+					'products' => __( 'Προϊόντα: προϊόντα, παραλλαγές, κατηγορίες και ετικέτες προϊόντων', 'site-bridge' ),
+					'orders'   => __( 'Παραγγελίες: παραγγελίες, σημειώσεις, επιστροφές χρημάτων', 'site-bridge' ),
+					'coupons'  => __( 'Κουπόνια', 'site-bridge' ),
+					'content'  => __( 'Περιεχόμενο: άρθρα, σελίδες, όροι, σχόλια, μενού', 'site-bridge' ),
+					'media'    => __( 'Πολυμέσα: ανέβασμα αρχείων και βιβλιοθήκη πολυμέσων', 'site-bridge' ),
+					'cache'    => __( 'Καθαρισμός cache', 'site-bridge' ),
+				);
+				foreach ( SBR_Scope::PERMS as $p ) :
+					?>
+					<label class="sbr-check"><input type="checkbox" name="sbr_scope_perms[]" value="<?php echo esc_attr( $p ); ?>" <?php checked( $edit && in_array( $p, $edit['perms'], true ) ); ?>> <?php echo esc_html( $perm_help[ $p ] ); ?></label><br>
+				<?php endforeach; ?>
+				<label class="sbr-check"><input type="checkbox" name="sbr_scope_delete" value="1" <?php checked( $edit && $edit['delete'] ); ?>> <?php esc_html_e( 'Επιτρέπονται διαγραφές (DELETE και force)', 'site-bridge' ); ?></label>
+			</fieldset>
+			<label class="sbr-label" for="sbr_scope_abilities"><?php esc_html_e( 'Abilities (ακριβές όνομα, ένα ανά γραμμή, έως 20)', 'site-bridge' ); ?></label>
+			<textarea id="sbr_scope_abilities" name="sbr_scope_abilities" class="sbr-lines"><?php echo esc_textarea( $edit ? implode( "\n", $edit['abilities'] ) : '' ); ?></textarea>
+			<label class="sbr-label" for="sbr_scope_options"><?php esc_html_e( 'Options για option_set (ακριβές όνομα, ένα ανά γραμμή, έως 20)', 'site-bridge' ); ?></label>
+			<textarea id="sbr_scope_options" name="sbr_scope_options" class="sbr-lines"><?php echo esc_textarea( $edit ? implode( "\n", $edit['options'] ) : '' ); ?></textarea>
+			<label class="sbr-label" for="sbr_scope_max"><?php esc_html_e( 'Έως πόσες εγγραφές σε κάθε άνοιγμα (1–2000)', 'site-bridge' ); ?></label>
+			<input type="number" id="sbr_scope_max" name="sbr_scope_max" min="1" max="<?php echo (int) SBR_Scope::MAX_WRITES; ?>" value="<?php echo (int) ( $edit ? $edit['max'] : SBR_Scope::DEF_WRITES ); ?>">
+			<span class="sbr-hint"><?php esc_html_e( 'Μετά, οι εγγραφές απορρίπτονται ως το επόμενο άνοιγμα. Διάλεξε το εύρος σε ένα διάστημα του ωραρίου πιο πάνω.', 'site-bridge' ); ?></span>
+		</div>
+		<p class="sbr-submit">
+			<button type="submit" name="sbr_scope_approve" value="1" class="button button-primary"><?php esc_html_e( 'Αποθήκευση και έγκριση', 'site-bridge' ); ?></button>
+			<button type="submit" class="button"><?php esc_html_e( 'Αποθήκευση χωρίς έγκριση', 'site-bridge' ); ?></button>
+			<?php if ( $edit ) : ?>
+				<a class="button-link" href="<?php echo esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'access' ), admin_url( 'admin.php' ) ) . '#sbr-scopes' ); ?>"><?php esc_html_e( 'Νέο εύρος', 'site-bridge' ); ?></a>
+			<?php endif; ?>
+		</p>
 		</form>
 		<?php
 	}
@@ -576,6 +797,15 @@ final class SBR_Admin_UI {
 				echo '<td>' . ( $w > time() ? esc_html( sprintf( __( 'ανοιχτό ως %s', 'site-bridge' ), wp_date( 'H:i', $w ) ) ) : esc_html__( 'κλειστό', 'site-bridge' ) );
 				if ( $w > time() && 'schedule' === ( $st['window_source'] ?? '' ) ) {
 					echo ' <span class="sbr-badge sbr-badge--muted">' . esc_html__( 'ωράριο', 'site-bridge' ) . '</span>';
+				}
+				// 1.17.0: the scope in force and the proposals waiting.
+				if ( $w > time() && ! empty( $st['scope']['name'] ) ) {
+					/* translators: %s: scope name */
+					echo '<br><span class="sbr-hint">' . esc_html( sprintf( __( 'Εύρος: %s', 'site-bridge' ), (string) $st['scope']['name'] ) ) . '</span>';
+				}
+				if ( ! empty( $st['scope_requests'] ) && is_array( $st['scope_requests'] ) ) {
+					/* translators: %d: number of proposals */
+					echo '<br><span class="sbr-hint sbr-warn">' . esc_html( sprintf( __( 'Προτάσεις εύρους σε αναμονή: %d (εγκρίνονται στο site ή στην εφαρμογή)', 'site-bridge' ), count( $st['scope_requests'] ) ) ) . '</span>';
 				}
 				if ( ! empty( $st['schedule_on'] ) && ! empty( $st['next_open'] ) && (int) $st['next_open'] > time() ) {
 					/* translators: %s: day and time, e.g. Τρι 09:00 */
@@ -963,6 +1193,55 @@ final class SBR_Admin_UI {
 				/* translators: %s: time */
 				self::redirect( 'access', array( self::msg( 'warning', sprintf( __( 'Το παράθυρο εγγραφής είναι ανοιχτό ως %s.', 'site-bridge' ), wp_date( 'H:i', $until ) ) ) ) );
 				break;
+			case 'scope_save':
+				$who = wp_get_current_user()->user_login;
+				$res = SBR_Scope::save(
+					SBR_Scope::valid_id( self::post( 'sbr_scope' ) ) ? self::post( 'sbr_scope' ) : '',
+					array(
+						'name'      => self::post( 'sbr_scope_name' ),
+						'perms'     => self::post_list( 'sbr_scope_perms' ),
+						'abilities' => self::post( 'sbr_scope_abilities' ),
+						'options'   => self::post( 'sbr_scope_options' ),
+						'delete'    => '1' === self::post( 'sbr_scope_delete' ),
+						'max'       => (int) self::post( 'sbr_scope_max' ),
+					),
+					'1' === self::post( 'sbr_scope_approve' ),
+					$who
+				);
+				if ( is_wp_error( $res ) ) {
+					self::redirect( 'access', array( self::msg( 'error', __( 'Το εύρος δεν αποθηκεύτηκε (έως 20 εύρη).', 'site-bridge' ) ) ) );
+				}
+				$sc = SBR_Scope::get( (string) $res );
+				self::redirect(
+					'access',
+					array(
+						$sc && SBR_Scope::approved( $sc )
+							? self::msg( 'success', __( 'Το εύρος αποθηκεύτηκε και εγκρίθηκε.', 'site-bridge' ) )
+							: self::msg( 'warning', __( 'Το εύρος αποθηκεύτηκε και περιμένει έγκριση: ως τότε τα διαστήματά του είναι πλήρη.', 'site-bridge' ) ),
+					)
+				);
+				break;
+			case 'scope_approve':
+				$res = SBR_Scope::approve( self::post( 'sbr_scope' ), 'admin', wp_get_current_user()->user_login, '1' === self::post( 'sbr_scope_add' ) );
+				if ( is_wp_error( $res ) ) {
+					self::redirect( 'access', array( self::msg( 'error', __( 'Άγνωστο εύρος.', 'site-bridge' ) ) ) );
+				}
+				$msgs  = array( self::msg( 'success', __( 'Το εύρος εγκρίθηκε.', 'site-bridge' ) ) );
+				$range = array(
+					'added'    => array( 'success', __( 'Το προτεινόμενο διάστημα μπήκε στο ωράριο.', 'site-bridge' ) ),
+					'attached' => array( 'success', __( 'Το διάστημα του ωραρίου που ταιριάζει χρησιμοποιεί τώρα αυτό το εύρος.', 'site-bridge' ) ),
+					'dropped'  => array( 'warning', __( 'Το προτεινόμενο διάστημα δεν χωρά στο ωράριο (επικάλυψη ή πάνω από 12 ώρες) και δεν μπήκε.', 'site-bridge' ) ),
+					'missing'  => array( 'warning', __( 'Το προτεινόμενο διάστημα δεν είναι στο ωράριο: διάλεξε το εύρος σε ένα διάστημα πιο πάνω.', 'site-bridge' ) ),
+				);
+				if ( isset( $range[ $res['range'] ] ) ) {
+					$msgs[] = self::msg( $range[ $res['range'] ][0], $range[ $res['range'] ][1] );
+				}
+				self::redirect( 'access', $msgs );
+				break;
+			case 'scope_delete':
+				$res = SBR_Scope::remove( self::post( 'sbr_scope' ), 'admin', wp_get_current_user()->user_login );
+				self::redirect( 'access', array( is_wp_error( $res ) ? self::msg( 'error', __( 'Άγνωστο εύρος.', 'site-bridge' ) ) : self::msg( 'success', __( 'Το εύρος σβήστηκε· τα διαστήματά του είναι πάλι πλήρη.', 'site-bridge' ) ) ) );
+				break;
 			case 'save_schedule':
 				$old  = SBR_Schedule::get();
 				$days = array();
@@ -993,7 +1272,7 @@ final class SBR_Admin_UI {
 				$msgs = $saved;
 				if ( $dropped ) {
 					/* translators: %d: number of ranges and dates */
-					$msgs[] = self::msg( 'warning', sprintf( __( 'Αγνοήθηκαν %d διαστήματα ή ημερομηνίες: λάθος μορφή, πάνω από 3 τη μέρα, ή συνεχόμενο άνοιγμα πάνω από 12 ώρες.', 'site-bridge' ), $dropped ) );
+					$msgs[] = self::msg( 'warning', sprintf( __( 'Αγνοήθηκαν %d διαστήματα ή ημερομηνίες: λάθος μορφή, πάνω από 3 τη μέρα, συνεχόμενο άνοιγμα πάνω από 12 ώρες, ή επικάλυψη διαστημάτων με διαφορετικό εύρος.', 'site-bridge' ), $dropped ) );
 				}
 				self::redirect( 'access', $msgs );
 				break;

@@ -23,6 +23,10 @@
  *                      and the Hub may open it, the Hub opens it for
  *                      AUTO_WINDOW minutes first (logged and e-mailed like
  *                      any opening from the app)
+ *  - POST /app/scope   approve or reject one pending scope of a site
+ *                      (1.17.0, act key), through the Hub
+ *                      (SBR_Hub::scope_decide(); it can only narrow what
+ *                      the site allows)
  *  - POST /app/forget  the device removes itself
  *
  * Devices (option sbr_app_devices, autoload off): two ECDSA P-256 keys
@@ -99,6 +103,7 @@ final class SBR_App {
 			'/app/window'  => array( 'POST', 'window' ),
 			'/app/log'     => array( 'GET', 'log' ),
 			'/app/ability' => array( 'POST', 'ability' ),
+			'/app/scope'   => array( 'POST', 'scope' ),
 			'/app/forget'  => array( 'POST', 'forget' ),
 		);
 		foreach ( $routes as $path => $r ) {
@@ -130,7 +135,8 @@ final class SBR_App {
 			return $out;
 		}
 		foreach ( self::MODULES as $m => $def ) {
-			if ( wp_get_ability( $def['probe'] ) ) {
+			// 1.17.0: wp_has_ability() first, so a missing probe is no notice (WP 6.9+).
+			if ( function_exists( 'wp_has_ability' ) ? wp_has_ability( $def['probe'] ) : wp_get_ability( $def['probe'] ) ) {
 				$out[] = $m;
 			}
 		}
@@ -161,30 +167,60 @@ final class SBR_App {
 		update_option( self::DEVICES, $d, false );
 	}
 
-	public static function revoke( string $id ): bool {
-		$d = self::devices();
-		if ( ! isset( $d[ $id ] ) ) {
-			return false;
+	/**
+	 * 1.17.0: every change of the device list runs here: under a database
+	 * lock and from a fresh read, so a revoke and a device's own request
+	 * at the same time cannot write an old list back. $fn gets the list by
+	 * reference and returns its result; the list is saved when it changed.
+	 *
+	 * @return mixed $fn's result, or null when the lock was not got.
+	 */
+	private static function with_devices( callable $fn ) {
+		global $wpdb;
+		$lock = substr( 'sbr_app_' . md5( $wpdb->options ), 0, 64 );
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return null;
 		}
-		unset( $d[ $id ] );
-		self::save_devices( $d );
-		return true;
+		try {
+			wp_cache_delete( self::DEVICES, 'options' );
+			$d   = self::devices();
+			$old = $d;
+			$res = $fn( $d );
+			if ( $d !== $old ) {
+				self::save_devices( $d );
+			}
+			return $res;
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	public static function revoke( string $id ): bool {
+		return true === self::with_devices(
+			static function ( array &$d ) use ( $id ): bool {
+				if ( ! isset( $d[ $id ] ) ) {
+					return false;
+				}
+				unset( $d[ $id ] );
+				return true;
+			}
+		);
 	}
 
 	/** 1.16.1: drops every device that user $uid paired. Returns how many. */
 	public static function revoke_user( int $uid ): int {
-		$d = self::devices();
-		$n = 0;
-		foreach ( $d as $id => $dev ) {
-			if ( (int) ( $dev['user'] ?? 0 ) === $uid ) {
-				unset( $d[ $id ] );
-				++$n;
+		return (int) self::with_devices(
+			static function ( array &$d ) use ( $uid ): int {
+				$n = 0;
+				foreach ( $d as $id => $dev ) {
+					if ( (int) ( $dev['user'] ?? 0 ) === $uid ) {
+						unset( $d[ $id ] );
+						++$n;
+					}
+				}
+				return $n;
 			}
-		}
-		if ( $n ) {
-			self::save_devices( $d );
-		}
-		return $n;
+		);
 	}
 
 	/** A new one-time pairing code (the previous one stops working). */
@@ -272,17 +308,11 @@ final class SBR_App {
 		if ( ! self::verify( 'SBA1|PAIR|' . $tok . '|' . hash( 'sha256', $body ), (string) $req->get_header( 'x-sba-sig' ), $read ) ) {
 			return self::fail( 401, 'bad_signature', 'The pairing request was not signed with the device key.' );
 		}
-		$devices = self::devices();
-		if ( count( $devices ) >= self::MAX_DEVICES ) {
-			return self::fail( 403, 'too_many', 'This Hub already has the most devices it allows. Revoke one in the admin first.' );
-		}
 		$name = sanitize_text_field( (string) ( $data['name'] ?? '' ) );
 		$name = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 60 ) : substr( $name, 0, 60 );
 		$name = '' === $name ? 'Android' : $name;
 		$id   = bin2hex( random_bytes( 8 ) );
-
-		delete_option( self::PAIRING ); // One use only.
-		$devices[ $id ] = array(
+		$dev  = array(
 			'id'        => $id,
 			'name'      => $name,
 			'read'      => $read,
@@ -292,8 +322,23 @@ final class SBR_App {
 			'last_used' => time(),
 			'ip'        => Site_Bridge::ip(),
 		);
-		self::save_devices( $devices );
-		self::audit( 'app_pair', 'ok', '', array( 'device' => $name ), $devices[ $id ] );
+		$added = self::with_devices(
+			static function ( array &$d ) use ( $id, $dev ): string {
+				if ( count( $d ) >= self::MAX_DEVICES ) {
+					return 'too_many';
+				}
+				$d[ $id ] = $dev;
+				return 'ok';
+			}
+		);
+		if ( 'too_many' === $added ) {
+			return self::fail( 403, 'too_many', 'This Hub already has the most devices it allows. Revoke one in the admin first.' );
+		}
+		if ( 'ok' !== $added ) {
+			return self::fail( 503, 'busy', 'The Hub is busy; try again in a moment.' );
+		}
+		delete_option( self::PAIRING ); // One use only.
+		self::audit( 'app_pair', 'ok', '', array( 'device' => $name ), $dev );
 
 		return self::ok(
 			array(
@@ -373,6 +418,48 @@ final class SBR_App {
 			array(
 				'site' => $fresh ? $fresh : $row,
 				'now'  => time(),
+			)
+		);
+	}
+
+	/** 1.17.0: approve or reject a pending scope (fingerprint key). */
+	public static function scope( WP_REST_Request $req ): WP_REST_Response {
+		$dev = self::auth( $req, 'act' );
+		if ( $dev instanceof WP_REST_Response ) {
+			return $dev;
+		}
+		$data     = json_decode( (string) $req->get_body(), true );
+		$data     = is_array( $data ) ? $data : array();
+		$id       = sanitize_key( (string) ( $data['site'] ?? '' ) );
+		$scope    = is_string( $data['id'] ?? null ) ? (string) $data['id'] : '';
+		$decision = is_string( $data['decision'] ?? null ) ? (string) $data['decision'] : '';
+		$args     = array(
+			'site'     => $id,
+			'scope'    => $scope,
+			'decision' => $decision,
+		);
+		if ( ! SBR_Scope::valid_id( $scope ) || ! in_array( $decision, array( 'approve', 'reject' ), true ) ) {
+			self::audit( 'app_scope', 'denied', 'Invalid scope or decision', $args, $dev );
+			return self::fail( 400, 'bad_args', 'Invalid scope or decision.' );
+		}
+		$sites = SBR_Hub::sites();
+		$row   = isset( $sites[ $id ] ) ? self::site_row( $sites[ $id ], false ) : null;
+		if ( ! $row ) {
+			self::audit( 'app_scope', 'denied', 'Unknown site or level read', $args, $dev );
+			return self::fail( 404, 'unknown_site', 'This site is not on the Hub, or its level is not write or admin.' );
+		}
+		$r = SBR_Hub::scope_decide( $sites[ $id ], $scope, $decision, 'app', (string) $dev['name'] );
+		if ( is_wp_error( $r ) ) {
+			self::audit( 'app_scope', 'error', $r->get_error_message(), $args, $dev );
+			return self::fail( 409, 'site', $r->get_error_message() );
+		}
+		self::audit( 'app_scope', 'ok', '', $args + array( 'range' => (string) ( $r['range'] ?? '' ) ), $dev );
+		$fresh = self::site_row( array_merge( $sites[ $id ], array( 'status' => $r ) ), false );
+		return self::ok(
+			array(
+				'site'  => $fresh ? $fresh : $row,
+				'range' => (string) ( $r['range'] ?? 'none' ),
+				'now'   => time(),
 			)
 		);
 	}
@@ -536,6 +623,43 @@ final class SBR_App {
 			'reachable'    => '' === $error,
 			'error'        => $error,
 			'modules'      => array_values( array_intersect( array_keys( self::MODULES ), (array) ( $st['modules'] ?? array() ) ) ),
+			// 1.17.0 (older sites send nothing).
+			'scope'        => $until > time() ? self::scope_row( $st['scope'] ?? null ) : null,
+			'scope_pending' => $until > time() && is_string( $st['scope_pending'] ?? null ) ? (string) $st['scope_pending'] : '',
+			'scope_requests' => array_values(
+				array_filter(
+					array_map( array( __CLASS__, 'scope_row' ), array_slice( (array) ( $st['scope_requests'] ?? array() ), 0, SBR_Scope::MAX_PENDING ) )
+				)
+			),
+		);
+	}
+
+	/** A scope as the app shows it (only known keys, plain types), or null. */
+	private static function scope_row( $sc ): ?array {
+		if ( ! is_array( $sc ) || ! isset( $sc['name'] ) ) {
+			return null;
+		}
+		$strs  = static function ( $v ): array {
+			return array_values( array_map( 'strval', array_filter( (array) $v, 'is_scalar' ) ) );
+		};
+		$range = isset( $sc['range'] ) && is_array( $sc['range'] ) ? array(
+			'days' => array_values( array_map( 'intval', (array) ( $sc['range']['days'] ?? array() ) ) ),
+			'from' => (string) ( $sc['range']['from'] ?? '' ),
+			'to'   => (string) ( $sc['range']['to'] ?? '' ),
+		) : null;
+		return array(
+			'id'          => isset( $sc['id'] ) && SBR_Scope::valid_id( (string) $sc['id'] ) ? (string) $sc['id'] : '',
+			'name'        => (string) $sc['name'],
+			'perms'       => $strs( $sc['perms'] ?? array() ),
+			'abilities'   => $strs( $sc['abilities'] ?? array() ),
+			'options'     => $strs( $sc['options'] ?? array() ),
+			'delete'      => ! empty( $sc['delete'] ),
+			'max_writes'  => (int) ( $sc['max_writes'] ?? 0 ),
+			'writes_left' => (int) ( $sc['writes_left'] ?? 0 ),
+			'until'       => (int) ( $sc['until'] ?? 0 ),
+			'range'       => $range,
+			'note'        => (string) ( $sc['note'] ?? '' ),
+			'source'      => 'claude' === ( $sc['source'] ?? '' ) ? 'claude' : 'admin',
 		);
 	}
 
@@ -593,19 +717,24 @@ final class SBR_App {
 		if ( ! SBR_Store::hit( 'app|' . $id, 30, 2000 ) ) {
 			return self::fail( 429, 'rate', 'Too many calls from this device; wait a minute.' );
 		}
-		// 1.12.1: write the last use from a fresh read and only while the
-		// device is still paired, at most once a minute, so this write can
-		// never bring back a device that was revoked during the request.
+		// 1.12.1: the last use, at most once a minute, only while the device
+		// is still paired; 1.17.0: under the lock of with_devices(), so this
+		// write cannot bring back a device revoked during the request.
 		if ( time() - (int) ( $devs[ $id ]['last_used'] ?? 0 ) >= 60 ) {
-			wp_cache_delete( self::DEVICES, 'options' );
-			$fresh = self::devices();
-			if ( ! isset( $fresh[ $id ] ) ) {
+			$cur = self::with_devices(
+				static function ( array &$d ) use ( $id ) {
+					if ( ! isset( $d[ $id ] ) ) {
+						return false;
+					}
+					$d[ $id ]['last_used'] = time();
+					$d[ $id ]['ip']        = Site_Bridge::ip();
+					return $d[ $id ];
+				}
+			);
+			if ( false === $cur ) {
 				return self::fail( 401, 'unknown_device', 'This device is not paired with the Hub.' );
 			}
-			$fresh[ $id ]['last_used'] = time();
-			$fresh[ $id ]['ip']        = Site_Bridge::ip();
-			self::save_devices( $fresh );
-			return $fresh[ $id ];
+			return is_array( $cur ) ? $cur : $devs[ $id ]; // No lock: the last use waits for the next call.
 		}
 		return $devs[ $id ];
 	}

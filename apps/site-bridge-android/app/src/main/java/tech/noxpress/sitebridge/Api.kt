@@ -28,6 +28,31 @@ data class Site(
     val nextOpen: Long = 0,
     /** End of a paused stretch of the schedule, 0: none. */
     val pausedUntil: Long = 0,
+    /** The scope that narrows the open window now (Site Bridge 1.17.0+ on the site), null: full. */
+    val scope: Scope? = null,
+    /** Name of the scope of the open range that waits for approval ("": none). */
+    val scopePending: String = "",
+    /** Scope proposals waiting for the owner. */
+    val scopeRequests: List<Scope> = emptyList(),
+)
+
+/** A write-window scope (Site Bridge 1.17.0): what may change in one range of the schedule. */
+data class Scope(
+    val id: String,
+    val name: String,
+    val perms: List<String>,
+    val abilities: List<String>,
+    val options: List<String>,
+    val delete: Boolean,
+    val maxWrites: Int,
+    val writesLeft: Int,
+    val until: Long,
+    /** ISO weekdays (1 = Monday) of the proposed range, empty: none. */
+    val days: List<Int>,
+    val from: String,
+    val to: String,
+    val note: String,
+    val byClaude: Boolean,
 )
 
 /** An ability's answer, and the window the Hub opened first for it (0: none). */
@@ -107,6 +132,16 @@ class Api(private val store: Store) {
         return AbilityResult(j.optJSONObject("result") ?: JSONObject(), j.optLong("window_opened"))
     }
 
+    /**
+     * Approves or rejects a waiting scope (Site Bridge 1.17.0, fingerprint).
+     * Returns the fresh site and what happened to the proposed range.
+     */
+    suspend fun scope(siteId: String, scopeId: String, approve: Boolean, actSigner: suspend (String) -> String): Pair<Site, String> {
+        val body = JSONObject().put("site", siteId).put("id", scopeId).put("decision", if (approve) "approve" else "reject")
+        val j = signed("POST", "app/scope", body, actSigner)
+        return Pair(site(j.getJSONObject("site")), j.optString("range"))
+    }
+
     suspend fun forget() {
         signed("POST", "app/forget", JSONObject(), null)
     }
@@ -126,7 +161,33 @@ class Api(private val store: Store) {
         scheduleOn = o.optBoolean("schedule_on"),
         nextOpen = o.optLong("next_open"),
         pausedUntil = o.optLong("paused_until"),
+        scope = o.optJSONObject("scope")?.let { scope(it) },
+        scopePending = o.optString("scope_pending"),
+        scopeRequests = o.optJSONArray("scope_requests")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { r -> scope(r) } } }
+            ?.filter { it.id.isNotEmpty() } ?: emptyList(),
     )
+
+    private fun strs(a: JSONArray?): List<String> = a?.let { x -> (0 until x.length()).map { x.optString(it) } } ?: emptyList()
+
+    private fun scope(o: JSONObject): Scope {
+        val r = o.optJSONObject("range")
+        return Scope(
+            id = o.optString("id"),
+            name = o.optString("name"),
+            perms = strs(o.optJSONArray("perms")),
+            abilities = strs(o.optJSONArray("abilities")),
+            options = strs(o.optJSONArray("options")),
+            delete = o.optBoolean("delete"),
+            maxWrites = o.optInt("max_writes"),
+            writesLeft = o.optInt("writes_left"),
+            until = o.optLong("until"),
+            days = r?.optJSONArray("days")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList(),
+            from = r?.optString("from").orEmpty(),
+            to = r?.optString("to").orEmpty(),
+            note = o.optString("note"),
+            byClaude = o.optString("source") == "claude",
+        )
+    }
 
     /**
      * One signed call. A "clock" refusal sets the offset from the Hub's

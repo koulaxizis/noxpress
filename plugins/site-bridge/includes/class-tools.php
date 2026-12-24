@@ -196,7 +196,7 @@ final class SBR_Tools {
 				'class'       => 'read',
 				'fleet'       => true,
 				'title'       => 'Site Bridge status',
-				'description' => 'This site\'s Site Bridge settings as Claude is bound by them: version, level, write window (until, minutes left), whether the Hub may open it, the run-as administrator, personal data masking, admin e-mails, IP lists (on / off and size), rate limits, log retention, whether rest_write may change widgets, the Hub it is paired with and when it last called, the paired Android app devices (name, user, paired, last used), the active Claude connector connections (client, user, created, last used, consent end, uses) and the administrators\' application passwords (count and dates only, never names or values). Changes nothing; only the owner changes these in WP admin.',
+				'description' => 'This site\'s Site Bridge settings as Claude is bound by them: version, level, write window (until, minutes left), whether the Hub may open it, the run-as administrator, personal data masking, admin e-mails, IP lists (on / off and size), rate limits, log retention, whether rest_write may change widgets, the scope of the write window in force and the scope proposals waiting (1.17.0), the Hub it is paired with and when it last called, the paired Android app devices (name, user, paired, last used), the active Claude connector connections (client, user, created, last used, consent end, uses) and the administrators\' application passwords (count and dates only, never names or values). Changes nothing; only the owner changes these in WP admin.',
 				'props'       => array(),
 			),
 			'audit_log'              => array(
@@ -229,7 +229,7 @@ final class SBR_Tools {
 			'rest_write'             => array(
 				'class'       => 'write',
 				'title'       => 'REST write',
-				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords and batch routes are refused. Widgets (/wp/v2/widgets, /wp/v2/widgets/<id>) and sidebars (/wp/v2/sidebars/<id>) are reachable only when the site\'s owner ticks «Widgets» (see bridge_status): write a widget with instance.raw, never with a masked value (***). Needs level write and an open write window.',
+				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords, block-theme templates, order actions and batch routes are refused. Widgets (/wp/v2/widgets, /wp/v2/widgets/<id>) and sidebars (/wp/v2/sidebars/<id>) are reachable only when the site\'s owner ticks «Widgets» (see bridge_status): write a widget with instance.raw, never with a masked value (***). Needs level write and an open write window.',
 				'props'       => array(
 					'method' => array(
 						'type' => 'string',
@@ -285,6 +285,39 @@ final class SBR_Tools {
 				'title'       => 'Close the write window',
 				'description' => 'Closes this site\'s write window now, when the work is done, so nothing more can change until the owner opens it again. It can only close the window, never open or extend it.',
 				'props'       => array(),
+			),
+			'window_scope_propose'   => array(
+				'class'       => 'read',
+				'title'       => 'Propose a write-window scope',
+				'description' => 'Proposes a scope for a range of this site\'s write-window schedule, e.g. a weekly routine that only updates products. Nothing changes until the owner approves it (WP admin → Noxpress → Site Bridge → Access, or the Site Bridge app); the owner gets an e-mail, and a proposal ends after 14 days. Once approved, every write inside that range must fit the scope: perms products (WooCommerce products, variations and product terms), orders, coupons, content (posts, pages, terms, comments, menus), media (uploads and the media library), cache (cache_flush); abilities and options by exact name. Admin tools and destructive abilities never run in a scope. Deletions only with delete true. Three refused calls in one opening close the range early. A window opened by hand is always full. Ask for the least the routine needs.',
+				'props'       => array(
+					'name'       => $str + array( 'description' => 'Short name, e.g. "Book Feed: products".' ),
+					'perms'      => array(
+						'type'  => 'array',
+						'items' => array(
+							'type' => 'string',
+							'enum' => SBR_Scope::PERMS,
+						),
+					),
+					'abilities'  => $strs + array( 'description' => 'Exact ability names ability_run may run, e.g. book-feed/import.' ),
+					'options'    => $strs + array( 'description' => 'Exact option names option_set may write.' ),
+					'delete'     => $bool + array( 'description' => 'Allow DELETE and force=true. Default false.' ),
+					'max_writes' => $int + array( 'description' => 'Writes per opening of the range (1-2000, default 300).' ),
+					'range'      => array(
+						'type'        => 'object',
+						'description' => 'The range of the schedule the scope is for, in the site\'s time zone: days (ISO weekdays 1 = Monday … 7 = Sunday), from and to as HH:MM.',
+						'properties'  => array(
+							'days' => array(
+								'type'  => 'array',
+								'items' => array( 'type' => 'integer' ),
+							),
+							'from' => $str,
+							'to'   => $str,
+						),
+					),
+					'note'       => $str + array( 'description' => 'Why the routine needs this, for the owner (up to 300 characters).' ),
+				),
+				'required'    => array( 'name', 'range' ),
 			),
 			'plugins_install'        => array(
 				'class'       => 'admin',
@@ -348,6 +381,29 @@ final class SBR_Tools {
 		);
 	}
 
+	/** 1.17.0: bridge_status's view of the scope in force. */
+	private static function scope_status(): ?array {
+		$cur = SBR_Scope::current();
+		if ( ! $cur ) {
+			$pend = SBR_Scope::current_pending();
+			return $pend ? array(
+				'name'   => $pend['name'],
+				'status' => 'waiting for the owner\'s approval: the window is full until then',
+			) : null;
+		}
+		return array(
+			'name'        => $cur['name'],
+			'until'       => gmdate( 'c', $cur['end'] ),
+			'allows'      => SBR_Scope::describe_line( $cur ),
+			'perms'       => $cur['perms'],
+			'abilities'   => $cur['abilities'],
+			'options'     => $cur['options'],
+			'delete'      => $cur['delete'],
+			'writes_left' => SBR_Scope::writes_left( $cur ),
+			'admin_tools' => false,
+		);
+	}
+
 	public static function def( string $name ): ?array {
 		$d = self::defs();
 		return $d[ $name ] ?? null;
@@ -373,7 +429,7 @@ final class SBR_Tools {
 		if ( $required ) {
 			$schema['required'] = $required;
 		}
-		$read = 'read' === $d['class'];
+		$read = 'read' === $d['class'] && 'window_scope_propose' !== $name; // 1.17.0: the proposal adds a pending row.
 		return array(
 			'name'        => $name,
 			'title'       => $d['title'],
@@ -1396,7 +1452,10 @@ final class SBR_Tools {
 				'until'        => $until ? gmdate( 'c', $until ) : null,
 				'minutes_left' => $until ? (int) ceil( max( 0, $until - time() ) / 60 ) : 0,
 				'hub_may_open' => (bool) $s['remote_window'],
+				// 1.17.0: the scope of the range that keeps it open (null = full).
+				'scope'        => self::scope_status(),
 			),
+			'scope_proposals_waiting' => count( SBR_Scope::pending() ),
 			'run_as'        => $user ? array(
 				'id'   => $user->ID,
 				'name' => $user->display_name,
