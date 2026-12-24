@@ -17,6 +17,9 @@
  *                        tag attributes, AI note, client IP), since 1.3.0
  *  - Noxpress_Hub      → the "Noxpress" landing page, channel setting
  *  - Noxpress_Menu     → short per-user submenu, tab bar, Ctrl+K (1.5.0)
+ *  - Noxpress_Status   → one mode (off / test / live) per plugin, the hub's
+ *                        «Κατάσταση σουίτας» panel, ability
+ *                        noxpress/suite-status (1.7.0)
  *
  * Language (Bible §9): Greek msgids in the 'noxpress' domain, English from
  * the dictionary below; rs_lang (user meta) is read only.
@@ -211,6 +214,28 @@ final class Noxpress_Core {
 		'Ασφάλεια & σύστημα'                                    => 'Security & system',
 		'Άλλα'                                                  => 'Other',
 
+		// Suite status panel (Core 1.7.0).
+		'Κατάσταση σουίτας'                                     => 'Suite status',
+		'Σε λειτουργία: %d'                                     => 'Live: %d',
+		'Σε δοκιμή: %d'                                         => 'In test: %d',
+		'Κλειστά: %d'                                           => 'Off: %d',
+		'Ανενεργά: %d'                                          => 'Inactive: %d',
+		'Με σφάλμα PHP: %d'                                     => 'With a PHP error: %d',
+		'Θέλουν ρύθμιση: %d'                                    => 'Need settings: %d',
+		'Λεπτομέρειες ανά plugin'                               => 'Details per plugin',
+		'Λειτουργία'                                            => 'Mode',
+		'Τελευταίο σφάλμα PHP'                                  => 'Latest PHP error',
+		'Τι λείπει'                                             => 'What is missing',
+		'Σε λειτουργία'                                         => 'Live',
+		'Δοκιμή'                                                => 'Test',
+		'Κλειστό'                                               => 'Off',
+		'χωρίς διακόπτη'                                        => 'no switch',
+		'%d γραμμές στο πρόσφατο log'                           => '%d lines in the recent log',
+		'Κανένα module δεν είναι ενεργό.'                       => 'No module is on.',
+		'σφάλμα PHP στο %1$s (%2$s)'                           => 'PHP error in %1$s (%2$s)',
+		'Τα σφάλματα έρχονται από το τέλος του PHP error log του site (fatal και warnings από τον φάκελο κάθε plugin). Μόνο ανάγνωση: τίποτα δεν αλλάζει και τίποτα δεν φεύγει από το site.' => "Errors come from the end of the site's PHP error log (fatal errors and warnings from each plugin's folder). Read only: nothing changes and nothing leaves the site.",
+		'Δεν βρέθηκε PHP error log που μπορεί να διαβαστεί (π.χ. WP_DEBUG_LOG κλειστό), άρα η στήλη των σφαλμάτων μένει κενή. Μόνο ανάγνωση: τίποτα δεν αλλάζει και τίποτα δεν φεύγει από το site.' => 'No readable PHP error log was found (e.g. WP_DEBUG_LOG is off), so the error column stays empty. Read only: nothing changes and nothing leaves the site.',
+
 		// Footer (Bible §7).
 		'Made with ❤ by %s'                                     => 'Made with ❤ by %s',
 		'More plugins at'                                       => 'More plugins at',
@@ -225,6 +250,8 @@ final class Noxpress_Core {
 		require_once NOXPRESS_CORE_PATH . '/class-noxpress-safe.php';
 		require_once NOXPRESS_CORE_PATH . '/class-noxpress-updater.php';
 		Noxpress_Updater::init();
+		require_once NOXPRESS_CORE_PATH . '/class-noxpress-status.php';
+		Noxpress_Status::init();
 
 		if ( is_admin() ) {
 			require_once NOXPRESS_CORE_PATH . '/class-noxpress-hub.php';
@@ -667,6 +694,16 @@ final class Noxpress_Core {
 			self::MENU,
 			array( 'Noxpress_Hub', 'render' )
 		);
+	}
+
+	/**
+	 * Mode of a suite plugin: 'off' | 'test' | 'live' (Core 1.7.0, Bible §16
+	 * «Ενιαίο mode»). Read from the plugin's own settings, which keep their
+	 * old fields; an inactive plugin is 'off', an active one without a switch
+	 * of its own is 'live'. Filter: noxpress_mode.
+	 */
+	public static function mode( string $slug ): string {
+		return Noxpress_Status::detail( $slug )['mode'];
 	}
 
 	/** URL of a file inside the loaded core copy. */
