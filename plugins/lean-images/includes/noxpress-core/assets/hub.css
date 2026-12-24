@@ -258,3 +258,37 @@ a.nx-kofi:hover { background: #8263ff; color: #ffffff; }
 .nx-bulk-status:empty { display: none; }
 .nx-bulk-actions { display: flex; gap: 8px; margin: 12px 0 0 !important; }
 .nx-dialog input[type="checkbox"] { accent-color: var(--nx-accent); }
+
+/* Κατάσταση σουίτας (Core 1.7.0): read-only panel above the plugin list. */
+.nx-badge--danger { border-color: #7a3b3b; color: var(--nx-danger); }
+.nx-mode--live { border-color: #3d6b4f; color: #9fe0b5; }
+.nx-mode--test { border-color: #6b5a33; color: var(--nx-warn); }
+.nx-mode--off { color: var(--nx-muted); }
+.nx-status .nx-status-sum { margin: 0 0 6px; }
+.nx-status-more > summary {
+	cursor: pointer;
+	color: var(--nx-link);
+	margin: 4px 0 10px;
+}
+.nx-status-more > summary:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+.nx-status-table tbody th[scope="row"] {
+	background: var(--nx-panel) !important;
+	color: var(--nx-heading) !important;
+	font-weight: 600;
+	border-bottom: 1px solid var(--nx-row-border);
+	vertical-align: top;
+	padding: 12px 14px;
+}
+.nx-status-table tbody tr:nth-child(2n) th { background: var(--nx-stripe) !important; }
+.nx-status-table tbody th code {
+	background: var(--nx-panel-2) !important;
+	color: var(--nx-text) !important;
+	font-weight: 400;
+}
+.nx-status-parts,
+.nx-status-msg { display: block; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.nx-status-err strong { color: var(--nx-danger); margin-right: 4px; }
+.nx-status-list { margin: 0; padding-left: 16px; list-style: disc; }
+.nx-status-list li { margin: 0 0 2px; color: var(--nx-warn); }
+.nx-status-list li strong { color: var(--nx-heading); }
+.nx-status-alerts { margin: 4px 0 10px; }

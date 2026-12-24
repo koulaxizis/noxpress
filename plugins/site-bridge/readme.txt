@@ -113,6 +113,9 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 * `list_sites`, `bridge_status` and the Hub's status show the scope in force, writes left and waiting proposals. App route `/app/scope` (fingerprint key) approves or rejects a waiting scope.
 * The site status no longer logs a WordPress notice when Book Feed or Broadcast is not installed.
 
+= 1.16.6 =
+* Noxpress Core 1.7.0: one mode (off, test, live) for every suite plugin, and a read-only «Suite status» panel in the hub for administrators (mode, latest PHP error from the plugin's folder, missing settings), also as the ability noxpress/suite-status.
+
 = 1.16.5 =
 * Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
 

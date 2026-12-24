@@ -276,6 +276,8 @@ final class Noxpress_Hub {
 				</div>
 			<?php endif; ?>
 
+			<?php Noxpress_Status::panel(); // Κατάσταση σουίτας (Core 1.7.0), manage_options only. ?>
+
 			<h2 class="nx-h2" id="<?php echo esc_attr( Noxpress_Menu::TOOLS ); ?>"><?php esc_html_e( 'Plugins', 'noxpress' ); ?></h2>
 			<div class="nx-menu-bar">
 				<input type="search" id="nx-hub-search" class="nx-search" placeholder="<?php esc_attr_e( 'Αναζήτηση plugin ή σελίδας…', 'noxpress' ); ?>" aria-label="<?php esc_attr_e( 'Αναζήτηση plugin ή σελίδας…', 'noxpress' ); ?>" autocomplete="off">
