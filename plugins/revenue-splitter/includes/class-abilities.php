@@ -38,6 +38,11 @@
  *  revenue-splitter/split-set        set or remove a product's own split,
  *                                    validated as the product box, with a
  *                                    dry run (1.26.0)
+ *  revenue-splitter/rate-overrides   the «Υπολογισμός με άλλο συντελεστή %»
+ *                                    settings (read, 1.27.1)
+ *  revenue-splitter/rate-override-set  set or remove one beneficiary's
+ *                                    setting, validated as the Settings
+ *                                    form, with a dry run (1.27.1)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.
@@ -489,6 +494,37 @@ final class RS_Abilities {
 				'ann'         => array( false, false, true ),
 				'run'         => array( __CLASS__, 'split_set' ),
 			),
+			'rate-overrides'    => array(
+				'label'       => 'Revenue Splitter: «Υπολογισμός με άλλο συντελεστή %» settings',
+				'description' => 'Every beneficiary with a «Υπολογισμός με άλλο συντελεστή %» setting (RS Settings): name, rate, from (start date, by the order date), reason (empty = the default reason), and the label and reason the creator sees. With this setting a share is kept back as «Κράτηση εκδότριας» = share at the product VAT − share at the rate, from that date, when the rate is above the product VAT. Changes nothing.',
+				'input'       => $none,
+				'ann'         => array( true, false, true ),
+				'run'         => array( __CLASS__, 'rate_overrides' ),
+			),
+			'rate-override-set' => array(
+				'label'       => 'Revenue Splitter: set a «Υπολογισμός με άλλο συντελεστή %» setting',
+				'description' => 'Sets or removes one beneficiary\'s «Υπολογισμός με άλλο συντελεστή %» setting, as the Settings form does: name of a beneficiary RS already knows, rate a percent above 0 and at most 100 (null removes the setting), from the start date YYYY-MM-DD (needed for a new setting; omitted keeps the current one), reason the text the creator sees (omitted keeps the current one, "" = the default reason, at most 300 characters). Affects reports, balances, the portal and statements not yet sent, for sales from that date. Statements already sent are never changed. Idempotent. dry_run = true only checks and shows before/after.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'name'    => $name,
+						'rate'    => array( 'type' => array( 'number', 'null' ) ),
+						'from'    => $date,
+						'reason'  => array(
+							'type'      => 'string',
+							'maxLength' => 300,
+						),
+						'dry_run' => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+					),
+					'required'             => array( 'name', 'rate' ),
+					'additionalProperties' => false,
+				),
+				'ann'         => array( false, false, true ),
+				'run'         => array( __CLASS__, 'rate_override_set' ),
+			),
 		);
 		foreach ( $defs as $id => $d ) {
 			wp_register_ability(
@@ -815,6 +851,74 @@ final class RS_Abilities {
 			'source' => $source,
 			'split'  => $rows,
 		);
+	}
+
+	/** 1.27.1: one setting as the abilities return it. */
+	private static function rate_row( string $n, ?array $st ): ?array {
+		if ( null === $st ) {
+			return null;
+		}
+		return array(
+			'name'         => $n,
+			'rate'         => (float) $st['rate'],
+			'from'         => $st['from'],
+			'reason'       => $st['reason'],
+			'shown_label'  => RS_Rate_Override::label( $n, true ),
+			'shown_reason' => RS_Rate_Override::reason( $n, true ),
+		);
+	}
+
+	public static function rate_overrides( $in = null ) {
+		$rows = array();
+		foreach ( RS_Rate_Override::all() as $n => $st ) {
+			$rows[] = self::rate_row( (string) $n, $st );
+		}
+		return array( 'settings' => $rows );
+	}
+
+	public static function rate_override_set( $in = null ) {
+		$in = is_array( $in ) ? $in : array();
+		if ( ! isset( $in['name'] ) || ! is_string( $in['name'] ) || ! array_key_exists( 'rate', $in ) ) {
+			return new WP_Error( 'rs_rate_override', 'name and rate are needed (rate null removes the setting).' );
+		}
+		$n = sanitize_text_field( $in['name'] );
+		if ( '' === $n || ! in_array( $n, RS_Beneficiaries::collect_names(), true ) ) {
+			return new WP_Error( 'rs_name', 'Unknown beneficiary: ' . $n . '. Use the name as in the products\' splits.' );
+		}
+		$rate = null;
+		if ( null !== $in['rate'] ) {
+			if ( ! is_numeric( $in['rate'] ) ) {
+				return new WP_Error( 'rs_rate_override', 'rate is a number, or null to remove the setting.' );
+			}
+			$rate = (float) $in['rate'];
+		}
+		$from   = isset( $in['from'] ) && is_string( $in['from'] ) ? $in['from'] : '';
+		$reason = isset( $in['reason'] ) && is_string( $in['reason'] ) ? $in['reason'] : null;
+		$dry    = ! empty( $in['dry_run'] );
+		$r      = RS_Rate_Override::set_one( $n, $rate, $from, $reason, $dry );
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		$out = array(
+			'name'    => $n,
+			'before'  => null === $r['before'] ? null : array(
+				'rate'   => (float) $r['before']['rate'],
+				'from'   => $r['before']['from'],
+				'reason' => $r['before']['reason'],
+			),
+			'after'   => $dry
+				? ( null === $r['after'] ? null : array(
+					'rate'   => (float) $r['after']['rate'],
+					'from'   => $r['after']['from'],
+					'reason' => $r['after']['reason'],
+				) )
+				: self::rate_row( $n, RS_Rate_Override::get( $n ) ),
+			'changed' => $r['changed'],
+		);
+		if ( $dry ) {
+			$out['dry_run'] = true;
+		}
+		return $out;
 	}
 
 	public static function split_get( $in = null ) {
