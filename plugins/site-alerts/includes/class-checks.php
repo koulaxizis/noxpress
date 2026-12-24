@@ -84,7 +84,7 @@ final class SAL_Checks {
 				'run'   => array( __CLASS__, 'backups' ),
 			);
 		}
-		if ( class_exists( 'Noxpress_Status' ) && method_exists( 'Noxpress_Status', 'errors' ) ) {
+		if ( class_exists( 'Noxpress_Status' ) ) {
 			$out['php'] = array(
 				'label' => __( 'Σφάλματα PHP της σουίτας', 'site-alerts' ),
 				'run'   => array( __CLASS__, 'php' ),
@@ -177,7 +177,8 @@ final class SAL_Checks {
 	public static function shop_closed( int $since ): string {
 		if ( function_exists( 'mmd_status' ) ) {
 			$st = mmd_status();
-			if ( ! empty( $st['active'] ) || ( 'ended' === ( $st['state'] ?? '' ) && (int) ( $st['end'] ?? 0 ) > $since ) ) {
+			$ended = 'ended' === $st['state'] && (int) $st['end'] > $since;
+			if ( ! empty( $st['active'] ) || $ended ) {
 				return __( 'Το site ήταν κλειστό (Maintenance Mode).', 'site-alerts' );
 			}
 		}
@@ -316,8 +317,8 @@ final class SAL_Checks {
 		$crons = function_exists( '_get_cron_array' ) ? _get_cron_array() : array();
 		$limit = time() - 3 * HOUR_IN_SECONDS;
 		$late  = array();
-		foreach ( is_array( $crons ) ? $crons : array() as $ts => $hooks ) {
-			if ( (int) $ts >= $limit || ! is_array( $hooks ) ) {
+		foreach ( $crons as $ts => $hooks ) {
+			if ( (int) $ts >= $limit ) {
 				continue;
 			}
 			foreach ( array_keys( $hooks ) as $hook ) {
@@ -389,7 +390,7 @@ final class SAL_Checks {
 		}
 		$run   = BKF_Sync::last();
 		$run_t = $run ? (int) $run['t'] : 0;
-		$old   = method_exists( 'BKF_Settings', 'ready' ) && BKF_Settings::ready() && $run_t < time() - $days * DAY_IN_SECONDS;
+		$old   = BKF_Settings::ready() && $run_t < time() - $days * DAY_IN_SECONDS;
 
 		if ( ! $errs && ! $old ) {
 			/* translators: %s: date and time */
@@ -484,7 +485,9 @@ final class SAL_Checks {
 			$v = self::dm_verdict( $dm, $now );
 			if ( 'na' !== $v['state'] ) {
 				$parts[] = $v['detail'];
-				$alert   = $alert || 'alert' === $v['state'];
+				if ( 'alert' === $v['state'] ) {
+					$alert = true;
+				}
 				if ( '' !== $v['key'] ) {
 					$keys[] = $v['key'];
 				}
