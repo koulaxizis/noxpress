@@ -8,7 +8,7 @@ axe-core) are in [`e2e/`](e2e/README.md) (Bible §13 «Δοκιμές e2e»).
 
 | Suite | What it covers |
 | --- | --- |
-| `core-updater` | Signed update list (sig3, sig2), rollback, package sha256 and signature (Bible §16) |
+| `core-updater` | Signed update list (sig3, sig2), rollback, package sha256 and signature, public URLs, one mode per plugin and the error-log reader of the hub's suite status (Bible §16) |
 | `revenue-splitter` | Split percentages, ledger entries, VAT, refunds, periods, payable totals |
 | `discount-rules` | Rule validation, best price, tiers, buy X pay Y, scopes, schedule, fixed book price floor, order cap |
 | `gift-cards` | Codes, issue, balances, refunds, locking on a broken invariant, append-only ledger |

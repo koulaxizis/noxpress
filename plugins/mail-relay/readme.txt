@@ -5,7 +5,7 @@ Tags: smtp, email, mail log, proton mail, deliverability
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.12
+Stable tag: 1.0.13
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -75,6 +75,9 @@ What is not in 1.0.0: OAuth sign-in for Gmail and Microsoft 365 (their SMTP with
 3. Tools → Test email. When it arrives, deactivate your old mail plugin, then Connection → Turn on.
 
 == Changelog ==
+
+= 1.0.13 =
+* Noxpress Core 1.7.0: one mode (off, test, live) for every suite plugin, and a read-only «Suite status» panel in the hub for administrators (mode, latest PHP error from the plugin's folder, missing settings), also as the ability noxpress/suite-status.
 
 = 1.0.12 =
 * Noxpress Core 1.6.7: a beta picked in the hub is installed only from the hub's own link, on the update screen.
