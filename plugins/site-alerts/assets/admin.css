@@ -1,0 +1,527 @@
+/**
+ * Site Alerts — admin.css (v1.0.0)
+ *
+ * Noxpress standards (Bible §2–§5) — RS (Revenue Splitter admin.css) is
+ * the leading design; base rules mirror Smart Formatter's admin.css:
+ *  - Same palette as RS (dark panel #101218, accent #6d4aff, text
+ *    #eae8fa, muted #b7b2d6, links #beb1ff, warn #f5c97e).
+ *  - Prefixed selectors sal-* — no clash with WP core or other plugins.
+ *  - Hardening !important on tables/inputs so light-theme rules of WP
+ *    core / other plugins cannot break the dark panel.
+ *  - No max-width: the panel fills the full width like .rs-wrap and
+ *    .sp-wrap (Bible §3).
+ */
+
+/* ===== Palette tokens (ίδιες τιμές με το RS) ===== */
+.sal-wrap {
+	--sal-bg: #101218;
+	--sal-panel: #14161d;
+	--sal-panel-2: #1d2029;
+	--sal-input: #1a1d26;
+	--sal-border: #2e3240;
+	--sal-border-input: #3a3f52;
+	--sal-row-border: #23262f;
+	--sal-stripe: #181b23;
+	--sal-hover: #1e212c;
+	--sal-text: #eae8fa;
+	--sal-heading: #f6f4ff;
+	--sal-muted: #b7b2d6;
+	--sal-link: #beb1ff;
+	--sal-link-hover: #d4c9ff;
+	--sal-accent: #6d4aff;
+	--sal-accent-hover: #8263ff;
+	--sal-warn: #f5c97e;
+	--sal-danger: #ff9a9a;
+}
+
+/* ===== Page shell (= .rs-wrap) ===== */
+.sal-wrap {
+	color-scheme: dark;
+	background: var(--sal-bg);
+	border: 1px solid #2b2e36;
+	border-radius: 8px;
+	padding: 32px 36px 28px;
+	margin: 16px 0 32px;
+	color: var(--sal-text);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.sal-wrap h1,
+.sal-wrap h2 {
+	color: var(--sal-heading);
+}
+
+.sal-wrap a { color: var(--sal-link); }
+.sal-wrap a:hover { color: var(--sal-link-hover); }
+
+.sal-wrap .sal-h2 {
+	margin: 22px 0 10px;
+	font-size: 15px;
+	letter-spacing: .02em;
+	text-transform: uppercase;
+	color: var(--sal-muted);
+	border-bottom: 1px solid var(--sal-border);
+	padding-bottom: 6px;
+}
+
+.sal-wrap .description,
+.sal-wrap p.description,
+.sal-wrap .sal-hint {
+	color: var(--sal-muted) !important;
+}
+
+.sal-zone {
+	background: var(--sal-panel);
+	border: 1px solid var(--sal-border);
+	border-radius: 6px;
+	padding: 16px 18px;
+	margin-bottom: 6px;
+}
+
+/* ===== Form controls (hardening) ===== */
+.sal-wrap input[type="text"],
+.sal-wrap input[type="email"],
+.sal-wrap input[type="url"],
+.sal-wrap input[type="number"],
+.sal-wrap input[type="time"],
+.sal-wrap input[type="date"],
+.sal-wrap textarea,
+.sal-wrap select {
+	background-color: var(--sal-input) !important;
+	color: #f0eefc !important;
+	border: 1px solid var(--sal-border-input) !important;
+	border-radius: 4px !important;
+	box-shadow: none !important;
+}
+
+.sal-wrap input::placeholder,
+.sal-wrap textarea::placeholder {
+	color: #8b87a3 !important;
+}
+
+.sal-wrap textarea.code {
+	font-family: Consolas, Monaco, monospace;
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+.sal-wrap input[type="file"] {
+	color: var(--sal-muted);
+}
+
+/* ===== Radio / checkbox rows ===== */
+.sal-inline {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 18px;
+	margin-bottom: 4px;
+	cursor: pointer;
+}
+
+.sal-check {
+	display: block;
+	margin: 0 0 8px;
+	cursor: pointer;
+}
+
+.sal-wrap input[type="checkbox"],
+.sal-wrap input[type="radio"] {
+	accent-color: var(--sal-accent);
+}
+
+/* ===== Buttons (= .rs-period-form .button) ===== */
+.sal-wrap .button {
+	background: #1e2130 !important;
+	color: #eeeafc !important;
+	border: 1px solid #4a4f66 !important;
+	border-radius: 4px !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	min-height: 32px;
+}
+
+.sal-wrap .button:hover:not(:disabled) {
+	border-color: var(--sal-accent) !important;
+	color: #ffffff !important;
+}
+
+.sal-wrap .button-primary {
+	background: var(--sal-accent) !important;
+	border-color: var(--sal-accent) !important;
+	color: #ffffff !important;
+}
+
+.sal-wrap .button-primary:hover:not(:disabled) {
+	background: var(--sal-accent-hover) !important;
+}
+
+.sal-wrap .button:disabled {
+	opacity: .45 !important;
+	cursor: not-allowed;
+}
+
+/* Layout helpers (instead of inline styles). */
+.sal-submit { margin-top: 20px; }
+.sal-inline-form { display: inline; margin-right: 10px; }
+.sal-mt-8 { margin-top: 8px; }
+
+/* ===== Tables — HARDENED (= .rs-table) ===== */
+.sal-table,
+table.widefat.sal-table {
+	background: var(--sal-panel) !important;
+	border: 1px solid var(--sal-border) !important;
+	border-radius: 6px;
+	color: var(--sal-text) !important;
+	margin-top: 14px !important;
+}
+
+.sal-table thead th,
+.sal-table thead td {
+	background: var(--sal-panel-2) !important;
+	color: #e6e1fd !important;
+	border-bottom: 1px solid #2e3242 !important;
+	font-weight: 600 !important;
+	text-shadow: none !important;
+}
+
+.sal-table tbody td,
+.sal-table tbody th {
+	background: var(--sal-panel) !important;
+	color: var(--sal-text) !important;
+	border-bottom: 1px solid var(--sal-row-border);
+	box-shadow: none;
+	vertical-align: top;
+}
+
+.sal-table tbody tr:nth-child(2n) td,
+.sal-table tbody tr:nth-child(2n) th {
+	background: var(--sal-stripe) !important;
+}
+
+.sal-table tbody tr:hover td,
+.sal-table tbody tr:hover th {
+	background: var(--sal-hover) !important;
+}
+
+.sal-table td,
+.sal-table th {
+	padding: 12px 14px;
+}
+
+.sal-table td code {
+	background: transparent !important;
+	color: var(--sal-muted) !important;
+	padding: 0 !important;
+	word-break: break-word;
+	max-width: 380px;
+	display: inline-block;
+}
+
+.sal-table .sal-empty {
+	color: var(--sal-muted) !important;
+	font-style: italic;
+	text-align: center;
+}
+
+.sal-footer {
+	margin-top: 28px;
+	padding-top: 12px;
+	border-top: 1px solid #23262f;
+	font-size: 13px;
+	color: #a29dc0;
+}
+
+.sal-footer a { color: #beb1ff; text-decoration: none; }
+.sal-footer a:hover { text-decoration: underline; }
+
+.sal-footer-cta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin: 10px 0 0;
+}
+
+a.sal-kofi {
+	display: inline-block;
+	background: #6d4aff;
+	color: #ffffff;
+	padding: 6px 18px;
+	border-radius: 999px;
+	text-decoration: none;
+	font-weight: 600;
+}
+
+a.sal-kofi:hover {
+	background: #8263ff;
+	color: #ffffff;
+}
+
+.sal-footer-dash { font-size: 13px; font-weight: 600; text-decoration: none; }
+
+.sal-muted { color: var(--sal-muted) !important; }
+.sal-warn { color: var(--sal-warn) !important; font-weight: 600; }
+
+/* ===== Notices inline ===== */
+.sal-wrap .notice.inline {
+	margin: 0 0 14px !important;
+}
+
+/* ===== Shared additions (Theme Patcher, Shop Filters) ===== */
+.sal-wrap .sal-h3 {
+	margin: 18px 0 8px;
+	font-size: 13px;
+	color: var(--sal-heading);
+}
+
+.sal-status p { margin: 0 0 8px; }
+.sal-status p:last-child { margin-bottom: 0; }
+.sal-status code,
+.sal-wrap .description code,
+.sal-wrap .sal-hint code {
+	background: var(--sal-panel-2);
+	color: var(--sal-muted);
+	border: 1px solid var(--sal-border);
+	border-radius: 4px;
+	padding: 1px 6px;
+	font-size: 12px;
+}
+
+.sal-suspended { margin: 8px 0 0; }
+.sal-suspended .button { margin-left: 8px; }
+
+/* Badges (detector findings, status). */
+.sal-badge {
+	display: inline-block;
+	padding: 1px 8px;
+	margin: 0 4px 4px 0;
+	border-radius: 999px;
+	font-size: 12px;
+	line-height: 1.7;
+	border: 1px solid var(--sal-border);
+	background: var(--sal-panel-2);
+	color: var(--sal-text);
+	white-space: nowrap;
+}
+.sal-badge--ok { border-color: #3d6b4f; color: #9fe0b5; }
+.sal-badge--muted { color: var(--sal-muted); }
+.sal-badge--warn { border-color: #6b5a33; color: var(--sal-warn); }
+.sal-badge--danger { border-color: #6b3a3a; color: var(--sal-danger); }
+
+/* Area fieldsets. */
+.sal-area {
+	background: var(--sal-panel);
+	border: 1px solid var(--sal-border);
+	border-radius: 6px;
+	padding: 12px 18px 14px;
+	margin: 0 0 12px;
+}
+.sal-area legend {
+	padding: 0 6px;
+	font-weight: 600;
+	color: var(--sal-heading);
+}
+.sal-row { margin: 4px 0 8px; }
+
+.sal-details > summary {
+	cursor: pointer;
+	color: var(--sal-link);
+	margin: 4px 0;
+}
+.sal-details[open] > summary { margin-bottom: 12px; }
+
+.sal-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 14px 24px;
+	margin-bottom: 12px;
+}
+
+.sal-wrap .sal-label {
+	display: block;
+	font-weight: 600;
+	color: var(--sal-heading);
+	margin: 8px 0 6px;
+}
+.sal-grid .sal-label:first-child { margin-top: 0; }
+
+.sal-field {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 8px;
+}
+.sal-field > span:first-child {
+	min-width: 150px;
+	color: var(--sal-text);
+}
+.sal-wrap .sal-color { width: 96px; font-family: monospace; }
+.sal-swatch {
+	display: inline-block;
+	width: 18px;
+	height: 18px;
+	border-radius: 4px;
+	border: 1px solid var(--sal-border-input);
+}
+
+.sal-wrap .sal-hint { display: block; font-size: 12px; margin-top: 4px; }
+.sal-wrap td .sal-hint { display: inline; }
+.sal-table td.sal-warn { color: var(--sal-warn) !important; }
+
+/* Tabs of the main page. */
+.sal-wrap .sal-tabs {
+	border-bottom: 1px solid var(--sal-border);
+	margin: 24px 0 8px;
+	padding: 0;
+}
+.sal-wrap .sal-tabs .nav-tab {
+	background: var(--sal-panel);
+	border-color: var(--sal-border);
+	color: var(--sal-muted);
+	margin-left: 0;
+	margin-right: 6px;
+}
+.sal-wrap .sal-tabs .nav-tab:hover { color: var(--sal-link-hover); background: var(--sal-hover); }
+.sal-wrap .sal-tabs .nav-tab-active,
+.sal-wrap .sal-tabs .nav-tab-active:hover {
+	background: var(--sal-bg);
+	border-bottom-color: var(--sal-bg);
+	color: var(--sal-heading);
+}
+
+/* One input per line (removal rules). */
+.sal-wrap .sal-block { display: block; margin: 0 0 6px; }
+
+/* Long category lists. */
+.sal-scroll {
+	max-height: 360px;
+	overflow-y: auto;
+	padding: 8px 10px;
+	border: 1px solid var(--sal-border);
+	border-radius: 6px;
+	background: var(--sal-panel-2);
+}
+.sal-scroll .sal-field { margin-bottom: 4px; }
+
+/* ===== orOS Connect ===== */
+
+.sal-wrap .sal-wide { width: 100%; max-width: 640px; }
+.sal-wrap .sal-key { width: 100%; max-width: 360px; font-family: monospace; }
+.sal-wrap textarea.sal-wide { min-height: 96px; font-family: monospace; font-size: 12px; }
+
+/* Module cards. */
+.sal-mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.sal-mod { background: var(--sal-panel); border: 1px solid var(--sal-border); border-radius: 6px; padding: 14px 16px; }
+.sal-mod h3 { margin: 0 0 6px; font-size: 14px; color: var(--sal-heading); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sal-mod p { margin: 0 0 10px; color: var(--sal-muted); }
+.sal-mod.is-soon { opacity: .7; }
+
+/* Two languages side by side. */
+.sal-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 18px; }
+.sal-pair input[type="text"] { width: 100%; }
+.sal-pair .sal-lang { font-size: 12px; color: var(--sal-muted); display: block; margin-bottom: 2px; }
+
+/* Send log. */
+.sal-table td.is-ok { color: #9fe0b5 !important; }
+.sal-table td.is-retry { color: var(--sal-warn) !important; }
+.sal-table td.is-fail { color: var(--sal-danger) !important; }
+
+@media (max-width: 600px) {
+	.sal-wrap { padding: 20px 14px 18px; }
+	.sal-field { flex-wrap: wrap; }
+}
+
+/* ===== Redirects additions ===== */
+.sal-wrap input[type="number"].sal-num { width: 90px; }
+.sal-wrap textarea.sal-testers { width: 100%; max-width: 520px; min-height: 70px; }
+.sal-counts { margin: 0 0 6px; }
+
+/* ===== Redirects ===== */
+.sal-wrap .sal-rule-form .sal-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.sal-wrap .sal-actions { white-space: normal; }
+.sal-wrap .sal-actions .sal-inline-form { margin-right: 6px; }
+.sal-wrap .sal-actions .button { margin: 2px 0; }
+.sal-wrap .sal-sugg { margin: 0 0 6px; line-height: 1.9; }
+.sal-wrap .sal-sugg .sal-muted { font-size: 12px; margin-left: 4px; }
+.sal-wrap .sal-row-actions { font-size: 12px; margin-top: 4px; }
+.sal-wrap .sal-row-actions a { margin-left: 8px; }
+.sal-wrap tr.sal-off td,
+.sal-wrap tr.sal-off th { opacity: 0.6; }
+.sal-wrap .sal-bulk { margin: 12px 0; }
+.sal-wrap .sal-pages { margin: 8px 0 16px; }
+.sal-wrap .sal-pages a,
+.sal-wrap .sal-pages strong { display: inline-block; padding: 2px 8px; }
+.sal-wrap textarea.sal-patterns { width: 100%; max-width: 520px; min-height: 140px; font-family: monospace; font-size: 12px; }
+.sal-wrap .sal-test-result { margin: 12px 0 0; }
+.sal-wrap .sal-test-result code { margin-right: 6px; }
+.sal-wrap .is-fail { color: var(--sal-danger) !important; }
+.sal-wrap .check-column input[type="checkbox"] { margin-left: 8px; }
+.sal-wrap .sal-grid .sal-field { flex-direction: column; align-items: stretch; text-align: left; gap: 0; margin: 0; }
+.sal-wrap .sal-grid .sal-field > span:first-child { min-width: 0; }
+.sal-wrap .sal-grid .sal-field input[type="text"],
+.sal-wrap .sal-grid .sal-field select { width: 100%; max-width: none; }
+.sal-wrap .sal-grid .sal-field input[type="number"].sal-num { width: 90px; }
+.sal-table-wrap { overflow-x: auto; }
+.sal-wrap .sal-scroll { max-height: 70vh; }
+
+/* ===== Site Alerts additions ===== */
+.sal-wrap .sal-state {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--sal-border);
+	border-radius: 8px;
+	background: var(--sal-panel);
+	margin: 12px 0 18px;
+	font-size: 15px;
+}
+.sal-wrap .sal-frame {
+	width: 100%;
+	height: 460px;
+	border: 1px solid var(--sal-border);
+	border-radius: 8px;
+	background: #fff;
+}
+.sal-wrap .sal-copy {
+	width: 100%;
+	max-width: 560px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+.sal-wrap .sal-thumb {
+	display: inline-block;
+	max-width: 120px;
+	max-height: 80px;
+	vertical-align: middle;
+	margin-right: 8px;
+	border-radius: 4px;
+}
+.sal-wrap textarea.sal-text-area {
+	width: 100%;
+	max-width: 720px;
+	min-height: 90px;
+}
+.sal-wrap input.sal-wide-input {
+	width: 100%;
+	max-width: 560px;
+}
+
+/* ===== Site Alerts ===== */
+.sal-wrap .sal-state { flex-wrap: wrap; margin: 0 0 10px; }
+.sal-wrap .sal-facts { margin: 8px 0 12px 2px; list-style: none; }
+.sal-wrap .sal-facts li { margin: 0 0 6px; color: var(--sal-text); }
+.sal-wrap .sal-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.sal-wrap .sal-mail {
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: var(--sal-input);
+	border: 1px solid var(--sal-border);
+	border-radius: 6px;
+	padding: 12px 14px;
+	color: var(--sal-text);
+	font-size: 13px;
+	line-height: 1.6;
+	max-width: 100%;
+}

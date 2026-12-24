@@ -720,7 +720,7 @@ section.install { padding-bottom: 120px; }
 	</div>
 	<div class="hero-grid">
 		<div class="hero-text">
-			<p class="tagline" data-i18n="tagline">49 free WordPress and WooCommerce plugins, one hub to install and update them.</p>
+			<p class="tagline" data-i18n="tagline">50 free WordPress and WooCommerce plugins, one hub to install and update them.</p>
 			<div class="support-row">
 				<a class="hero-cta" href="#plugins" data-i18n="hero_browse">Browse the plugins</a>
 				<a class="video-cta" href="media/videos/hub.mp4" data-video="hub" data-video-title="Noxpress Hub" data-i18n="video_hub">▶ Tour of the Noxpress hub</a>
@@ -1918,6 +1918,28 @@ section.install { padding-bottom: 120px; }
 		</div>
 	</article>
 
+	<article class="card" id="site-alerts">
+		<h3><a href="#site-alerts">Site Alerts</a></h3>
+		<div class="meta">v1.0.0 · WordPress · MIT<span class="badge beta" data-i18n="badge_beta">beta</span></div>
+		<div class="reqs" data-cat="system">WordPress 6.0+ · PHP 7.4+</div>
+		<p data-i18n="sa_desc">The site itself emails you when something is wrong: no orders for days, a sharp drop in visitors, failed scheduled jobs, sync errors, old backups or new PHP errors. One email when a problem starts, not every hour, and one when it is back to normal.</p>
+		<details class="more">
+			<summary><span class="more-show" data-i18n="more_show">All features</span><span class="more-hide" data-i18n="more_hide">Fewer details</span></summary>
+		<ul>
+			<li data-i18n="sa_li1">Checks that appear only when their source exists: WooCommerce orders, Koko Analytics visitors, WP-Cron, Action Scheduler, Book Feed, Data Migrator and UpdraftPlus backups, PHP errors of the suite</li>
+			<li data-i18n="sa_li2">No flood: one email when a problem starts or changes, silence while it stays, one reminder after 3 days, one “back to normal”, everything of one run in one email and at most 5 a day</li>
+			<li data-i18n="sa_li3">Silent while the shop is closed with Maintenance Mode or on vacation with Checkout Extras; old failures are history and never alert</li>
+			<li data-i18n="sa_li4">When the alarm itself fails: an admin visit runs the checks if WP-Cron is late, the page shows the last mail that went through and the last failure, and a read-only ability lets Site Bridge notice a silent site</li>
+			<li data-i18n="sa_li5">Test mode first, with the email that would have gone out and a test email button; counts only, never a customer’s name or address; the filter noxpress_alert_checks for other plugins</li>
+		</ul>
+		</details>
+		<div class="actions">
+			<a class="btn primary" href="https://github.com/koulaxizis/noxpress/releases/download/nox-sa-1.0.0/site-alerts.zip" rel="nofollow noopener" data-i18n="sa_download">Download v1.0.0 (.zip)</a>
+			<a class="btn" href="https://github.com/koulaxizis/noxpress/tree/main/plugins/site-alerts" rel="noopener" data-i18n="rs_source">Source</a>
+			<a class="btn" href="https://github.com/koulaxizis/noxpress/releases/tag/nox-sa-1.0.0" rel="noopener" data-i18n="whats_new">What’s new</a>
+		</div>
+	</article>
+
 	<article class="card" id="discount-rules">
 		<h3><a href="#discount-rules">Discount Rules</a></h3>
 		<a class="card-video" href="media/videos/discount-rules.mp4" data-video="discount-rules" data-video-title="Discount Rules" data-i18n="video_btn">▶ Video</a>
@@ -2265,7 +2287,7 @@ section.install { padding-bottom: 120px; }
 	 * ------------------------------------------------------------------ */
 
 	var EN = {
-		tagline: '49 free WordPress and WooCommerce plugins, one hub to install and update them.',
+		tagline: '50 free WordPress and WooCommerce plugins, one hub to install and update them.',
 		sup_cta: 'Support Noxpress',
 		hero_browse: 'Browse the plugins',
 		hero_play: 'Play the tour of the Noxpress hub',
@@ -2702,6 +2724,13 @@ section.install { padding-bottom: 120px; }
 		mm_li4: 'Page cache purged on every save, at the start and at the end (Fast Pages, WP Rocket, LiteSpeed and more), and nothing cached while closed; start and end times without cron',
 		mm_li5: 'Its own fast page, never the theme: logo, Greek and English texts, colours, background image, countdown and contact links; import from SeedProd Coming Soon and WP Maintenance, abilities for Site Bridge, MMD_DISABLE, admin bar badge',
 		mm_download: 'Download v1.0.12 (.zip)',
+		sa_desc: 'The site itself emails you when something is wrong: no orders for days, a sharp drop in visitors, failed scheduled jobs, sync errors, old backups or new PHP errors. One email when a problem starts, not every hour, and one when it is back to normal.',
+		sa_li1: 'Checks that appear only when their source exists: WooCommerce orders, Koko Analytics visitors, WP-Cron, Action Scheduler, Book Feed, Data Migrator and UpdraftPlus backups, PHP errors of the suite',
+		sa_li2: 'No flood: one email when a problem starts or changes, silence while it stays, one reminder after 3 days, one “back to normal”, everything of one run in one email and at most 5 a day',
+		sa_li3: 'Silent while the shop is closed with Maintenance Mode or on vacation with Checkout Extras; old failures are history and never alert',
+		sa_li4: 'When the alarm itself fails: an admin visit runs the checks if WP-Cron is late, the page shows the last mail that went through and the last failure, and a read-only ability lets Site Bridge notice a silent site',
+		sa_li5: 'Test mode first, with the email that would have gone out and a test email button; counts only, never a customer’s name or address; the filter noxpress_alert_checks for other plugins',
+		sa_download: 'Download v1.0.0 (.zip)',
 		dr_desc: 'Dated discount rules for WooCommerce: product sales, quantity tiers, “3 for 2” and a cart discount. Each cart line gets the one rule that saves the customer the most, under an order cap, with the EU lowest price of 30 days.',
 		dr_li1: 'Four rule types: sale on products, categories, tags or brands; up to 6 quantity tiers with a table on the product page; buy X pay Y per product or across a set; a discount on the cart total over a minimum',
 		dr_li2: 'Start and end date and time, guests or logged-in customers, cart minimum and a Greek / English label per rule; rules start and end by themselves and purge the page cache',
@@ -2835,7 +2864,7 @@ section.install { padding-bottom: 120px; }
 	};
 
 	var EL = {
-		tagline: '49 δωρεάν plugins για WordPress και WooCommerce, ένα hub για να τα εγκαθιστάς και να τα ενημερώνεις.',
+		tagline: '50 δωρεάν plugins για WordPress και WooCommerce, ένα hub για να τα εγκαθιστάς και να τα ενημερώνεις.',
 		sup_cta: 'Στήριξε το Noxpress',
 		hero_browse: 'Δες τα plugins',
 		hero_play: 'Δες την περιήγηση στο hub του Noxpress',
@@ -3272,6 +3301,13 @@ section.install { padding-bottom: 120px; }
 		mm_li4: 'Καθάρισμα της page cache σε κάθε αποθήκευση, στην έναρξη και στη λήξη (Fast Pages, WP Rocket, LiteSpeed κ.ά.), και καμία σελίδα σε cache όσο είναι κλειστό· έναρξη και λήξη χωρίς cron',
 		mm_li5: 'Δική του γρήγορη σελίδα, ποτέ το θέμα: λογότυπο, κείμενα σε ελληνικά και αγγλικά, χρώματα, εικόνα φόντου, αντίστροφη μέτρηση και σύνδεσμοι επικοινωνίας· εισαγωγή από SeedProd Coming Soon και WP Maintenance, abilities για το Site Bridge, MMD_DISABLE, ένδειξη στη γραμμή διαχείρισης',
 		mm_download: 'Λήψη v1.0.12 (.zip)',
+		sa_desc: 'Το ίδιο το site σού στέλνει email όταν κάτι δεν πάει καλά: καμία παραγγελία για μέρες, απότομη πτώση επισκεπτών, αποτυχημένες προγραμματισμένες εργασίες, σφάλματα συγχρονισμού, παλιά αντίγραφα ασφαλείας ή νέα σφάλματα PHP. Ένα email όταν ξεκινά ένα πρόβλημα, όχι κάθε ώρα, και ένα όταν επανέλθει.',
+		sa_li1: 'Έλεγχοι που εμφανίζονται μόνο όταν υπάρχει η πηγή τους: παραγγελίες WooCommerce, επισκέπτες Koko Analytics, WP-Cron, Action Scheduler, Book Feed, αντίγραφα Data Migrator και UpdraftPlus, σφάλματα PHP της σουίτας',
+		sa_li2: 'Χωρίς βροχή από email: ένα όταν ένα πρόβλημα ξεκινά ή αλλάζει, σιωπή όσο μένει ίδιο, μία υπενθύμιση μετά από 3 ημέρες, ένα «επανήλθε», όλα μιας εκτέλεσης σε ένα email και το πολύ 5 τη μέρα',
+		sa_li3: 'Σιωπή όσο το κατάστημα είναι κλειστό με το Maintenance Mode ή σε άδεια με το Checkout Extras· παλιές αποτυχίες είναι ιστορικό και δεν χτυπούν',
+		sa_li4: 'Όταν πέφτει ο ίδιος ο συναγερμός: μια επίσκεψη διαχειριστή τρέχει τους ελέγχους αν αργεί το WP-Cron, η σελίδα δείχνει το τελευταίο email που πέρασε και την τελευταία αποτυχία, και μια ability μόνο ανάγνωσης αφήνει το Site Bridge να δει site που σώπασε',
+		sa_li5: 'Πρώτα test mode, με το email που θα έφευγε και κουμπί δοκιμαστικού email· μόνο αριθμοί, ποτέ όνομα ή διεύθυνση πελάτη· φίλτρο noxpress_alert_checks για άλλα plugins',
+		sa_download: 'Λήψη v1.0.0 (.zip)',
 		dr_desc: 'Κανόνες εκπτώσεων με ημερομηνίες για το WooCommerce: προσφορές σε προϊόντα, κλιμακωτή έκπτωση ποσότητας, «3 για 2» και έκπτωση καλαθιού. Κάθε γραμμή του καλαθιού παίρνει τον έναν κανόνα που συμφέρει περισσότερο τον πελάτη, κάτω από ανώτατο όριο ανά παραγγελία, με τη χαμηλότερη τιμή 30 ημερών της ΕΕ.',
 		dr_li1: 'Τέσσερις τύποι κανόνα: προσφορά σε προϊόντα, κατηγορίες, ετικέτες ή brands· έως 6 κλίμακες ποσότητας με πίνακα στη σελίδα του προϊόντος· πάρε Χ πλήρωσε Υ ανά προϊόν ή σε σύνολο· έκπτωση στο σύνολο του καλαθιού πάνω από ένα ελάχιστο',
 		dr_li2: 'Ημερομηνία και ώρα έναρξης και λήξης, επισκέπτες ή συνδεδεμένοι πελάτες, ελάχιστο καλάθι και ετικέτα σε ελληνικά / αγγλικά ανά κανόνα· οι κανόνες αρχίζουν και λήγουν μόνοι τους και καθαρίζουν την cache σελίδων',

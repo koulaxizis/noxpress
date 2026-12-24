@@ -52,6 +52,7 @@ REQUIRED = {
     'maintenance-mode': ('policy',),
     'site-bridge': ('policy',),
     'visitor-language': ('policy',),
+    'site-alerts': ('policy',),
 }
 
 # Being completed in open work (compliance audit 2026-11): warnings only.

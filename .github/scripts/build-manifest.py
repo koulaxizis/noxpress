@@ -92,6 +92,7 @@ SLUGS = {
     'mm': 'maintenance-mode',
     'dr': 'discount-rules',
     'vl': 'visitor-language',
+    'sa': 'site-alerts',
     'sb': 'site-bridge',
 }
 # Noxpress Core has one source in the repo, core/ (Bible §16).
