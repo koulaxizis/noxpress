@@ -48,6 +48,19 @@ final class SBR_Tools_Write {
 					return new WP_Error( 'sbr_downloads', $why );
 				}
 			}
+			// 1.17.0: no new e-mail address on an existing order while
+			// personal data is masked: WooCommerce mails the order, with
+			// the customer's address and phone, to its billing e-mail.
+			$why = SBR_Guard::blocked_order_mail( $path, $method, $part );
+			if ( '' !== $why ) {
+				return new WP_Error( 'sbr_order_mail', $why );
+			}
+			// 1.17.0: content the site fetches from later (feeds, embeds,
+			// pingbacks) only with public addresses.
+			$why = SBR_Guard::blocked_fetch_targets( $part );
+			if ( '' !== $why ) {
+				return new WP_Error( 'sbr_fetch', $why );
+			}
 		}
 		if ( 1 !== preg_match( '#^/wp/v2/(widgets|sidebars)(/|$)#', $path ) ) {
 			return SBR_Tools::rest( $method, $route, $query, $body );
@@ -60,6 +73,17 @@ final class SBR_Tools_Write {
 		}
 		if ( '' !== $why ) {
 			return new WP_Error( 'sbr_route', $why );
+		}
+		// 1.17.0: a widget is written only from instance in the body, where
+		// its checks run. WordPress also reads instance from the query and
+		// takes a URL-encoded form_data (which can name another widget).
+		foreach ( array( $query, (array) $more ) as $part ) {
+			if ( array_key_exists( 'instance', $part ) || array_key_exists( 'form_data', $part ) ) {
+				return new WP_Error( 'sbr_widget', 'Send a widget\'s instance in the body only, not in the query.' );
+			}
+		}
+		if ( array_key_exists( 'form_data', $body ) ) {
+			return new WP_Error( 'sbr_widget', 'Widgets are written with instance.raw, not form_data.' );
 		}
 		$before = self::widget_backup( $path );
 		// A caller saw this widget masked: its real e-mails, phones and

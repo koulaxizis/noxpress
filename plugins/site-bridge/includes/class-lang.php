@@ -268,6 +268,9 @@ final class SBR_Lang {
 		'Το site πρέπει να έχει HTTPS.'                               => 'The site must have HTTPS.',
 		'Αυτό το site υπάρχει ήδη στη λίστα. Αφαίρεσέ το πρώτα αν θέλεις νέα σύζευξη.' => 'This site is already on the list. Remove it first if you want a new pairing.',
 		'Το site δεν απάντησε: %s'                                    => 'The site did not answer: %s',
+		'η διεύθυνσή του δεν είναι δημόσια'                           => 'its address is not public',
+		'καμία απάντηση'                                              => 'no answer',
+		'Η απάντηση του site ήταν πολύ μεγάλη.'                       => 'The site\'s answer was too large.',
 		'Η σύζευξη απέτυχε (%s). Έλεγξε ότι ο ρόλος Site είναι ενεργός στο site και ότι ο κωδικός δεν χρησιμοποιήθηκε ή έληξε.' => 'Pairing failed (%s). Check that the Site role is on at the site and that the code was not used already or expired.',
 		// App tab (1.6.0).
 		'Εφαρμογή'                                                    => 'App',

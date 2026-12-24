@@ -167,30 +167,60 @@ final class SBR_App {
 		update_option( self::DEVICES, $d, false );
 	}
 
-	public static function revoke( string $id ): bool {
-		$d = self::devices();
-		if ( ! isset( $d[ $id ] ) ) {
-			return false;
+	/**
+	 * 1.17.0: every change of the device list runs here: under a database
+	 * lock and from a fresh read, so a revoke and a device's own request
+	 * at the same time cannot write an old list back. $fn gets the list by
+	 * reference and returns its result; the list is saved when it changed.
+	 *
+	 * @return mixed $fn's result, or null when the lock was not got.
+	 */
+	private static function with_devices( callable $fn ) {
+		global $wpdb;
+		$lock = substr( 'sbr_app_' . md5( $wpdb->options ), 0, 64 );
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return null;
 		}
-		unset( $d[ $id ] );
-		self::save_devices( $d );
-		return true;
+		try {
+			wp_cache_delete( self::DEVICES, 'options' );
+			$d   = self::devices();
+			$old = $d;
+			$res = $fn( $d );
+			if ( $d !== $old ) {
+				self::save_devices( $d );
+			}
+			return $res;
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	public static function revoke( string $id ): bool {
+		return true === self::with_devices(
+			static function ( array &$d ) use ( $id ): bool {
+				if ( ! isset( $d[ $id ] ) ) {
+					return false;
+				}
+				unset( $d[ $id ] );
+				return true;
+			}
+		);
 	}
 
 	/** 1.16.1: drops every device that user $uid paired. Returns how many. */
 	public static function revoke_user( int $uid ): int {
-		$d = self::devices();
-		$n = 0;
-		foreach ( $d as $id => $dev ) {
-			if ( (int) ( $dev['user'] ?? 0 ) === $uid ) {
-				unset( $d[ $id ] );
-				++$n;
+		return (int) self::with_devices(
+			static function ( array &$d ) use ( $uid ): int {
+				$n = 0;
+				foreach ( $d as $id => $dev ) {
+					if ( (int) ( $dev['user'] ?? 0 ) === $uid ) {
+						unset( $d[ $id ] );
+						++$n;
+					}
+				}
+				return $n;
 			}
-		}
-		if ( $n ) {
-			self::save_devices( $d );
-		}
-		return $n;
+		);
 	}
 
 	/** A new one-time pairing code (the previous one stops working). */
@@ -278,17 +308,11 @@ final class SBR_App {
 		if ( ! self::verify( 'SBA1|PAIR|' . $tok . '|' . hash( 'sha256', $body ), (string) $req->get_header( 'x-sba-sig' ), $read ) ) {
 			return self::fail( 401, 'bad_signature', 'The pairing request was not signed with the device key.' );
 		}
-		$devices = self::devices();
-		if ( count( $devices ) >= self::MAX_DEVICES ) {
-			return self::fail( 403, 'too_many', 'This Hub already has the most devices it allows. Revoke one in the admin first.' );
-		}
 		$name = sanitize_text_field( (string) ( $data['name'] ?? '' ) );
 		$name = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 60 ) : substr( $name, 0, 60 );
 		$name = '' === $name ? 'Android' : $name;
 		$id   = bin2hex( random_bytes( 8 ) );
-
-		delete_option( self::PAIRING ); // One use only.
-		$devices[ $id ] = array(
+		$dev  = array(
 			'id'        => $id,
 			'name'      => $name,
 			'read'      => $read,
@@ -298,8 +322,23 @@ final class SBR_App {
 			'last_used' => time(),
 			'ip'        => Site_Bridge::ip(),
 		);
-		self::save_devices( $devices );
-		self::audit( 'app_pair', 'ok', '', array( 'device' => $name ), $devices[ $id ] );
+		$added = self::with_devices(
+			static function ( array &$d ) use ( $id, $dev ): string {
+				if ( count( $d ) >= self::MAX_DEVICES ) {
+					return 'too_many';
+				}
+				$d[ $id ] = $dev;
+				return 'ok';
+			}
+		);
+		if ( 'too_many' === $added ) {
+			return self::fail( 403, 'too_many', 'This Hub already has the most devices it allows. Revoke one in the admin first.' );
+		}
+		if ( 'ok' !== $added ) {
+			return self::fail( 503, 'busy', 'The Hub is busy; try again in a moment.' );
+		}
+		delete_option( self::PAIRING ); // One use only.
+		self::audit( 'app_pair', 'ok', '', array( 'device' => $name ), $dev );
 
 		return self::ok(
 			array(
@@ -678,19 +717,24 @@ final class SBR_App {
 		if ( ! SBR_Store::hit( 'app|' . $id, 30, 2000 ) ) {
 			return self::fail( 429, 'rate', 'Too many calls from this device; wait a minute.' );
 		}
-		// 1.12.1: write the last use from a fresh read and only while the
-		// device is still paired, at most once a minute, so this write can
-		// never bring back a device that was revoked during the request.
+		// 1.12.1: the last use, at most once a minute, only while the device
+		// is still paired; 1.17.0: under the lock of with_devices(), so this
+		// write cannot bring back a device revoked during the request.
 		if ( time() - (int) ( $devs[ $id ]['last_used'] ?? 0 ) >= 60 ) {
-			wp_cache_delete( self::DEVICES, 'options' );
-			$fresh = self::devices();
-			if ( ! isset( $fresh[ $id ] ) ) {
+			$cur = self::with_devices(
+				static function ( array &$d ) use ( $id ) {
+					if ( ! isset( $d[ $id ] ) ) {
+						return false;
+					}
+					$d[ $id ]['last_used'] = time();
+					$d[ $id ]['ip']        = Site_Bridge::ip();
+					return $d[ $id ];
+				}
+			);
+			if ( false === $cur ) {
 				return self::fail( 401, 'unknown_device', 'This device is not paired with the Hub.' );
 			}
-			$fresh[ $id ]['last_used'] = time();
-			$fresh[ $id ]['ip']        = Site_Bridge::ip();
-			self::save_devices( $fresh );
-			return $fresh[ $id ];
+			return is_array( $cur ) ? $cur : $devs[ $id ]; // No lock: the last use waits for the next call.
 		}
 		return $devs[ $id ];
 	}

@@ -24,7 +24,7 @@ final class SBR_Guard {
 	const MASK = '***';
 
 	/** Names whose values are never shown. */
-	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|[._-])pass([._-]|$)|pwd|pswd|passphrase|bearer|cloudflare_?key|(^|[._-])pw$|[.-]key$|(^|[._-])(ftp|smtp|cdn|aws|s3|azure|rscf|gcs|r2)[._-]?(key|pass)|g_url_details_response|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|(^|_)order_key$|^_(site_)?transient_(timeout_)?sbr_)/i';
+	const SECRET_RE = '/(passw|secret|token|api_?key|private_?key|consumer_?key|access_?key|auth_?key|license_?key|activation_?key|signing_?key|_salt$|^salt$|^sbr_keys$|application_passwords|session_tokens|(^|[._-])pass([._-]|$)|pwd|pswd|passphrase|bearer|cloudflare_?key|(^|[._-])pw$|[.-]key$|(^|[._-])(ftp|smtp|cdn|aws|s3|azure|rscf|gcs|r2)[._-]?(key|pass)|g_url_details_response|^(secure_auth|logged_in|nonce)_key$|(^|_)nl_key$|hmac|credential|signature|transaction_?key|merchant_?key|working_?key|webhook_?key|(^|_)order_key$|^_(site_)?transient_(timeout_)?sbr_|encrypt|decrypt|crypt_?key|cipher|totp|(^|[._-])otp([._-]|$)|otp_?(secret|key|seed)|(^|[._-])(2fa|mfa)|jwt|master_?key|priv_?key|privkey|passcode|passkey|(db|user|smtp|mail|ftp|admin|root|wifi)_?pass$|(^|[._-])(app|client|mail|smtp|server|shared|secret|cookie|security|enc|hash|sign)_?key$)/i';
 
 	/** Names whose values are personal data (masked when the setting is on). */
 	const PII_RE = '/(e-?mail|phone|mobile|address_?[12]|_address$|^address$|ip_?address|remote_?addr|^ip$|_ip$|postcode|post_code|zip_?code|address_index)/i';
@@ -63,6 +63,12 @@ final class SBR_Guard {
 		$bare     = self::strip_literals( $sql, $literals, $idents );
 		if ( null === $bare ) {
 			return array( 'error' => 'Unbalanced quotes.' );
+		}
+		// 1.17.0: names only in ASCII. The server folds some other letters
+		// to ASCII ones, so a name with one would reach a personal or
+		// secret column that the checks below do not see by that name.
+		if ( preg_match( '/[\x80-\xFF]/', $bare . implode( '', $idents ) ) ) {
+			return array( 'error' => 'Table and column names may use only ASCII letters, digits, _ and $.' );
 		}
 		if ( preg_match( '/;|--|#|\/\*|\*\//', $bare ) ) {
 			return array( 'error' => 'One statement only, without comments or semicolons.' );
@@ -106,6 +112,14 @@ final class SBR_Guard {
 			$plain = rtrim( function_exists( 'remove_accents' ) ? remove_accents( $lit ) : $lit );
 			if ( preg_match( self::SECRET_RE, $lit ) || preg_match( self::SECRET_RE, $plain ) ) {
 				return array( 'error' => 'The query names a secret (' . $lit . '): its value is never readable.' );
+			}
+			// 1.17.0: with personal data masked, no pattern or fragment of
+			// stored data (%, quotes, : ; { }) that names a personal key:
+			// a LIKE on a serialized session or a JSON cell could read a
+			// masked value one letter at a time. A plain key name
+			// (meta_key = '_billing_phone') is still fine.
+			if ( SBR_Settings::v( 'pii_mask' ) && preg_match( '/[%"\'{}:;\\\\]/', $lit ) && ( preg_match( self::PII_RE, $lit ) || preg_match( self::PII_RE, $plain ) ) ) {
+				return array( 'error' => 'With personal data masked, the query may not name a personal field in quoted text (' . $lit . '). Filter by ids instead.' );
 			}
 		}
 		// 1.13.9: columns and tables with secret names are not named either
@@ -369,7 +383,9 @@ final class SBR_Guard {
 		$count  = array();
 		foreach ( $mm[0] as $hit ) {
 			list( $id, $at ) = $hit;
-			if ( ! self::is_pii( $id ) ) {
+			// 1.17.0: WooCommerce sessions hold the customer (address, phone)
+			// as serialized data, so that column only as exact comparisons too.
+			if ( ! self::is_pii( $id ) && 'session_value' !== strtolower( $id ) ) {
 				continue;
 			}
 			if ( $at > 0 && preg_match( '/[A-Za-z0-9_$]/', $bare[ $at - 1 ] ) ) {
@@ -466,7 +482,7 @@ final class SBR_Guard {
 	}
 
 	/** 1.16.1: functions a select list may use: they keep values in the form the masking reads. */
-	const SAFE_FUNCS = array( 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'LENGTH', 'CHAR_LENGTH', 'CHARACTER_LENGTH', 'OCTET_LENGTH', 'ROUND', 'FLOOR', 'CEIL', 'CEILING', 'ABS', 'SIGN', 'TRUNCATE', 'MOD', 'DATE', 'TIME', 'YEAR', 'MONTH', 'DAY', 'DAYOFMONTH', 'DAYOFWEEK', 'DAYOFYEAR', 'WEEK', 'WEEKDAY', 'YEARWEEK', 'QUARTER', 'HOUR', 'MINUTE', 'SECOND', 'DATE_FORMAT', 'TIME_FORMAT', 'UNIX_TIMESTAMP', 'FROM_UNIXTIME', 'NOW', 'CURDATE', 'CURTIME', 'CURRENT_DATE', 'CURRENT_TIMESTAMP', 'UTC_TIMESTAMP', 'UTC_DATE', 'DATEDIFF', 'TIMESTAMPDIFF', 'DATE_ADD', 'DATE_SUB', 'ADDDATE', 'SUBDATE', 'LAST_DAY', 'STR_TO_DATE', 'COALESCE', 'IFNULL', 'NULLIF', 'IF', 'GREATEST', 'LEAST', 'LOWER', 'UPPER', 'LCASE', 'UCASE', 'TRIM', 'LTRIM', 'RTRIM', 'CAST', 'GROUP_CONCAT', 'ROW_NUMBER', 'RANK', 'DENSE_RANK', 'OVER', 'IN', 'EXISTS', 'AND', 'OR', 'XOR', 'NOT', 'WHEN', 'THEN', 'ELSE', 'CASE', 'ANY', 'ALL', 'SOME', 'LIKE', 'INTERVAL', 'BETWEEN', 'IS', 'DISTINCT' );
+	const SAFE_FUNCS = array( 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'LENGTH', 'CHAR_LENGTH', 'CHARACTER_LENGTH', 'OCTET_LENGTH', 'ROUND', 'FLOOR', 'CEIL', 'CEILING', 'ABS', 'SIGN', 'TRUNCATE', 'MOD', 'DATE', 'TIME', 'YEAR', 'MONTH', 'DAY', 'DAYOFMONTH', 'DAYOFWEEK', 'DAYOFYEAR', 'WEEK', 'WEEKDAY', 'YEARWEEK', 'QUARTER', 'HOUR', 'MINUTE', 'SECOND', 'DATE_FORMAT', 'TIME_FORMAT', 'UNIX_TIMESTAMP', 'FROM_UNIXTIME', 'NOW', 'CURDATE', 'CURTIME', 'CURRENT_DATE', 'CURRENT_TIMESTAMP', 'UTC_TIMESTAMP', 'UTC_DATE', 'DATEDIFF', 'TIMESTAMPDIFF', 'DATE_ADD', 'DATE_SUB', 'ADDDATE', 'SUBDATE', 'LAST_DAY', 'STR_TO_DATE', 'COALESCE', 'IFNULL', 'NULLIF', 'IF', 'GREATEST', 'LEAST', 'CAST', 'ROW_NUMBER', 'RANK', 'DENSE_RANK', 'OVER', 'IN', 'EXISTS', 'AND', 'OR', 'XOR', 'NOT', 'WHEN', 'THEN', 'ELSE', 'CASE', 'ANY', 'ALL', 'SOME', 'LIKE', 'INTERVAL', 'BETWEEN', 'IS', 'DISTINCT' );
 
 	/**
 	 * 1.16.1: what every select list (subqueries included) may hold.
@@ -477,7 +493,9 @@ final class SBR_Guard {
 	 *  - Only functions that keep values in the form the masking reads.
 	 *    HEX, CONCAT, SUBSTRING, REPLACE and the like would hand back
 	 *    e-mails, phones and keys in a form no mask recognises; so would
-	 *    JSON paths (->), || and GROUP_CONCAT with a SEPARATOR.
+	 *    JSON paths (->) and ||. 1.17.0: also LOWER / UPPER, TRIM,
+	 *    GROUP_CONCAT and CAST to text, which change or cut serialized
+	 *    data so that it no longer decodes for the key-based masks.
 	 * Returns the refusal, or ''.
 	 */
 	private static function select_lists( string $bare ): string {
@@ -501,12 +519,17 @@ final class SBR_Guard {
 				if ( false !== strpos( $item, '->' ) || false !== strpos( $item, '||' ) || preg_match( '/\bSEPARATOR\b/i', $item ) ) {
 					return 'JSON paths (->), || and GROUP_CONCAT … SEPARATOR are not allowed in a select list: select the column itself.';
 				}
-				// CAST( … AS CHAR(n) ) and DECIMAL(m, n) are types, not functions.
+				// 1.17.0: CAST only to numbers and dates; a cast to text can
+				// cut a value short, so the masks would not know it.
+				if ( preg_match_all( '/\bCAST\s*\((?:[^()]|\([^()]*\))*?\bAS\s+([A-Za-z]+)/i', $item, $casts ) && array_diff( array_map( 'strtoupper', $casts[1] ), array( 'SIGNED', 'UNSIGNED', 'DECIMAL', 'DATE', 'DATETIME', 'TIME', 'INTEGER', 'INT', 'DOUBLE', 'FLOAT', 'REAL', 'YEAR' ) ) ) {
+					return 'CAST is allowed only to numbers and dates (SIGNED, UNSIGNED, DECIMAL, DATE, DATETIME, TIME).';
+				}
+				// DECIMAL(m, n) is a type, not a function.
 				$scan = (string) preg_replace( '/\bAS\s+[A-Za-z]+\s*\(/i', 'AS [', $item );
 				if ( preg_match_all( '/([A-Za-z_][A-Za-z0-9_]*)\s*\(/', $scan, $fn ) ) {
 					foreach ( $fn[1] as $f ) {
 						if ( ! in_array( strtoupper( $f ), self::SAFE_FUNCS, true ) ) {
-							return 'Not allowed in a select list: ' . strtoupper( $f ) . '(). Select the column itself; counts, sums, dates, rounding, LOWER / UPPER, COALESCE, IF and CAST are allowed.';
+							return 'Not allowed in a select list: ' . strtoupper( $f ) . '(). Select the column itself; counts, sums, dates, rounding, COALESCE, IF and CAST to numbers or dates are allowed.';
 						}
 					}
 				}
@@ -747,6 +770,13 @@ final class SBR_Guard {
 				$hidden = true;
 			}
 		}
+		$pair_name = '';
+		foreach ( self::PAIR_NAMES as $pn ) {
+			if ( in_array( $pn, $cols, true ) ) {
+				$pair_name = $pn;
+				break;
+			}
+		}
 		$out = array();
 		foreach ( $rows as $row ) {
 			$row  = (array) $row;
@@ -786,12 +816,31 @@ final class SBR_Guard {
 						continue;
 					}
 				}
+				// 1.17.0: any other {name, value} row (settings or form tables
+				// of other plugins) is judged by its name column too.
+				if ( '' !== $pair_name && in_array( $lc, self::PAIR_VALUES, true ) && null !== $v && '' !== $v ) {
+					$pn = (string) ( $low[ $pair_name ] ?? '' );
+					if ( self::is_secret( $pn ) ) {
+						$row[ $col ] = self::MASK;
+						continue;
+					}
+					if ( $pii && self::is_pii( $pn ) ) {
+						$row[ $col ] = self::mask_value( $pn, $v );
+						continue;
+					}
+				}
 				if ( is_string( $v ) && is_serialized( $v ) ) {
 					$data = @unserialize( trim( $v ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- no objects.
 					if ( false !== $data || 'b:0;' === trim( $v ) ) {
 						$row[ $col ] = self::clean_tree( $data );
 						continue;
 					}
+				}
+				// 1.17.0: serialized data or JSON that no longer decodes (cut
+				// short or changed) cannot be cleaned by its keys: hidden.
+				if ( is_string( $v ) && self::broken_structure( $v ) ) {
+					$row[ $col ] = self::MASK . ' (stored data that does not decode)';
+					continue;
 				}
 				if ( $pii && self::is_pii( (string) $col ) ) {
 					$row[ $col ] = self::mask_value( (string) $col, $v );
@@ -806,6 +855,31 @@ final class SBR_Guard {
 		return $out;
 	}
 
+	/** 1.17.0: name columns of {name, value} rows, in order of preference. */
+	const PAIR_NAMES = array( 'option_name', 'meta_key', 'name', 'key', 'setting_name', 'setting_key', 'setting', 'option', 'field', 'field_name', 'meta_name' );
+
+	/** 1.17.0: value columns judged by the name column of their row. */
+	const PAIR_VALUES = array( 'value', 'val', 'setting_value', 'field_value', 'data', 'meta_value', 'option_value' );
+
+	/**
+	 * 1.17.0: true for text that holds serialized data or JSON that does not
+	 * decode (a cut or changed copy), whose keys the masks cannot read.
+	 */
+	public static function broken_structure( string $v ): bool {
+		$t = trim( $v );
+		if ( '' === $t ) {
+			return false;
+		}
+		if ( preg_match( '/(?:^|[^A-Za-z0-9])[aOC]:\d+:[{"]|s:\d+:"|^[aOsCidbN]:[\d;:]/i', $t ) ) {
+			return true;
+		}
+		if ( ( '{' === $t[0] || '[' === $t[0] ) && preg_match( '/"[^"]*"\s*:/', $t ) ) {
+			json_decode( $t );
+			return JSON_ERROR_NONE !== json_last_error();
+		}
+		return false;
+	}
+
 	/** The part of a SELECT between SELECT and its first FROM (whole SQL otherwise). */
 	private static function select_list( string $sql ): string {
 		if ( preg_match( '/\bselect\b(.*?)\bfrom\b/is', $sql, $m ) ) {
@@ -817,6 +891,12 @@ final class SBR_Guard {
 	/* =====================================================================
 	 * Secrets and personal data in any structure
 	 * =================================================================== */
+
+	/** 1.17.0: a name as the database compares it: trimmed, no accents, lower case. */
+	public static function plain_name( string $name ): string {
+		$n = function_exists( 'remove_accents' ) ? remove_accents( $name ) : $name;
+		return strtolower( trim( $n ) );
+	}
 
 	public static function is_secret( string $name ): bool {
 		return (bool) preg_match( self::SECRET_RE, $name );
@@ -843,19 +923,35 @@ final class SBR_Guard {
 		$pii = (bool) SBR_Settings::v( 'pii_mask' );
 		// 1.16.1: {name, value} pairs (option_set arguments, settings
 		// lists) are judged by their name, as {key, value} meta entries.
-		foreach ( array( 'key', 'name' ) as $label ) {
+		// 1.17.0: also {id, value} (WooCommerce settings), and a value of
+		// type password whatever its name.
+		$paired = false;
+		foreach ( array( 'key', 'name', 'id', 'option_key' ) as $label ) {
 			if ( isset( $data[ $label ] ) && is_string( $data[ $label ] ) && array_key_exists( 'value', $data ) ) {
-				if ( self::is_secret( $data[ $label ] ) ) {
-					$data['value'] = ( null === $data['value'] || '' === $data['value'] || false === $data['value'] ) ? $data['value'] : self::MASK;
-				} elseif ( $pii && self::is_pii( $data[ $label ] ) ) {
-					$data['value'] = self::mask_value( $data[ $label ], $data['value'] );
+				$paired = true;
+				$lname  = self::plain_name( $data[ $label ] );
+				$secret = self::is_secret( $lname ) || ( isset( $data['type'] ) && 'password' === $data['type'] );
+				foreach ( array( 'value', 'default', 'placeholder' ) as $vk ) {
+					if ( ! array_key_exists( $vk, $data ) || ( 'value' !== $vk && ! $secret ) ) {
+						continue;
+					}
+					if ( $secret ) {
+						$data[ $vk ] = ( null === $data[ $vk ] || '' === $data[ $vk ] || false === $data[ $vk ] ) ? $data[ $vk ] : self::MASK;
+					} elseif ( $pii && self::is_pii( $lname ) ) {
+						$data[ $vk ] = self::mask_value( $lname, $data[ $vk ] );
+					}
 				}
 			}
 		}
 		foreach ( $data as $k => $v ) {
-			if ( is_string( $k ) && 'key' !== $k && self::is_secret( $k ) ) {
+			// 1.17.0: keys as the database compares them (trimmed, without
+			// accents or case), so a variant name cannot pass the checks.
+			$pk = is_string( $k ) ? self::plain_name( $k ) : '';
+			if ( is_string( $k ) && 'key' === $pk && ! $paired && is_string( $v ) && '' !== $v ) {
+				$data[ $k ] = self::MASK; // A bare key entry: a licence or API key.
+			} elseif ( is_string( $k ) && 'key' !== $pk && ( self::is_secret( $k ) || self::is_secret( $pk ) ) ) {
 				$data[ $k ] = ( null === $v || '' === $v || false === $v ) ? $v : self::MASK;
-			} elseif ( is_string( $k ) && $pii && 'key' !== $k && self::is_pii( $k ) ) {
+			} elseif ( is_string( $k ) && $pii && 'key' !== $pk && ( self::is_pii( $k ) || self::is_pii( $pk ) ) ) {
 				$data[ $k ] = self::mask_value( $k, $v );
 			} elseif ( is_array( $v ) || is_object( $v ) ) {
 				$data[ $k ] = self::clean_tree( $v, $depth + 1 );
@@ -1161,6 +1257,12 @@ final class SBR_Guard {
 		if ( preg_match( '#^/(site-bridge|batch)(/|$)#', $route ) ) {
 			return 'This route is not reachable through Site Bridge.';
 		}
+		// 1.17.0: a batch route runs many creates, updates and deletions
+		// (forced) as one call, which neither the checks on the body nor
+		// a window's scope (no deletions, writes per opening) can count.
+		if ( preg_match( '#/batch(/|$)#', $route ) ) {
+			return 'Batch routes are not reachable through Site Bridge: send one call per item.';
+		}
 		if ( preg_match( '#^/wp-abilities(/|$)#', $route ) ) {
 			return 'Use abilities_list and ability_run for abilities.';
 		}
@@ -1320,13 +1422,21 @@ final class SBR_Guard {
 		foreach ( get_taxonomies( array( 'show_in_rest' => true ), 'objects' ) as $tx ) {
 			$bases[] = is_string( $tx->rest_base ) && '' !== $tx->rest_base ? $tx->rest_base : $tx->name;
 		}
-		$bases = array_diff( array_unique( array_map( 'strtolower', $bases ) ), array( 'users', 'plugins', 'themes', 'settings', 'global-styles', 'font-families' ) );
+		// 1.17.0: block-theme templates and template parts change the
+		// layout of every page, like global styles, so they stay out too.
+		$bases = array_diff( array_unique( array_map( 'strtolower', $bases ) ), array( 'users', 'plugins', 'themes', 'settings', 'global-styles', 'font-families', 'templates', 'template-parts' ) );
 		$quote = static function ( $b ) {
 			return preg_quote( (string) $b, '#' );
 		};
 		$rules = array(
 			'#^/wp/v2/(' . implode( '|', array_map( $quote, $bases ) ) . ')(/[0-9]+(/(autosaves|revisions)(/[0-9]+)?)?)?$#',
-			'#^/wc/v[1-3]/(products|orders|coupons)(/.*)?$#',
+			// 1.17.0: the shop routes one by one (no batch, no order
+			// actions that mail the order to an address of the caller's).
+			'#^/wc/v[1-3]/(products|orders|coupons)(/[0-9]+)?$#',
+			'#^/wc/v[1-3]/products/[0-9]+/variations(/[0-9]+)?$#',
+			'#^/wc/v[1-3]/products/(categories|tags|attributes|shipping_classes|reviews|brands)(/[0-9]+)?$#',
+			'#^/wc/v[1-3]/products/attributes/[0-9]+/terms(/[0-9]+)?$#',
+			'#^/wc/v[1-3]/orders/[0-9]+/(notes|refunds)(/[0-9]+)?$#',
 		);
 		$extra = (array) apply_filters( 'sbr_rest_write_routes', array() );
 		foreach ( array_merge( $rules, $extra ) as $re ) {
@@ -1335,6 +1445,91 @@ final class SBR_Guard {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * 1.17.0: why a write to an existing order is refused because it
+	 * changes where WooCommerce sends the order's e-mails, or ''. Only
+	 * while personal data is masked: the connection must not be able to
+	 * mail itself what it cannot read.
+	 */
+	public static function blocked_order_mail( string $path, string $method, array $part ): string {
+		if ( 'DELETE' === $method || ! SBR_Settings::v( 'pii_mask' ) || 1 !== preg_match( '#^/wc/v[1-3]/orders/([0-9]+)/?$#', $path, $m ) ) {
+			return '';
+		}
+		$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $m[1] ) : null;
+		$now   = array(
+			'billing'  => $order && is_callable( array( $order, 'get_billing_email' ) ) ? (string) $order->get_billing_email() : '',
+			'shipping' => '',
+		);
+		foreach ( array( 'billing', 'shipping' ) as $k ) {
+			$new = null;
+			if ( isset( $part[ $k ] ) && is_array( $part[ $k ] ) && array_key_exists( 'email', $part[ $k ] ) ) {
+				$new = $part[ $k ]['email'];
+			} elseif ( array_key_exists( $k . '_email', $part ) ) {
+				$new = $part[ $k . '_email' ];
+			}
+			if ( null !== $new && ( ! is_string( $new ) || strtolower( trim( $new ) ) !== strtolower( $now[ $k ] ) ) ) {
+				return 'While personal data is masked, the e-mail address of an existing order does not change through Site Bridge (WooCommerce would mail the order, with the customer\'s address, to the new address). Change it in WP admin.';
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * 1.17.0: why stored content is refused because the site would later
+	 * fetch an address that is not public (RSS and embed blocks, a URL on
+	 * its own line for oEmbed, links for pingbacks), or ''. Later fetches
+	 * run outside the call, where only_public() is not hooked. A name that
+	 * does not resolve is let through (that fetch fails anyway); at most
+	 * 50 hosts are looked up.
+	 */
+	public static function blocked_fetch_targets( array $part ): string {
+		$text = array();
+		foreach ( array( 'content', 'excerpt' ) as $k ) {
+			$v = $part[ $k ] ?? null;
+			if ( is_array( $v ) ) {
+				$v = $v['raw'] ?? null;
+			}
+			if ( is_string( $v ) && '' !== $v ) {
+				$text[] = $v;
+			}
+		}
+		if ( ! $text ) {
+			return '';
+		}
+		$text = implode( "\n", $text );
+		preg_match_all( '#https?://[^\s"\'<>\\\\]+#i', $text, $m );
+		// An address inside a block's JSON may have escaped slashes.
+		preg_match_all( '#https?:\\\\/\\\\/[^\s"\'<>]+#i', $text, $m2 );
+		$hosts = array();
+		foreach ( array_merge( $m[0], str_replace( '\\/', '/', $m2[0] ) ) as $url ) {
+			$h = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+			if ( '' !== $h ) {
+				$hosts[ $h ] = true;
+			}
+		}
+		$own = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		unset( $hosts[ $own ] );
+		if ( count( $hosts ) > 50 ) {
+			return 'This content links to more than 50 hosts; send it in smaller parts.';
+		}
+		foreach ( array_keys( $hosts ) as $h ) {
+			$ips = filter_var( $h, FILTER_VALIDATE_IP ) ? array( $h ) : gethostbynamel( $h );
+			$v6  = filter_var( $h, FILTER_VALIDATE_IP ) || ! function_exists( 'dns_get_record' ) ? false : @dns_get_record( $h, DNS_AAAA ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a failed lookup is just no answer.
+			$ips = is_array( $ips ) ? $ips : array();
+			foreach ( is_array( $v6 ) ? $v6 : array() as $rec ) {
+				if ( isset( $rec['ipv6'] ) ) {
+					$ips[] = (string) $rec['ipv6'];
+				}
+			}
+			foreach ( $ips as $ip ) {
+				if ( ! Noxpress_Safe::public_ip( (string) $ip ) ) {
+					return sprintf( 'This content points to %s, which is not a public address. The site would fetch it later (feeds, embeds, pingbacks), so it is not stored through Site Bridge.', $h );
+				}
+			}
+		}
+		return '';
 	}
 
 	/** Options no tool writes. */
@@ -1366,7 +1561,7 @@ final class SBR_Guard {
 		if ( 'user_roles' === substr( $name, -10 ) ) {
 			return 'Roles do not change through Site Bridge.';
 		}
-		$core = array( 'siteurl', 'home', 'admin_email', 'new_admin_email', 'users_can_register', 'default_role', strtolower( $wpdb->prefix . 'user_roles' ), 'upload_path', 'upload_url_path', 'uploads_use_yearmonth_folders', 'active_plugins', 'active_sitewide_plugins', 'recently_activated', 'uninstall_plugins', 'template', 'stylesheet', 'cron', 'db_version', 'initial_db_version', 'auto_update_plugins', 'auto_update_themes', 'auto_update_core_dev', 'auto_update_core_minor', 'auto_update_core_major', 'ping_sites', 'enable_xmlrpc', 'default_pingback_flag' );
+		$core = array( 'siteurl', 'home', 'admin_email', 'new_admin_email', 'adminhash', 'users_can_register', 'default_role', strtolower( $wpdb->prefix . 'user_roles' ), 'upload_path', 'upload_url_path', 'uploads_use_yearmonth_folders', 'active_plugins', 'active_sitewide_plugins', 'recently_activated', 'uninstall_plugins', 'template', 'stylesheet', 'cron', 'db_version', 'initial_db_version', 'auto_update_plugins', 'auto_update_themes', 'auto_update_core_dev', 'auto_update_core_minor', 'auto_update_core_major', 'ping_sites', 'enable_xmlrpc', 'default_pingback_flag' );
 		if ( in_array( $name, $core, true ) ) {
 			return 'This core option does not change through Site Bridge.';
 		}

@@ -229,7 +229,7 @@ final class SBR_Tools {
 			'rest_write'             => array(
 				'class'       => 'write',
 				'title'       => 'REST write',
-				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords and batch routes are refused. Widgets (/wp/v2/widgets, /wp/v2/widgets/<id>) and sidebars (/wp/v2/sidebars/<id>) are reachable only when the site\'s owner ticks «Widgets» (see bridge_status): write a widget with instance.raw, never with a masked value (***). Needs level write and an open write window.',
+				'description' => 'An internal POST, PUT, PATCH or DELETE to a REST route, as the site\'s Site Bridge user (e.g. update a product with /wc/v3/products/123). Only content routes (posts, pages, media, terms, comments, menus, other post types) and shop routes (products, orders, coupons) are reachable; users, customers, plugins, themes, settings, application passwords, block-theme templates, order actions and batch routes are refused. Widgets (/wp/v2/widgets, /wp/v2/widgets/<id>) and sidebars (/wp/v2/sidebars/<id>) are reachable only when the site\'s owner ticks «Widgets» (see bridge_status): write a widget with instance.raw, never with a masked value (***). Needs level write and an open write window.',
 				'props'       => array(
 					'method' => array(
 						'type' => 'string',

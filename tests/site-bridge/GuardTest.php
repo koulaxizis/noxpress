@@ -43,7 +43,11 @@ class SBR_GuardTest extends Nox_TestCase {
 		}
 		$this->allowed( "SELECT COUNT(*) AS n, MAX(ID) AS top FROM {$p}" );
 		$this->allowed( "SELECT DATE_FORMAT(post_date, '%Y-%m') AS m, COUNT(*) AS n FROM {$p} GROUP BY m ORDER BY m" );
-		$this->allowed( "SELECT ID, LOWER(post_status) AS s, CAST(ID AS CHAR(10)) AS c FROM {$p}" );
+		$this->allowed( "SELECT ID, CAST(post_date AS DATE) AS d, CAST(ID AS UNSIGNED) AS c FROM {$p}" );
+		// 1.17.0: functions that change or cut serialized data.
+		foreach ( array( 'LOWER(post_content)', 'UPPER(post_title)', "TRIM(LEADING 'a' FROM post_title)", 'RTRIM(post_title)', 'GROUP_CONCAT(post_content)', 'GROUP_CONCAT(ID, post_content)', 'CAST(post_content AS CHAR(10))' ) as $expr ) {
+			$this->refused( "SELECT {$expr} AS x FROM {$p}" );
+		}
 	}
 
 	public function test_star_only_in_the_outer_query_or_exists() {

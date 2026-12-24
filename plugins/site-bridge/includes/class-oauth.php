@@ -607,11 +607,16 @@ final class SBR_OAuth {
 	 * Dynamic Client Registration (off by default)
 	 * =================================================================== */
 
+	/** 1.17.0: registrations kept at most (those with a connection are never dropped). */
+	const DCR_MAX = 20;
+
 	public static function register( WP_REST_Request $req ): WP_REST_Response {
 		if ( ! SBR_Hub::enabled() || ! SBR_Settings::v( 'dcr' ) ) {
 			return self::terr( 'invalid_request', 'Registration is off on this Hub.', 404 );
 		}
-		if ( ! SBR_Store::hit( 'dcr|' . Site_Bridge::ip(), 10, 100 ) ) {
+		// 1.17.0: also a limit for the whole Hub, so many addresses cannot
+		// push out the registrations in use.
+		if ( ! SBR_Store::hit( 'dcr|' . Site_Bridge::ip(), 10, 100 ) || ! SBR_Store::hit( 'dcr|all', 30, 300 ) ) {
 			return self::terr( 'slow_down', '', 429 );
 		}
 		$d    = $req->get_json_params();
@@ -627,14 +632,33 @@ final class SBR_OAuth {
 		$id     = SBR_Crypto::token( 'sbr_dcr_' );
 		$client = array(
 			'id'            => $id,
-			'name'          => sanitize_text_field( (string) ( $d['client_name'] ?? 'Client' ) ),
+			'name'          => mb_substr( sanitize_text_field( is_scalar( $d['client_name'] ?? null ) ? (string) $d['client_name'] : 'Client' ), 0, 100 ),
 			'redirect_uris' => $uris,
 			'created'       => time(),
 		);
 		$all        = get_option( self::DCR_OPT, array() );
 		$all        = is_array( $all ) ? $all : array();
 		$all[ $id ] = $client;
-		update_option( self::DCR_OPT, array_slice( $all, -20, null, true ), false );
+		// 1.17.0: when the list is full, the oldest registrations without a
+		// connection go first; one with a connection is never pushed out.
+		if ( count( $all ) > self::DCR_MAX ) {
+			global $wpdb;
+			$used = array_flip( (array) $wpdb->get_col( "SELECT DISTINCT client_id FROM " . SBR_Store::grants_table() . " WHERE revoked = 0 AND client_id LIKE 'sbr\\_dcr\\_%'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- our table, no input.
+			foreach ( array_keys( $all ) as $cid ) {
+				if ( count( $all ) <= self::DCR_MAX ) {
+					break;
+				}
+				if ( $cid !== $id && ! isset( $used[ $cid ] ) ) {
+					unset( $all[ $cid ] );
+				}
+			}
+			if ( count( $all ) > self::DCR_MAX ) {
+				return self::terr( 'invalid_request', 'The Hub has no room for another registration now.', 429 );
+			}
+		}
+		if ( ! update_option( self::DCR_OPT, $all, false ) ) {
+			return self::terr( 'server_error', 'The registration could not be saved.', 500 );
+		}
 		return Site_Bridge::raw(
 			201,
 			Site_Bridge::json(

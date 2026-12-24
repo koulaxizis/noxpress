@@ -21,6 +21,12 @@ final class SBR_Hub {
 	const SITES    = 'sbr_sites';
 	const USED_IDS = 'sbr_site_ids_used'; // 1.16.1: every id ever given to a paired site.
 	const TIMEOUT = 25;
+
+	/** 1.17.0: the largest answer read from a site (bytes). */
+	const MAX_ANSWER = 4194304;
+
+	/** 1.17.0: the largest cached status of one site (bytes of JSON). */
+	const STATUS_MAX = 32768;
 	const BUDGET  = 55;
 
 	public static function init(): void {
@@ -149,24 +155,29 @@ final class SBR_Hub {
 		);
 		// The address comes from a pasted code: no redirects, and no
 		// private addresses except on local test installs.
-		$post = self::local_ok( (string) $p['u'] ) ? 'wp_remote_post' : 'wp_safe_remote_post';
-		$res  = $post(
-			trailingslashit( (string) $p['u'] ) . 'pair',
-			array(
-				'timeout'     => 20,
-				'redirection' => 0,
-				'headers'     => array(
-					'Content-Type' => 'application/json',
-					'X-SBR-Sig'    => SBR_Crypto::sign( 'SBR1|PAIR|' . hash( 'sha256', $body ) ),
-				),
-				'body'        => $body,
-			)
+		// 1.17.0: like every other request to a site, to the checked public
+		// addresses only (Noxpress_Safe::public_get), and a bounded answer.
+		$url  = trailingslashit( (string) $p['u'] ) . 'pair';
+		$args = array(
+			'timeout'             => 20,
+			'redirection'         => 0,
+			'limit_response_size' => self::MAX_ANSWER,
+			'headers'             => array(
+				'Content-Type' => 'application/json',
+				'X-SBR-Sig'    => SBR_Crypto::sign( 'SBR1|PAIR|' . hash( 'sha256', $body ) ),
+			),
+			'body'                => $body,
 		);
+		$res  = self::local_ok( $url ) ? wp_remote_post( $url, $args ) : Noxpress_Safe::public_get( $url, $args, 'POST' );
 		if ( is_wp_error( $res ) ) {
-			/* translators: %s: error message */
-			return new WP_Error( 'sbr_pair', sprintf( __( 'Το site δεν απάντησε: %s', 'site-bridge' ), $res->get_error_message() ) );
+			$why = Noxpress_Safe::PRIVATE_ERROR === $res->get_error_code() ? __( 'η διεύθυνσή του δεν είναι δημόσια', 'site-bridge' ) : __( 'καμία απάντηση', 'site-bridge' );
+			/* translators: %s: short reason */
+			return new WP_Error( 'sbr_pair', sprintf( __( 'Το site δεν απάντησε: %s', 'site-bridge' ), $why ) );
 		}
 		$out = (string) wp_remote_retrieve_body( $res );
+		if ( strlen( $out ) >= self::MAX_ANSWER ) {
+			return new WP_Error( 'sbr_pair', __( 'Η απάντηση του site ήταν πολύ μεγάλη.', 'site-bridge' ) );
+		}
 		$sig = (string) wp_remote_retrieve_header( $res, 'x-sbr-sig' );
 		if ( 200 !== (int) wp_remote_retrieve_response_code( $res ) || ! SBR_Crypto::verify( 'SBR1|PAIRED|' . hash( 'sha256', $out ), $sig, (string) $p['k'] ) ) {
 			$err = json_decode( $out, true );
@@ -181,7 +192,7 @@ final class SBR_Hub {
 			'pub'       => (string) $p['k'],
 			'added'     => time(),
 			'last_seen' => time(),
-			'status'    => is_array( $data ) && isset( $data['status'] ) ? $data['status'] : array(),
+			'status'    => is_array( $data ) && isset( $data['status'] ) && is_array( $data['status'] ) ? self::slim_status( $data['status'] ) : array(),
 		);
 		// 1.16.1: a fresh read, so a removal during the pairing request stays.
 		wp_cache_delete( self::SITES, 'options' );
@@ -206,12 +217,15 @@ final class SBR_Hub {
 		if ( ! isset( $sites[ $id ] ) || ! empty( $sites[ $id ]['self'] ) ) {
 			return false;
 		}
-		$r = self::send( $sites[ $id ], array( 'op' => 'unpair' ), 8 );
+		// 1.17.0: off the list first, so a site that answers badly (or not
+		// at all) cannot keep itself on it.
+		$site = $sites[ $id ];
 		wp_cache_delete( self::SITES, 'options' );
 		$sites = self::sites();
 		unset( $sites[ $id ] );
 		self::save_sites( $sites );
 		SBR_OAuth::drop_site( $id );
+		$r = self::send( $site, array( 'op' => 'unpair' ), 8 );
 		if ( is_wp_error( $r ) || empty( $r['ok'] ) ) {
 			return new WP_Error( 'sbr_unpair', __( 'Το site αφαιρέθηκε από τη λίστα, αλλά δεν απάντησε για να ξεχάσει το Hub: στο ίδιο το site, Site Bridge → Πρόσβαση → «Ξέχνα το Hub».', 'site-bridge' ) );
 		}
@@ -235,16 +249,17 @@ final class SBR_Hub {
 		$msg             = 'SBR1|REQ|' . self::hub_id() . '|' . $site['id'] . '|' . $ts . '|' . $nonce . '|' . hash( 'sha256', $body );
 		$url             = trailingslashit( (string) $site['url'] ) . 'site';
 		$req             = array(
-			'timeout'     => $timeout,
-			'redirection' => 0,
-			'headers'     => array(
+			'timeout'             => $timeout,
+			'redirection'         => 0,
+			'limit_response_size' => self::MAX_ANSWER,
+			'headers'             => array(
 				'Content-Type' => 'application/json',
 				'X-SBR-Hub'    => self::hub_id(),
 				'X-SBR-Ts'     => $ts,
 				'X-SBR-Nonce'  => $nonce,
 				'X-SBR-Sig'    => SBR_Crypto::sign( $msg ),
 			),
-			'body'        => $body,
+			'body'                => $body,
 		);
 		// 1.16.1: to the checked public addresses of the site's host, pinned
 		// for the connection (Noxpress_Safe::public_get), as for any address
@@ -257,6 +272,9 @@ final class SBR_Hub {
 		}
 		$code = (int) wp_remote_retrieve_response_code( $res );
 		$out  = (string) wp_remote_retrieve_body( $res );
+		if ( strlen( $out ) >= self::MAX_ANSWER ) {
+			return new WP_Error( 'sbr_bad_answer', 'The site sent an answer that is too large; it was ignored.' );
+		}
 		if ( 200 !== $code ) {
 			$err = json_decode( $out, true );
 			$why = is_array( $err ) && isset( $err['error'] ) ? (string) $err['error'] : 'HTTP ' . $code;
@@ -282,6 +300,68 @@ final class SBR_Hub {
 		return $data;
 	}
 
+	/**
+	 * 1.17.0: the part of a site's status the Hub keeps (in the one list
+	 * every call loads): known keys, cast to their types, strings and
+	 * lists cut short, at most STATUS_MAX bytes in all.
+	 */
+	public static function slim_status( array $st ): array {
+		$str  = static function ( $v, int $n ): string {
+			return is_scalar( $v ) ? mb_substr( (string) $v, 0, $n ) : '';
+		};
+		$out  = array(
+			'name'           => $str( $st['name'] ?? '', 200 ),
+			'url'            => $str( $st['url'] ?? '', 500 ),
+			'version'        => $str( $st['version'] ?? '', 20 ),
+			'level'          => $str( $st['level'] ?? '', 10 ),
+			'window_until'   => (int) ( $st['window_until'] ?? 0 ),
+			'remote_window'  => ! empty( $st['remote_window'] ),
+			'window_source'  => $str( $st['window_source'] ?? '', 20 ),
+			'schedule_on'    => ! empty( $st['schedule_on'] ),
+			'next_open'      => (int) ( $st['next_open'] ?? 0 ),
+			'paused_until'   => (int) ( $st['paused_until'] ?? 0 ),
+			'woocommerce'    => ! empty( $st['woocommerce'] ),
+			'modules'        => array(),
+			'scope'          => null,
+			'scope_pending'  => $str( $st['scope_pending'] ?? '', 60 ),
+			'scope_requests' => array(),
+		);
+		foreach ( array_slice( is_array( $st['modules'] ?? null ) ? $st['modules'] : array(), 0, 50 ) as $m ) {
+			if ( is_scalar( $m ) ) {
+				$out['modules'][] = $str( $m, 60 );
+			}
+		}
+		if ( is_array( $st['scope'] ?? null ) ) {
+			$out['scope'] = self::slim_tree( $st['scope'] );
+		}
+		foreach ( array_slice( is_array( $st['scope_requests'] ?? null ) ? $st['scope_requests'] : array(), 0, 10 ) as $r ) {
+			if ( is_array( $r ) ) {
+				$out['scope_requests'][] = self::slim_tree( $r );
+			}
+		}
+		if ( strlen( (string) wp_json_encode( $out ) ) > self::STATUS_MAX ) {
+			$out['scope']          = null;
+			$out['scope_requests'] = array();
+		}
+		return $out;
+	}
+
+	/** 1.17.0: a small tree: 2 levels, 40 entries per level, strings of 300. */
+	private static function slim_tree( array $a, int $depth = 0 ): array {
+		$out = array();
+		foreach ( array_slice( $a, 0, 40, true ) as $k => $v ) {
+			$k = is_int( $k ) ? $k : mb_substr( (string) $k, 0, 40 );
+			if ( is_array( $v ) ) {
+				$out[ $k ] = $depth < 2 ? self::slim_tree( $v, $depth + 1 ) : array();
+			} elseif ( is_string( $v ) ) {
+				$out[ $k ] = mb_substr( $v, 0, 300 );
+			} elseif ( is_scalar( $v ) || null === $v ) {
+				$out[ $k ] = $v;
+			}
+		}
+		return $out;
+	}
+
 	/** Updates last_seen (and the cached status) of a site. */
 	private static function touch( string $id, ?array $status ): void {
 		// 1.16.1: a fresh read, so a site removed during this call stays removed.
@@ -292,7 +372,7 @@ final class SBR_Hub {
 		}
 		$raw[ $id ]['last_seen'] = time();
 		if ( null !== $status ) {
-			$raw[ $id ]['status'] = $status;
+			$raw[ $id ]['status'] = self::slim_status( $status );
 		}
 		update_option( self::SITES, $raw, false );
 	}

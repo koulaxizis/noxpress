@@ -467,7 +467,23 @@ final class SBR_Scope {
 		if ( ! $s ) {
 			return null;
 		}
-		$st = self::state_for( $s );
+		// The counters are read and written under a database lock, from
+		// the database (not the copy loaded at the start of the request),
+		// so calls at the same time cannot pass the cap or the trip-wire.
+		$lock = self::lock();
+		if ( ! $lock ) {
+			return array( 'window_scope', 'This write window is busy with other writes right now; try again in a moment.' );
+		}
+		try {
+			return self::check_locked( $tool, $class, $args, $s );
+		} finally {
+			self::unlock( $lock );
+		}
+	}
+
+	/** SBR_Scope::check() under the lock. */
+	private static function check_locked( string $tool, string $class, array $args, array $s ): ?array {
+		$st = self::state_for( $s, true );
 
 		$why = self::mismatch( $tool, $class, $args, $s );
 		if ( '' === $why && $st['writes'] >= $s['max'] ) {
@@ -559,6 +575,10 @@ final class SBR_Scope {
 		if ( false !== strpos( $route, '..' ) || false !== strpos( $route, '//' ) || 1 !== preg_match( '#^[a-z0-9/_\-.]+$#', $route ) ) {
 			return '';
 		}
+		// Batch routes are refused when the tool runs; no scope counts them.
+		if ( preg_match( '#/batch(/|$)#', $route ) ) {
+			return '';
+		}
 		if ( preg_match( '#^/wc/v[1-3]/(products|orders|coupons)(/|$)#', $route, $m ) ) {
 			return $m[1];
 		}
@@ -566,12 +586,28 @@ final class SBR_Scope {
 			return 'media';
 		}
 		if ( preg_match( '#^/wp/v2/([a-z0-9_\-.]+)(/|$)#', $route, $m ) ) {
-			if ( in_array( $m[1], array( 'widgets', 'sidebars', 'widget-types' ), true ) ) {
-				return '';
+			if ( in_array( $m[1], self::product_bases(), true ) ) {
+				return 'products';
 			}
-			return in_array( $m[1], self::product_bases(), true ) ? 'products' : 'content';
+			// Only what the owner is shown as «content»: posts, pages,
+			// terms, comments and menus. Templates, widgets and other
+			// post types belong to no permission.
+			return in_array( $m[1], self::content_bases(), true ) ? 'content' : '';
 		}
 		return '';
+	}
+
+	/** REST bases of «content»: posts, pages, public terms, comments, menus. */
+	private static function content_bases(): array {
+		$out = array( 'posts', 'pages', 'comments', 'menus', 'menu-items', 'navigation', 'blocks', 'categories', 'tags' );
+		$skip = self::product_bases();
+		foreach ( get_taxonomies( array( 'public' => true, 'show_in_rest' => true ), 'objects' ) as $tx ) {
+			$b = strtolower( is_string( $tx->rest_base ) && '' !== $tx->rest_base ? $tx->rest_base : $tx->name );
+			if ( ! in_array( $b, $skip, true ) ) {
+				$out[] = $b;
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	/** REST bases of the product post types and their taxonomies. */
@@ -605,7 +641,12 @@ final class SBR_Scope {
 	 * Counters
 	 * =================================================================== */
 
-	private static function state_for( array $s ): array {
+	private static function state_for( array $s, bool $fresh = false ): array {
+		if ( $fresh ) {
+			wp_cache_delete( self::STATE, 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+		}
 		$raw = get_option( self::STATE, array() );
 		$raw = is_array( $raw ) ? $raw : array();
 		if ( (int) ( $raw['start'] ?? 0 ) !== $s['start'] || (string) ( $raw['id'] ?? '' ) !== $s['id'] ) {
@@ -620,7 +661,20 @@ final class SBR_Scope {
 	}
 
 	private static function set_state( array $st ): void {
-		update_option( self::STATE, $st, true );
+		update_option( self::STATE, $st, false );
+	}
+
+	/** The name of the database lock that is held, or '' when none was got. */
+	private static function lock(): string {
+		global $wpdb;
+		$name = substr( 'sbr_scope_' . md5( $wpdb->options ), 0, 64 );
+		$got  = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return '1' === (string) $got ? $name : '';
+	}
+
+	private static function unlock( string $name ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 
 	/** Writes left in this opening of the scope in force, or null. */
