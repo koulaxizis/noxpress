@@ -614,9 +614,9 @@ final class SBR_OAuth {
 		if ( ! SBR_Hub::enabled() || ! SBR_Settings::v( 'dcr' ) ) {
 			return self::terr( 'invalid_request', 'Registration is off on this Hub.', 404 );
 		}
-		// 1.17.0: also a limit for the whole Hub, so many addresses cannot
-		// push out the registrations in use.
-		if ( ! SBR_Store::hit( 'dcr|' . Site_Bridge::ip(), 10, 100 ) || ! SBR_Store::hit( 'dcr|all', 30, 300 ) ) {
+		// 1.17.0: registrations with a connection are never pushed out
+		// (below), so only the per-address limit applies here.
+		if ( ! SBR_Store::hit( 'dcr|' . Site_Bridge::ip(), 10, 100 ) ) {
 			return self::terr( 'slow_down', '', 429 );
 		}
 		$d    = $req->get_json_params();

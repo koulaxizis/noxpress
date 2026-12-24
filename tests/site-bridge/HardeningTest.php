@@ -134,8 +134,15 @@ class SBR_HardeningTest extends Nox_TestCase {
 		$ok = SBR_Store::hit( 'pair|2001:db8:1:2::1', 2, 100 ) && SBR_Store::hit( 'pair|2001:db8:1:2::ffff', 2, 100 );
 		$this->assertTrue( $ok );
 		$this->assertFalse( SBR_Store::hit( 'pair|2001:db8:1:2:aaaa::9', 2, 100 ), 'A third address of the same /64 shares the bucket.' );
-		set_transient( 'sbr_rl_new_' . (int) floor( time() / 60 ), SBR_Store::NEW_PER_MIN, 120 );
-		$this->assertFalse( SBR_Store::hit( 'pair|198.51.100.' . wp_rand( 1, 250 ), 20, 100 ) );
+		$this->assertTrue( SBR_Store::hit( 'pair|::ffff:198.51.100.7', 1, 100 ) );
+		$this->assertTrue( SBR_Store::hit( 'pair|::ffff:198.51.100.8', 1, 100 ), 'IPv4 addresses written as IPv6 keep their own buckets.' );
+		// Past the budget of new counters, nothing new is written and no caller is refused for it.
+		$slot = (int) floor( time() / 60 );
+		set_transient( 'sbr_rl_new_' . $slot, SBR_Store::NEW_PER_MIN, 120 );
+		$ip = '198.51.100.' . wp_rand( 10, 250 );
+		$this->assertTrue( SBR_Store::hit( 'pair|' . $ip, 20, 100 ) );
+		$this->assertFalse( get_transient( 'sbr_rl_m_' . substr( md5( 'pair|' . $ip ), 0, 16 ) . '_' . $slot ) );
+		$this->assertTrue( SBR_Store::hit( 'site', 300, 100000 ) );
 	}
 
 	public function test_a_site_status_is_kept_small() {

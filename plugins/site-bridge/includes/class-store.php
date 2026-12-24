@@ -281,13 +281,20 @@ final class SBR_Store {
 	 */
 	public static function hit( string $key, int $per_min, int $per_day ): bool {
 		// 1.17.0: an IPv6 address counts as its /64 network, since one
-		// sender holds all of it; and at most NEW_PER_MIN new counters a
-		// minute site-wide, so many senders cannot fill the options table.
+		// sender holds all of it (an IPv4 address written as IPv6 stays
+		// that IPv4 address); and at most NEW_PER_MIN new counters a minute
+		// site-wide, so many senders cannot fill the options table.
 		$key = (string) preg_replace_callback(
 			'/[0-9a-f]*:[0-9a-f:.]+/i',
 			static function ( array $m ): string {
 				$bin = @inet_pton( $m[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- not an address: left as it is.
-				return false !== $bin && 16 === strlen( $bin ) ? bin2hex( substr( $bin, 0, 8 ) ) . '::/64' : $m[0];
+				if ( false === $bin || 16 !== strlen( $bin ) ) {
+					return $m[0];
+				}
+				if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $bin, 0, 12 ) ) {
+					return (string) inet_ntop( substr( $bin, 12 ) );
+				}
+				return bin2hex( substr( $bin, 0, 8 ) ) . '::/64';
 			},
 			$key
 		);
@@ -300,7 +307,10 @@ final class SBR_Store {
 			$fresh = 'sbr_rl_new_' . $slot;
 			$n     = (int) get_transient( $fresh ) + 1;
 			if ( $n > self::NEW_PER_MIN ) {
-				return false;
+				// Past the budget a new counter is not written, and the
+				// call is not refused for it: other senders never decide
+				// whether a caller may pass.
+				return true;
 			}
 			set_transient( $fresh, $n, 120 );
 		}
