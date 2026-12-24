@@ -85,7 +85,7 @@ jobs:
           set -uo pipefail
           semgrep scan --metrics=off --config .github/semgrep/noxpress.yml \
             --exclude 'plugins/*/includes/noxpress-core' --json -q \
-            plugins plugins/site-bridge/includes/noxpress-core > "$RUNNER_TEMP/sg.json" || true
+            core plugins > "$RUNNER_TEMP/sg.json" || true
           python3 .github/scripts/security-report.py semgrep "$RUNNER_TEMP/sg.json" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "high=$(python3 .github/scripts/security-report.py semgrep-high "$RUNNER_TEMP/sg.json")" >> "$GITHUB_ENV"
       - name: Public REST routes on the map (Bible §22)

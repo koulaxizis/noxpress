@@ -2456,19 +2456,19 @@ parameters:
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<1, max\>\)\: mixed\)\|null, ''rocket_clean_post'' given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php
+			path: ../../core/class-noxpress-core.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<1, max\>\)\: mixed\)\|null, ''w3tc_flush_post'' given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php
+			path: ../../core/class-noxpress-core.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int\<1, max\>\)\: mixed\)\|null, ''wpsc_delete_post…'' given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php
+			path: ../../core/class-noxpress-core.php
 
 		-
 			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'

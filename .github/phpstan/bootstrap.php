@@ -44,9 +44,9 @@ foreach ( glob( $noxpress_qa_root . '/*', GLOB_ONLYDIR ) as $noxpress_qa_dir ) {
 	}
 }
 
-// Noxpress Core: the analysed copy is Revenue Splitter's (the source).
+// Noxpress Core: its one source, core/ at the repo root (Bible §16).
 define( 'NOXPRESS_CORE', '0' );
-define( 'NOXPRESS_CORE_PATH', $noxpress_qa_root . '/revenue-splitter/includes/noxpress-core' );
+define( 'NOXPRESS_CORE_PATH', dirname( $noxpress_qa_root ) . '/core' );
 
 // wp-config.php / default-constants.php values missing from the WordPress stubs.
 foreach ( array( 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'COOKIEPATH' ) as $noxpress_qa_name ) {

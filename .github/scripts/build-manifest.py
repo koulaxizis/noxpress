@@ -94,7 +94,8 @@ SLUGS = {
     'vl': 'visitor-language',
     'sb': 'site-bridge',
 }
-UPDATER = 'plugins/revenue-splitter/includes/noxpress-core/class-noxpress-updater.php'
+# Noxpress Core has one source in the repo, core/ (Bible §16).
+UPDATER = 'core/class-noxpress-updater.php'
 SEMVER = re.compile(r'^\d+\.\d+\.\d+$')
 VALID_DAYS = 14
 
@@ -178,7 +179,7 @@ def zip_info(path, slug, version):
     }
 
 
-CORE = 'plugins/revenue-splitter/includes/noxpress-core/class-noxpress-core.php'
+CORE = 'core/class-noxpress-core.php'
 
 
 def php_str(s):

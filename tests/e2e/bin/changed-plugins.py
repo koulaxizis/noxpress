@@ -9,8 +9,9 @@ Prints two lines for $GITHUB_OUTPUT:
 
 Rules, to keep CI minutes low:
   - a plugin whose own files changed is tested on its own;
-  - a change only inside the Core copies (includes/noxpress-core/, identical in
-    every plugin, checked by «PHP checks») tests the SENTINELS, not all plugins;
+  - a change to Noxpress Core (its one source core/, or sync-core.sh that copies
+    it into includes/noxpress-core/ of every plugin) tests the SENTINELS, not
+    all plugins; so does a change to an old in-git copy (before Bible 1.233);
   - a change to the e2e tests themselves or to their workflow tests the SENTINELS too;
   - more than MAX_ALONE plugins (e.g. a header bump in every plugin) run once,
     all active together, instead of one by one.
@@ -42,6 +43,8 @@ def plan(files):
     for f in files:
         parts = f.split('/')
         if f.startswith('tests/e2e/') or f == '.github/workflows/e2e.yml':
+            harness = True
+        if f.startswith('core/') or f == '.github/scripts/sync-core.sh':
             harness = True
         if len(parts) < 3 or parts[0] != 'plugins':
             continue
