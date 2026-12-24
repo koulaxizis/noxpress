@@ -26,7 +26,9 @@
  *
  * Option rs_rate_overrides (JSON): name => {rate: float, from: Y-m-d,
  * reason: string}. Written only from the Settings page (manage_woocommerce,
- * settings nonce) or the state import.
+ * settings nonce), the state import, or (1.27.1) the abilities
+ * revenue-splitter/rate-overrides and rate-override-set through set_one(),
+ * with the same checks as the Settings form.
  *
  * Design: notes/revenue-splitter/rate-override-design-2026-12-23.md
  * (approved by Chris 2026-12-23).
@@ -297,6 +299,56 @@ final class RS_Rate_Override {
 				'text' => sprintf( __( 'Υπολογισμός με άλλο συντελεστή: χρειάζεται συντελεστής 0–100 και ημερομηνία έναρξης (%s). Η προηγούμενη ρύθμιση έμεινε.', 'revenue-splitter' ), implode( ', ', $bad ) ),
 			),
 		);
+	}
+
+	/**
+	 * 1.27.1: sets or removes one beneficiary's setting, with the same
+	 * checks as the Settings form, for the rate-override-set ability.
+	 * $rate null removes the setting. $from empty keeps the current start
+	 * date, or is required for a new setting. $reason null keeps the current
+	 * reason ('' = the default one).
+	 *
+	 * @return array{before:?array,after:?array,changed:bool}|WP_Error
+	 */
+	public static function set_one( string $name, ?float $rate, string $from = '', ?string $reason = null, bool $dry_run = false ) {
+		$name = sanitize_text_field( $name );
+		if ( '' === $name ) {
+			return new WP_Error( 'rs_rate_override', 'A beneficiary name is needed.' );
+		}
+		$all    = self::all();
+		$before = $all[ $name ] ?? null;
+		if ( null === $rate ) {
+			unset( $all[ $name ] );
+		} else {
+			if ( $rate <= 0 || $rate > 100 ) {
+				return new WP_Error( 'rs_rate_override', 'The rate is a percent above 0 and at most 100.' );
+			}
+			$from = trim( $from );
+			if ( '' === $from && null !== $before ) {
+				$from = $before['from'];
+			}
+			if ( ! self::is_date( $from ) ) {
+				return new WP_Error( 'rs_rate_override', 'from is the start date, YYYY-MM-DD (by the order date, site time).' );
+			}
+			if ( null === $reason ) {
+				$reason = null !== $before ? $before['reason'] : '';
+			}
+			$all[ $name ] = array(
+				'rate'   => round( $rate, 2 ),
+				'from'   => $from,
+				'reason' => self::cut( sanitize_textarea_field( $reason ) ),
+			);
+		}
+		$after = self::clean( $all )[ $name ] ?? null;
+		$out   = array(
+			'before'  => $before,
+			'after'   => $after,
+			'changed' => $after !== $before,
+		);
+		if ( ! $dry_run && $out['changed'] ) {
+			self::write( $all );
+		}
+		return $out;
 	}
 
 	/** Writes the option (clean entries only) and refreshes the reports. */

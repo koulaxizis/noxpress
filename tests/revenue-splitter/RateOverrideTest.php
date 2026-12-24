@@ -160,4 +160,39 @@ class RS_RateOverrideTest extends Nox_TestCase {
 		$this->assertStringContainsString( '24%', RS_Rate_Override::label( 'Συγγραφέας' ) );
 		$this->assertStringNotContainsString( 'φόρου', RS_Rate_Override::label( 'Συγγραφέας' ) . RS_Rate_Override::reason( 'Συγγραφέας' ) );
 	}
+	/** 1.27.1: the abilities set, keep, read and remove a setting as the form does. */
+	public function test_abilities_set_and_remove() {
+		$name = 'Συγγραφέας';
+
+		$bad = RS_Abilities::rate_override_set( array( 'name' => 'Κανείς', 'rate' => 24, 'from' => '2027-01-01' ) );
+		$this->assertWPError( $bad );
+		$this->assertWPError( RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => 24 ) ) );
+		$this->assertWPError( RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => 120, 'from' => '2027-01-01' ) ) );
+		$this->assertWPError( RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => 24, 'from' => '2027-02-30' ) ) );
+
+		$dry = RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => 24, 'from' => '2027-01-01', 'dry_run' => true ) );
+		$this->assertTrue( $dry['dry_run'] );
+		$this->assertTrue( $dry['changed'] );
+		$this->assertSame( 24.0, $dry['after']['rate'] );
+		$this->assertNull( RS_Rate_Override::get( $name ) );
+
+		$set = RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => 24, 'from' => '2027-01-01' ) );
+		$this->assertTrue( $set['changed'] );
+		$this->assertSame( '2027-01-01', RS_Rate_Override::get( $name )['from'] );
+		$this->assertSame( RS_Rate_Override::default_reason( true ), $set['after']['shown_reason'] );
+
+		$again = RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => 24 ) );
+		$this->assertFalse( $again['changed'] );
+
+		$list = RS_Abilities::rate_overrides();
+		$this->assertCount( 1, $list['settings'] );
+		$this->assertSame( $name, $list['settings'][0]['name'] );
+		$this->assertStringNotContainsString( 'φόρου', $list['settings'][0]['shown_label'] . $list['settings'][0]['shown_reason'] );
+
+		$off = RS_Abilities::rate_override_set( array( 'name' => $name, 'rate' => null ) );
+		$this->assertTrue( $off['changed'] );
+		$this->assertNull( $off['after'] );
+		$this->assertFalse( RS_Rate_Override::has_any() );
+		$this->assertFalse( get_option( RS_Rate_Override::OPT ) );
+	}
 }

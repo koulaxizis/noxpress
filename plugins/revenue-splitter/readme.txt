@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.27.0
+Stable tag: 1.27.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,9 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.27.1 =
+* New abilities `revenue-splitter/rate-overrides` (read the «Υπολογισμός με άλλο συντελεστή %» settings) and `revenue-splitter/rate-override-set` (set or remove one beneficiary's setting with the same checks as the Settings form, with a dry run), so the setting can be managed remotely, e.g. through Site Bridge.
 
 = 1.27.0 =
 * New per-beneficiary setting «Υπολογισμός με άλλο συντελεστή %» in Settings (rate, start date, reason; empty = off). For sales from the start date, when the rate is higher than the product's VAT, the difference between the share computed with the product's VAT and with that rate is kept as «Κράτηση εκδότριας (συντελεστής X%)»: shown as its own line in monthly statements and their PDF, the monthly email, the Author Portal (balance and CSV) and «Γρήγορες ερωτήσεις», and counted in the deductions of the admin balances, wp rs balance, the balances ability and REST route. Payable = share − withholding. Product VAT, orders, splits and other beneficiaries are unchanged; statements already sent are never rewritten.
