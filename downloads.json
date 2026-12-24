@@ -1,6 +1,6 @@
 {
-  "display": 3203,
-  "total": 3203,
+  "display": 3205,
+  "total": 3205,
   "offset": 5,
   "updated": "2026-12-24",
   "assets": {
@@ -4314,7 +4314,7 @@
     },
     "935473572": {
       "file": "nox-iv-1.1.12/invoice-details.zip",
-      "count": 0
+      "count": 2
     }
   },
   "android": {
