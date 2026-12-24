@@ -1,6 +1,6 @@
 {
-  "display": 3196,
-  "total": 3196,
+  "display": 3203,
+  "total": 3203,
   "offset": 5,
   "updated": "2026-12-24",
   "assets": {
@@ -2102,7 +2102,7 @@
     },
     "763059284": {
       "file": "nox-sba-1.8.1/site-bridge.apk",
-      "count": 25
+      "count": 26
     },
     "763059286": {
       "file": "nox-sba-1.8.1/site-bridge.apk.sha256",
@@ -2114,7 +2114,7 @@
     },
     "763092733": {
       "file": "nox-loa-2.0.2/live-operator.apk",
-      "count": 24
+      "count": 25
     },
     "763180608": {
       "file": "nox-oc-1.4.0/oros-connect.zip",
@@ -4299,12 +4299,28 @@
     "933872890": {
       "file": "nox-vl-1.0.13/visitor-language.zip",
       "count": 2
+    },
+    "935257051": {
+      "file": "nox-sba-1.9.0/site-bridge.apk.sha256",
+      "count": 1
+    },
+    "935257054": {
+      "file": "nox-sba-1.9.0/site-bridge.apk",
+      "count": 2
+    },
+    "935258975": {
+      "file": "nox-sb-1.17.0/site-bridge.zip",
+      "count": 2
+    },
+    "935473572": {
+      "file": "nox-iv-1.1.12/invoice-details.zip",
+      "count": 0
     }
   },
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 644,
+      "github": 647,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -4560,7 +4576,7 @@
     },
     "tech.noxpress.sitebridge": {
       "estimate": 14,
-      "github": 78,
+      "github": 80,
       "manager": 5
     },
     "tech.nulljsfx.remote.daws": {
