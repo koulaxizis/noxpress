@@ -443,11 +443,12 @@ final class IVD_Order {
 	 * @return array
 	 */
 	public static function legacy_query( $wp_args, $query_vars ) {
-		if ( ! is_array( $wp_args ) || empty( $query_vars['ivd_invoice'] ) ) {
+		if ( empty( $query_vars['ivd_invoice'] ) ) {
 			return $wp_args;
 		}
-		$wp_args['meta_query']   = isset( $wp_args['meta_query'] ) && is_array( $wp_args['meta_query'] ) ? $wp_args['meta_query'] : array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the list is filtered by the invoice marker.
-		$wp_args['meta_query'][] = self::meta_query();
+		$mq                    = isset( $wp_args['meta_query'] ) ? (array) $wp_args['meta_query'] : array();
+		$mq[]                  = self::meta_query();
+		$wp_args['meta_query'] = $mq; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the list is filtered by the invoice marker.
 		return $wp_args;
 	}
 
