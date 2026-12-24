@@ -1,0 +1,165 @@
+# Tells orOS about two Noxpress events (Bible §13 «Ειδοποιήσεις orOS»):
+#
+#  1. A check failed: a run of one of the workflows below ended in failure
+#     on main, on a nox-* tag, on a schedule or on a release. Pull request
+#     runs never notify. One message per run, however many jobs failed,
+#     with the run's link only: never job names, logs or findings (a failed
+#     «Security» run says only that it failed).
+#  2. A beta is ready for stable: the Monday routine «Εβδομαδιαία λίστα beta
+#     προς stable» starts this workflow by hand (Run workflow / dispatch) with
+#     the tags it put on stable cards, i.e. the betas that passed its three
+#     criteria (E2E smoke, security scan, 14 days live on glarolykoi.net).
+#     A workflow cannot see «14 days live», so no new beta notifies by itself.
+#
+# Contract with orOS: POST JSON {"text": "..."}, at most 4 KB, the text starts
+# with «[Noxpress] » and says in Greek what happened, with a link. The two
+# events use different words («Απέτυχε έλεγχος» / «Έτοιμη για stable»),
+# because orOS rules tell them apart by the text.
+#
+# The address comes only from the repo secret OROS_WEBHOOK_URL (Chris adds
+# it). Without it the job ends quietly and successfully. The address is never
+# printed: errors show only the HTTP status or the error type.
+#
+# Safety: no checkout and no repository code runs here; every GitHub value
+# (workflow name, branch, tags) reaches the script only through env and is
+# never pasted into shell code. The secret is read only in runs that are not
+# pull request runs. A failed notification never fails this job, and this is
+# a separate workflow, so it can never fail or delay a release.
+
+name: orOS notify
+
+on:
+  workflow_run:
+    workflows:
+      - 'Release plugin'
+      - 'Promote to stable'
+      - 'Security'
+      - 'PHP checks'
+      - 'E2E smoke'
+      - 'Site build'
+      - 'Site live'
+      - 'Count downloads'
+      - 'Repo facts'
+      - 'F-Droid repository'
+      - 'Android app'
+      - 'Android app (Live Operator)'
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Betas ready for stable: release tags, e.g. nox-sb-1.17.0 nox-rs-1.27.1 (at most 8)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    # Failures only, never pull request runs (their code is untrusted and
+    # they are too many); the hand-started «ready for stable» only from main.
+    if: >-
+      (github.event_name == 'workflow_run'
+        && contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+        && !startsWith(github.event.workflow_run.event, 'pull_request')
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send to orOS
+        continue-on-error: true
+        env:
+          OROS_WEBHOOK_URL: ${{ secrets.OROS_WEBHOOK_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          TAGS: ${{ inputs.tags }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, sys, urllib.error, urllib.request
+
+          def env(name):
+              return os.environ.get(name, "") or ""
+
+          def clean(value, limit):
+              # Printable text only, one line, bounded.
+              value = re.sub(r"[\x00-\x1f\x7f]", " ", value).strip()
+              return value[:limit]
+
+          repo = env("REPO")
+          server = env("SERVER") or "https://github.com"
+          kind = env("EVENT_NAME")
+
+          if kind == "workflow_run":
+              name = clean(env("RUN_NAME"), 60) or "workflow"
+              event = env("RUN_EVENT")
+              branch = clean(env("RUN_BRANCH"), 60)
+              url = env("RUN_URL")
+              if not url.startswith(server + "/" + repo + "/actions/runs/"):
+                  url = server + "/" + repo + "/actions"
+              # Only main, nox-* tags, schedules and releases count.
+              if event in ("push", "workflow_dispatch", "workflow_run") and not (
+                  branch == "main" or re.fullmatch(r"nox-[a-z]{2,3}-[0-9][0-9A-Za-z.\-]*", branch)
+              ):
+                  print("Not main or a release tag: nothing to send.")
+                  sys.exit(0)
+              where = {
+                  "push": "μετά από push",
+                  "schedule": "προγραμματισμένο",
+                  "workflow_dispatch": "χειροκίνητο",
+                  "release": "σε release",
+                  "workflow_run": "μετά από άλλο workflow",
+              }.get(event, clean(event, 30))
+              attempt = env("RUN_ATTEMPT")
+              again = " (επανάληψη %s)" % attempt if attempt.isdigit() and int(attempt) > 1 else ""
+              text = "[Noxpress] Απέτυχε έλεγχος: «%s» στο %s, %s%s. Δες: %s" % (
+                  name, branch or "main", where, again, url)
+          elif kind == "workflow_dispatch":
+              raw = env("TAGS")
+              tags = [t for t in re.split(r"[\s,]+", raw) if t]
+              pattern = re.compile(r"nox-[a-z]{2,3}-[0-9]+\.[0-9]+\.[0-9]+")
+              bad = [t for t in tags if not pattern.fullmatch(t)]
+              if not tags or bad or len(tags) > 8:
+                  print("::warning::Tags must be 1 to 8 release tags like nox-sb-1.17.0; nothing sent.")
+                  sys.exit(0)
+              seen = []
+              for t in tags:
+                  if t not in seen:
+                      seen.append(t)
+              text = ("[Noxpress] Έτοιμη για stable: %s. Πέρασε τα 3 κριτήρια (E2E, έλεγχος "
+                      "ασφαλείας, 14 μέρες live στο Γλαρόλυκοι). Promote to stable: %s/%s/actions/workflows/promote-stable.yml") % (
+                  ", ".join(seen), server, repo)
+          else:
+              sys.exit(0)
+
+          body = json.dumps({"text": text}, ensure_ascii=False).encode("utf-8")
+          if len(body) > 4096:
+              print("::warning::Message over 4 KB; nothing sent.")
+              sys.exit(0)
+
+          print("Message: " + text)
+          address = env("OROS_WEBHOOK_URL").strip()
+          if not address:
+              print("OROS_WEBHOOK_URL is not set: nothing sent.")
+              sys.exit(0)
+          if not address.startswith("https://"):
+              print("::warning::OROS_WEBHOOK_URL is not an https address; nothing sent.")
+              sys.exit(0)
+
+          request = urllib.request.Request(
+              address, data=body, method="POST",
+              headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "noxpress-oros-notify"})
+          try:
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  print("orOS answered HTTP %d." % response.status)
+          except urllib.error.HTTPError as error:
+              print("::warning::orOS answered HTTP %d; the message was not taken." % error.code)
+          except Exception as error:  # never show the address
+              print("::warning::Could not reach orOS (%s)." % type(error).__name__)
+          PY
