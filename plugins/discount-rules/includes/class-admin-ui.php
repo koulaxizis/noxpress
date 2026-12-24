@@ -41,7 +41,8 @@ final class DSR_Admin_UI {
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ), 480 );
 		add_action( 'admin_init', array( __CLASS__, 'route' ) );
 		add_action( 'admin_init', array( __CLASS__, 'route_export' ) );
-		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		// After WooCommerce (priority 10), which registers woocommerce_admin_styles on this hook.
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ), 20 );
 		add_filter( 'plugin_action_links_' . plugin_basename( DSR_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
