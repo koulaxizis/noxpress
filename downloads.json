@@ -1,6 +1,6 @@
 {
-  "display": 3255,
-  "total": 3255,
+  "display": 3258,
+  "total": 3258,
   "offset": 5,
   "updated": "2026-12-25",
   "assets": {
@@ -4326,7 +4326,7 @@
     },
     "939478370": {
       "file": "nox-cr-1.4.0/featured-creators.zip",
-      "count": 0
+      "count": 3
     }
   },
   "android": {
