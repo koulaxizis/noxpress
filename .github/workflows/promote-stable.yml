@@ -2,10 +2,11 @@
 # beta releases into stable ones in one run, instead of unticking «Set as a
 # pre-release» on each release page by hand.
 #
-# Only Chris runs it: Actions → «Promote to stable» → Run workflow, with the
-# tags he has said "stable" for, e.g. `nox-bf-1.15.0 nox-hc-1.1.10`
-# (spaces, commas or new lines between them). Any other actor is refused.
-# Claude never runs it and never approves it.
+# Started with the tags Chris has said "stable" for, e.g.
+# `nox-bf-1.15.0 nox-hc-1.1.10` (spaces, commas or new lines between them),
+# from the owner's account only; any other actor is refused. Since Bible
+# 1.240 Claude starts it once Chris says "stable" and sends him the run's
+# link; only Chris approves it, and nothing changes without his Approve.
 #
 # Betas are made by «Release plugin» (release.yml), which since Bible 1.238
 # waits for an Approve on the same environment «release», so Chris sets up
