@@ -732,3 +732,4 @@ select.rs-prod-multi option:checked {
 .rs-wrap .rs-docs-form p > label br { display: none; }
 .rs-wrap .rs-docs-form p > label.rs-docs-check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 .rs-wrap form.rs-inline { display: inline-block; margin: 0 4px 0 0; }
+.rs-wrap .rs-docs-lost { color: #d63638; font-weight: 600; }
