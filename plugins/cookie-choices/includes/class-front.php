@@ -404,7 +404,7 @@ final class CKC_Front {
 		$h .= '<p id="ckc-live" class="ckc-sr" aria-live="polite"></p>';
 
 		if ( $s['icon'] ) {
-			$h .= '<button type="button" id="ckc-icon" class="ckc-icon" data-ckc-open aria-label="' . esc_attr( $t['settings'] ) . '" title="' . esc_attr( $t['settings'] ) . '" hidden>'
+			$h .= '<button type="button" id="ckc-icon" class="ckc-icon' . ( 'right' === $s['icon_side'] ? ' ckc-icon-r' : '' ) . '" data-ckc-open aria-label="' . esc_attr( $t['settings'] ) . '" title="' . esc_attr( $t['settings'] ) . '" hidden>'
 				. '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5zm-4 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5-1a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM9 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></button>';
 		}
 

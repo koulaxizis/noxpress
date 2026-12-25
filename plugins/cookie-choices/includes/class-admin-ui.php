@@ -359,7 +359,13 @@ final class CKC_Admin_UI {
 						<textarea class="large-text" rows="3" name="ckc_text_<?php echo esc_attr( $lang ); ?>" placeholder="<?php echo esc_attr( $t['text'] ); ?>"><?php echo esc_textarea( $s[ 'text_' . $lang ] ); ?></textarea></label>
 				<?php endforeach; ?>
 				<p class="description"><?php esc_html_e( 'Κενό = το κείμενο του plugin. Τα τρία κουμπιά («Αποδοχή όλων», «Απόρριψη όλων», «Ρυθμίσεις») έχουν πάντα το ίδιο μέγεθος, χρώμα και βάρος (ΑΠΔΠΧ, Συστάσεις 1/2020). Ένα νέο κείμενο κρατιέται με κάθε νέα συγκατάθεση (hash).', 'cookie-choices' ); ?></p>
-				<?php self::checkbox( 'ckc_icon', $s['icon'], __( 'Μικρό κουμπί «Ρυθμίσεις cookies» κάτω αριστερά (αλλιώς μόνο το [ckc_settings])', 'cookie-choices' ) ); ?>
+				<?php self::checkbox( 'ckc_icon', $s['icon'], __( 'Μικρό κουμπί «Ρυθμίσεις cookies» κάτω στη γωνία (αλλιώς μόνο το [ckc_settings])', 'cookie-choices' ) ); ?>
+				<p class="ckc-check"><?php esc_html_e( 'Θέση του κουμπιού:', 'cookie-choices' ); ?>
+				<?php
+				self::radio( 'ckc_icon_side', 'left', $s['icon_side'], __( 'κάτω αριστερά', 'cookie-choices' ) );
+				self::radio( 'ckc_icon_side', 'right', $s['icon_side'], __( 'κάτω δεξιά', 'cookie-choices' ) );
+				?>
+				</p>
 			</div>
 
 			<h2 class="ckc-h2"><?php esc_html_e( 'Google Consent Mode v2', 'cookie-choices' ); ?></h2>
@@ -794,7 +800,8 @@ final class CKC_Admin_UI {
 		foreach ( array( 'title_el', 'text_el', 'title_en', 'text_en' ) as $k ) {
 			$s[ $k ] = self::post( 'ckc_' . $k );
 		}
-		$s['gcm'] = self::post( 'ckc_gcm' );
+		$s['gcm']       = self::post( 'ckc_gcm' );
+		$s['icon_side'] = self::post( 'ckc_icon_side' );
 		foreach ( array( 'icon', 'embeds', 'embeds_all', 'log' ) as $k ) {
 			$s[ $k ] = '1' === self::post( 'ckc_' . $k );
 		}

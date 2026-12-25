@@ -5,7 +5,7 @@ Tags: cookies, consent, gdpr, cookie banner, consent mode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -20,7 +20,7 @@ A consent banner should ask a real question: the "Reject all" button is as easy 
 * Three buttons of the same size, colour and weight: «Accept all», «Reject all», «Settings» (Hellenic DPA Recommendations 1/2020, EDPB cookie banner taskforce 2023). No close button that means "yes", no cookie wall, no dark overlay.
 * Settings: Necessary (always on), Preferences, Statistics, Marketing, every switch off by default, with the cookies and the services of each category (name, provider, purpose, duration, recipients, privacy policy, transfer outside the EU).
 * The same lifetime for accept and reject: 6 months. A new policy version asks everyone again.
-* A small «Cookie settings» button bottom left, or only the `[ckc_settings]` link. `[ckc_cookie_list]` prints the cookie table on the policy page, from the same list as the banner.
+* A small «Cookie settings» button bottom left or right, or only the `[ckc_settings]` link. `[ckc_cookie_list]` prints the cookie table on the policy page, from the same list as the banner.
 * Greek and English, following the page language (Visitor Language `/en/` included).
 * Keyboard and screen readers: dialog roles, focus on the first button, Esc closes the settings, WCAG AA contrast. Inline CSS and script, no extra file, font or third-party call, no layout shift.
 
@@ -86,6 +86,10 @@ Only what reaches the page HTML (script handles, script tags, iframes) can be he
 Not in 1.0.0: the banner is shown to every visitor.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: an embed with width="100%" (Spotify, SoundCloud) was read as 100 px, so its placeholder and the player after consent were cut to a narrow column. A width in percent now keeps the full width and the iframe's own height.
+* New: the «Cookie settings» button can sit bottom right, for themes with a scroll-to-top button bottom left.
 
 = 1.0.0 =
 * First release (beta): banner with three equal buttons, settings with four categories and the cookie list, floating button, [ckc_settings] and [ckc_cookie_list]; client-side blocking of script handles, URL patterns, known trackers and embed iframes (click-to-load); code per category; Google Consent Mode v2 (basic / advanced); WP Consent API; consent log without IP with CSV export and search; import JSON / CSV / CookieYes and export; page check in the admin's browser; one-step switch from CookieYes; Site Alerts and suite status checks; read-only ability cookie-choices/status; filter noxpress_cookie_info.

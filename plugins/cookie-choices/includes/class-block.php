@@ -258,11 +258,15 @@ final class CKC_Block {
 				}
 				$host  = wp_parse_url( $src, PHP_URL_HOST );
 				$host  = is_string( $host ) ? preg_replace( '/^www\./', '', $host ) : $label;
-				$w     = preg_match( '#\bwidth\s*=\s*["\']?(\d+)#i', $attrs, $mw ) ? (int) $mw[1] : 0;
-				$h     = preg_match( '#\bheight\s*=\s*["\']?(\d+)#i', $attrs, $mh ) ? (int) $mh[1] : 0;
+				$w     = self::px( $attrs, 'width' );
+				$h     = self::px( $attrs, 'height' );
 				$style = '';
 				if ( $w > 0 && $h > 0 ) {
 					$style = ' style="aspect-ratio:' . $w . '/' . $h . ';max-width:' . $w . 'px"';
+				} elseif ( $h > 0 ) {
+					// 1.0.1: width="100%" (Spotify, SoundCloud) keeps the full
+					// width and the iframe's own height.
+					$style = ' style="aspect-ratio:auto;height:' . $h . 'px"';
 				}
 				$attrs = preg_replace( '#\s+src\s*=\s*(["\'])(.*?)\1#is', '', $attrs );
 				/* The visitor's text, printed in the page's language. */
@@ -276,6 +280,18 @@ final class CKC_Block {
 			$html
 		);
 		return is_string( $out ) ? $out : $html;
+	}
+
+	/**
+	 * A width or height attribute in pixels, 0 when it is missing or not in
+	 * pixels (width="100%" is not 100 px).
+	 */
+	private static function px( string $attrs, string $name ): int {
+		if ( ! preg_match( '#\\b' . $name . '\\s*=\\s*(["\']?)\\s*(\\d+(?:\\.\\d+)?)\\s*(px)?\\s*(%)?#i', $attrs, $m ) || ! empty( $m[4] ) ) {
+			return 0;
+		}
+		$v = (int) $m[2];
+		return $v > 0 && $v <= 10000 ? $v : 0;
 	}
 
 	/* =====================================================================
