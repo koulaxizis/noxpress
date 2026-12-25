@@ -47,6 +47,7 @@ jobs:
   app:
     permissions:
       contents: write
+      actions: read
     uses: ./.github/workflows/android-app.yml
     with:
       app: site-bridge-android
