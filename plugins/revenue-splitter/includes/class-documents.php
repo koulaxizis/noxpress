@@ -271,7 +271,7 @@ final class RS_Documents {
 			return new WP_Error( 'rs_doc_date', __( 'Η ημερομηνία είναι YYYY-MM-DD.', 'revenue-splitter' ) );
 		}
 		$amount = null;
-		if ( isset( $in['amount'] ) && '' !== $in['amount'] && null !== $in['amount'] ) {
+		if ( isset( $in['amount'] ) && '' !== $in['amount'] ) {
 			$p = RS_Ledger::parse_amount( $in['amount'] );
 			if ( empty( $p['ok'] ) || (float) $p['amount'] < 0 ) {
 				return new WP_Error( 'rs_doc_amount', __( 'Μη έγκυρο ποσό.', 'revenue-splitter' ) );
