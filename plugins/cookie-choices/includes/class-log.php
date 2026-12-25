@@ -9,10 +9,14 @@
  *
  * Written by POST /wp-json/cookie-choices/v1/consent from the visitor's
  * browser (no nonce: the page may come from a page cache). A Bible §14.5
- * exception, kept small (§24): strict validation, one short row, and a
- * global limit of log_per_min rows a minute (counted before the INSERT).
- * Pruned daily (WP-Cron ckc_prune): rows older than log_years, and the
- * oldest beyond log_rows.
+ * exception, kept small (§24): strict validation (the hash must be one the
+ * banner really showed), one short row, a limit per client (PER_CLIENT a
+ * minute, counted in a 60-second transient named after a keyed hash of the
+ * address, which is never stored in the log) and a global limit of
+ * log_per_min rows a minute, checked and written under one database lock.
+ * Writes refused by a limit are counted per day (option ckc_dropped) and
+ * shown on the Log tab. Pruned daily (WP-Cron ckc_prune), in batches until
+ * done: rows older than log_years, and the oldest beyond log_rows.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -22,6 +26,12 @@ final class CKC_Log {
 	const ROUTE_NS = 'cookie-choices/v1';
 	const ROUTE    = '/consent';
 	const DB_VER   = '1';
+
+	/** Rows one client may write a minute (a visitor makes one or two). */
+	const PER_CLIENT = 6;
+
+	/** Banner text hashes kept as valid after the text changes. */
+	const HASHES = 20;
 
 	public static function init(): void {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
@@ -86,8 +96,10 @@ final class CKC_Log {
 				return new \WP_REST_Response( null, 204 );
 			}
 			$row = self::validate( $p, (int) $s['policy'] );
-			if ( null !== $row ) {
-				self::insert( $row, (int) $s['log_per_min'] );
+			if ( null !== $row && self::known_hash( $row['hash'], $row['lang'] ) ) {
+				if ( ! self::client_ok() || ! self::insert( $row, (int) $s['log_per_min'] ) ) {
+					self::dropped();
+				}
 			}
 		} catch ( \Throwable $e ) {
 			return new \WP_REST_Response( null, 204 );
@@ -116,33 +128,105 @@ final class CKC_Log {
 		);
 	}
 
-	/** INSERT only while fewer than $per_min rows were written in the last minute. */
-	public static function insert( array $row, int $per_min ): bool {
-		global $wpdb;
-		$t = self::table();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table, values prepared.
-		$recent = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE t >= %d", $row['t'] - 60 ) );
-		if ( $recent >= $per_min ) {
-			return false;
+	/** The hash of a banner text this site showed: the current one, or one of the last HASHES. */
+	public static function known_hash( string $hash, string $lang ): bool {
+		$now  = CKC_Front::text_hash( CKC_Front::texts( $lang ) );
+		$seen = get_option( 'ckc_hashes', array() );
+		$seen = is_array( $seen ) ? array_values( array_filter( $seen, 'is_string' ) ) : array();
+		if ( ! in_array( $now, $seen, true ) ) {
+			$seen[] = $now;
+			update_option( 'ckc_hashes', array_slice( $seen, -self::HASHES ), false );
 		}
-		$n = $wpdb->insert( $t, $row, array( '%s', '%d', '%s', '%d', '%s', '%s' ) );
-		// phpcs:enable
-		return 1 === $n;
+		return hash_equals( $now, $hash ) || in_array( $hash, $seen, true );
 	}
 
-	/** Daily: rows older than log_years, then the oldest beyond log_rows. */
+	/**
+	 * At most PER_CLIENT rows a minute from one address. The address is only
+	 * the key of a 60-second counter (a keyed hash, never stored in the log).
+	 */
+	public static function client_ok(): bool {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only hashed.
+		$k  = 'ckc_rl_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) ), 0, 24 );
+		$n  = (int) get_transient( $k );
+		if ( $n >= self::PER_CLIENT ) {
+			return false;
+		}
+		set_transient( $k, $n + 1, MINUTE_IN_SECONDS );
+		return true;
+	}
+
+	/** Counts a refused write for today (shown on the Log tab). */
+	public static function dropped(): void {
+		$d   = gmdate( 'Y-m-d' );
+		$cur = get_option( 'ckc_dropped', array() );
+		$n   = is_array( $cur ) && isset( $cur['d'], $cur['n'] ) && $d === $cur['d'] ? (int) $cur['n'] : 0;
+		update_option(
+			'ckc_dropped',
+			array(
+				'd' => $d,
+				'n' => $n + 1,
+			),
+			false
+		);
+	}
+
+	/** Writes refused today by a limit. */
+	public static function dropped_today(): int {
+		$cur = get_option( 'ckc_dropped', array() );
+		return is_array( $cur ) && isset( $cur['d'], $cur['n'] ) && gmdate( 'Y-m-d' ) === $cur['d'] ? (int) $cur['n'] : 0;
+	}
+
+	/**
+	 * INSERT only while fewer than $per_min rows were written in the last
+	 * minute. The count and the INSERT run under one named lock, so parallel
+	 * requests cannot pass the check together.
+	 */
+	public static function insert( array $row, int $per_min ): bool {
+		global $wpdb;
+		$t    = self::table();
+		$lock = 'ckc_log_' . substr( md5( $t ), 0, 12 );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table, values prepared.
+		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $lock ) ) ) {
+			return false;
+		}
+		try {
+			$recent = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE t >= %d", $row['t'] - 60 ) );
+			if ( $recent >= $per_min ) {
+				return false;
+			}
+			$n = $wpdb->insert( $t, $row, array( '%s', '%d', '%s', '%d', '%s', '%s' ) );
+			return 1 === $n;
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+		// phpcs:enable
+	}
+
+	/**
+	 * Daily: rows older than log_years, then the oldest beyond log_rows, in
+	 * batches of 50,000 until done. A run that hits its batch budget
+	 * schedules one more run in 10 minutes, so the cap always holds.
+	 */
 	public static function prune(): void {
 		global $wpdb;
 		try {
-			$s = CKC_Settings::get();
-			$t = self::table();
+			$s      = CKC_Settings::get();
+			$t      = self::table();
+			$budget = 40;
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$t} WHERE t < %d LIMIT 50000", time() - (int) $s['log_years'] * YEAR_IN_SECONDS ) );
+			do {
+				$n = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$t} WHERE t < %d LIMIT 50000", time() - (int) $s['log_years'] * YEAR_IN_SECONDS ) );
+			} while ( 50000 === $n && --$budget > 0 );
 			$cut = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$t} ORDER BY id DESC LIMIT 1 OFFSET %d", (int) $s['log_rows'] ) );
 			if ( null !== $cut ) {
-				$wpdb->query( $wpdb->prepare( "DELETE FROM {$t} WHERE id <= %d LIMIT 50000", (int) $cut ) );
+				do {
+					$n = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$t} WHERE id <= %d LIMIT 50000", (int) $cut ) );
+				} while ( 50000 === $n && --$budget > 0 );
 			}
 			// phpcs:enable
+			if ( $budget <= 0 && ! wp_next_scheduled( 'ckc_prune_more' ) ) {
+				wp_schedule_single_event( time() + 10 * MINUTE_IN_SECONDS, 'ckc_prune_more' );
+			}
 		} catch ( \Throwable $e ) {
 			return;
 		}

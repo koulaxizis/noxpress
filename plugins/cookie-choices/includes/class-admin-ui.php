@@ -656,6 +656,16 @@ final class CKC_Admin_UI {
 					echo esc_html( sprintf( __( 'Γραμμές στο αρχείο: %1$d (κρατιούνται %2$d έτη)', 'cookie-choices' ), $c['rows'], $s['log_years'] ) );
 					?>
 				</li>
+				<?php $ckc_dropped = CKC_Log::dropped_today(); ?>
+				<?php if ( $ckc_dropped > 0 ) : ?>
+					<li>
+						<?php
+						echo self::badge( __( 'Προσοχή', 'cookie-choices' ), 'warn' ) . ' '; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in badge().
+						/* translators: %d: number */
+						echo esc_html( sprintf( __( 'Σήμερα απορρίφθηκαν %d εγγραφές λόγω ορίου (ανά επισκέπτη ή ανά λεπτό). Πολλές απορρίψεις σημαίνουν συνήθως αυτόματα αιτήματα.', 'cookie-choices' ), $ckc_dropped ) );
+						?>
+					</li>
+				<?php endif; ?>
 			</ul>
 			<p class="ckc-muted"><?php esc_html_e( 'Χωρίς IP, browser ή χρήστη. Ο επισκέπτης βλέπει τον κωδικό του στις «Ρυθμίσεις cookies» και μπορεί να σου τον δώσει για να βρεις την επιλογή του.', 'cookie-choices' ); ?></p>
 			<form method="get" class="ckc-inline-form">
@@ -809,6 +819,15 @@ final class CKC_Admin_UI {
 		if ( '1' !== self::post( 'ckc_confirm' ) ) {
 			self::redirect( 'status', array( self::msg( 'warning', __( 'Τσέκαρε την επιβεβαίωση.', 'cookie-choices' ) ) ) );
 		}
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		// Multisite: a network-active CookieYes belongs to the network admin, never to one site.
+		if ( is_multisite() ) {
+			foreach ( array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) as $p ) {
+				if ( is_string( $p ) && 0 === strpos( $p, 'cookie-law-info/' ) ) {
+					self::redirect( 'status', array( self::msg( 'error', __( 'Το CookieYes είναι ενεργό σε όλο το δίκτυο: μόνο ο διαχειριστής του δικτύου μπορεί να το απενεργοποιήσει. Τίποτα δεν άλλαξε.', 'cookie-choices' ) ) ) );
+				}
+			}
+		}
 		$files = array();
 		foreach ( (array) get_option( 'active_plugins', array() ) as $p ) {
 			if ( is_string( $p ) && 0 === strpos( $p, 'cookie-law-info/' ) ) {
@@ -819,8 +838,7 @@ final class CKC_Admin_UI {
 		$s['mode'] = 'live';
 		CKC_Settings::save( $s );
 		if ( $files ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-			deactivate_plugins( $files );
+			deactivate_plugins( $files, false, false ); // This site only, never network-wide.
 		}
 		self::purge();
 		self::redirect( 'status', array( self::msg( 'success', __( 'Έγινε: το Cookie Choices δείχνει το banner σε όλους, το CookieYes απενεργοποιήθηκε και η page cache καθάρισε. Άνοιξε το site σε ιδιωτικό παράθυρο για να το δεις.', 'cookie-choices' ) ) ) );

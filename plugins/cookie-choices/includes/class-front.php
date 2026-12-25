@@ -35,7 +35,7 @@ final class CKC_Front {
 	const AGE = 15811200;
 
 	/** «Load only this» without the banner (embeds for everyone in test mode). */
-	const EMBEDS_JS = '(function(d){d.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest(".ckc-ph-load"):null;if(!t){return;}var b=t.closest(".ckc-embed"),f=b&&b.querySelector("iframe[data-ckc-src]");if(!f){return;}e.preventDefault();var s=f.getAttribute("data-ckc-src").replace("://www.youtube.com/embed","://www.youtube-nocookie.com/embed").replace("://youtube.com/embed","://www.youtube-nocookie.com/embed");if(/youtube-nocookie\\.com\\/embed|player\\.vimeo\\.com/.test(s)){s+=(s.indexOf("?")<0?"?":"&")+"autoplay=1";}f.removeAttribute("data-ckc-src");f.src=s;b.className+=" ckc-on";});}(document));';
+	const EMBEDS_JS = '(function(d){d.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest(".ckc-ph-load"):null;if(!t){return;}var b=t.closest(".ckc-embed"),f=b&&b.firstElementChild;if(!f||"IFRAME"!==f.tagName||!f.hasAttribute("data-ckc-src")||!t.parentNode||t.parentNode.parentNode!==b){return;}e.preventDefault();var s=f.getAttribute("data-ckc-src").replace("://www.youtube.com/embed","://www.youtube-nocookie.com/embed").replace("://youtube.com/embed","://www.youtube-nocookie.com/embed");if(/youtube-nocookie\\.com\\/embed|player\\.vimeo\\.com/.test(s)){s+=(s.indexOf("?")<0?"?":"&")+"autoplay=1";}f.removeAttribute("data-ckc-src");f.src=s;b.className+=" ckc-on";});}(document));';
 
 	private static $active = null;
 	private static $failed = false;
@@ -272,7 +272,7 @@ final class CKC_Front {
 			);
 			$js  = '(function(w,d){var c=' . $cfg . ',m=d.cookie.match(/(?:^|;\s*)ckc_consent=([^;]+)/),s=null,p;'
 				. 'w.dataLayer=w.dataLayer||[];w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};'
-				. 'if(m){p=decodeURIComponent(m[1]).split(".");if(4===p.length&&String(c.v)===p[0]&&(Date.now()/1e3-(+p[2]))<c.age){s={preferences:p[1].indexOf("p")>=0,statistics:p[1].indexOf("s")>=0,marketing:p[1].indexOf("m")>=0,id:p[3]};}}'
+				. 'if(m){p=decodeURIComponent(m[1]).split(".");if(4===p.length&&String(c.v)===p[0]&&/^[0-9a-f]{16}$/.test(p[3])&&(+p[2])<=Date.now()/1e3+86400&&(Date.now()/1e3-(+p[2]))<c.age){s={preferences:p[1].indexOf("p")>=0,statistics:p[1].indexOf("s")>=0,marketing:p[1].indexOf("m")>=0,id:p[3]};}}'
 				. 'w.ckcConsent=s;w.wp_consent_type="optin";w.fpgConsent=function(k){return !!(w.ckcConsent&&w.ckcConsent[k]);};'
 				. 'if("off"!==c.gcm){w.gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",functionality_storage:"denied",personalization_storage:"denied",security_storage:"granted",wait_for_update:500});w.gtag("set","ads_data_redaction",true);'
 				. 'if(s){w.gtag("consent","update",{ad_storage:s.marketing?"granted":"denied",ad_user_data:s.marketing?"granted":"denied",ad_personalization:s.marketing?"granted":"denied",analytics_storage:s.statistics?"granted":"denied",functionality_storage:s.preferences?"granted":"denied",personalization_storage:s.preferences?"granted":"denied"});}}'
@@ -337,7 +337,8 @@ final class CKC_Front {
 			return $b . '</div>';
 		};
 
-		$h  = '<div id="ckc-banner" class="ckc-banner" role="dialog" aria-modal="false" aria-labelledby="ckc-t" aria-describedby="ckc-d" lang="' . esc_attr( $lang ) . '" hidden>';
+		$h  = '<div class="ckc-root" data-ckc-root>';
+		$h .= '<div id="ckc-banner" class="ckc-banner" role="dialog" aria-modal="false" aria-labelledby="ckc-t" aria-describedby="ckc-d" lang="' . esc_attr( $lang ) . '" hidden>';
 		$h .= '<p id="ckc-t" class="ckc-title">' . esc_html( $t['title'] ) . '</p>';
 		$h .= '<div id="ckc-d" class="ckc-text">' . wp_kses( $text, array( 'a' => array( 'href' => true ) ), array( 'http', 'https' ) ) . '</div>';
 		$h .= $btns( false ) . '</div>';
@@ -428,9 +429,11 @@ final class CKC_Front {
 			'none'  => $t['id_none'],
 			'saved' => $t['saved'],
 		);
-		$h .= '<script type="application/json" id="ckc-cfg">' . wp_json_encode( $cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>';
-		$h .= '<script id="ckc-js">' . self::asset( 'front.js' ) . '</script>';
-		return $h . "\n";
+		// The config goes into the script itself: a <script type="application/json">
+		// found by id could be shadowed by an element with that id in the content.
+		$json = (string) wp_json_encode( $cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		$h   .= '<script id="ckc-js">' . str_replace( '__CKC_CFG__', $json, self::asset( 'front.js' ) ) . '</script>';
+		return $h . "</div>\n";
 	}
 
 	/** A cookie table (dialog and [ckc_cookie_list]). */

@@ -20,15 +20,16 @@ function ckc_uninstall_site(): void {
 	global $wpdb;
 
 	wp_clear_scheduled_hook( 'ckc_prune' );
+	wp_clear_scheduled_hook( 'ckc_prune_more' );
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-off uninstall cleanup.
 	$wpdb->query(
 		$wpdb->prepare(
 			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-			$wpdb->esc_like( '_transient_ckc_aui_msg_' ) . '%',
-			$wpdb->esc_like( '_transient_timeout_ckc_aui_msg_' ) . '%'
+			$wpdb->esc_like( '_transient_ckc_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_ckc_' ) . '%'
 		)
 	);
-	foreach ( array( 'ckc_settings', 'ckc_list', 'ckc_db' ) as $ckc_opt ) {
+	foreach ( array( 'ckc_settings', 'ckc_list', 'ckc_db', 'ckc_hashes', 'ckc_dropped' ) as $ckc_opt ) {
 		delete_option( $ckc_opt );
 	}
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- own table, one-off uninstall.

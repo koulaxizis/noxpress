@@ -2,18 +2,29 @@
    was held back (CKC_Block). Printed inline in the footer (no extra file,
    no third-party call); the head script (CKC_Front::head) already read the
    ckc_consent cookie into window.ckcConsent and set Consent Mode defaults.
-   ES5, no dependencies. */
-(function (w, d) {
-	var cfgEl = d.getElementById('ckc-cfg');
-	if (!cfgEl || w.ckcMain) { return; }
+   ES5, no dependencies.
+   The config is passed in by CKC_Front::markup() and every element is looked
+   up inside the plugin's own wrapper (the parent of this script), never by a
+   global id: page content comes first in the document and could otherwise
+   shadow them (DOM clobbering). */
+(function (w, d, cfg) {
+	var me = d.currentScript, root = me && me.parentNode, rs;
+	if (!root || !root.getAttribute || null === root.getAttribute('data-ckc-root')) {
+		/* A script optimizer ran us late: the real wrapper is the last one, after the content. */
+		rs = d.querySelectorAll('[data-ckc-root]');
+		root = rs.length ? rs[rs.length - 1] : null;
+	}
+	if (!cfg || !root || w.ckcMain) { return; }
 	w.ckcMain = 1;
-	var cfg = {};
-	try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
+	var V = parseInt(cfg.v, 10), AGE = parseInt(cfg.age, 10);
+	if (!(V >= 1) || !(AGE > 0 && AGE <= 31622400)) { return; }
+	if (!cfg.del || 'object' !== typeof cfg.del) { cfg.del = {}; }
 	var CATS = ['preferences', 'statistics', 'marketing'];
 	var LET = { preferences: 'p', statistics: 's', marketing: 'm' };
 	/* Theme Patcher's gate (CookieYes categories) → our categories. */
 	var TP = { necessary: 'n', functional: 'preferences', analytics: 'statistics', performance: 'statistics', advertisement: 'marketing', other: 'marketing', others: 'marketing' };
-	var banner = d.getElementById('ckc-banner'), dlg = d.getElementById('ckc-dialog'), icon = d.getElementById('ckc-icon');
+	function one(sel) { return root.querySelector(sel); }
+	var banner = one('#ckc-banner'), dlg = one('#ckc-dialog'), icon = one('#ckc-icon');
 	var last = null;
 
 	function $$(sel, root) { return Array.prototype.slice.call((root || d).querySelectorAll(sel)); }
@@ -60,8 +71,14 @@
 			run(list, i + 1);
 		}
 	}
+	/* Only a placeholder that CKC_Block::frames() made: the held iframe is its
+	   direct child, and its category one of ours (never 'n'). */
+	function held(box) {
+		var f = box && box.firstElementChild;
+		return f && 'IFRAME' === f.tagName && f.hasAttribute('data-ckc-src') ? f : null;
+	}
 	function frame(box, click) {
-		var f = box.querySelector('iframe[data-ckc-src]');
+		var f = held(box);
 		if (!f) { return; }
 		var src = f.getAttribute('data-ckc-src').replace('://www.youtube.com/embed', '://www.youtube-nocookie.com/embed').replace('://youtube.com/embed', '://www.youtube-nocookie.com/embed');
 		if (click && /youtube-nocookie\.com\/embed|player\.vimeo\.com/.test(src)) { src += (src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1'; }
@@ -71,7 +88,10 @@
 	}
 	function release(st) {
 		run($$('script[type="text/plain"][data-ckc],script[type="text/plain"][data-tp-consent][data-tp-src]').filter(function (el) { return anyAllowed(el, st); }), 0);
-		$$('.ckc-embed').forEach(function (b) { if (allowed(b.getAttribute('data-ckc'), st)) { frame(b, false); } });
+		$$('.ckc-embed').forEach(function (b) {
+			var c = b.getAttribute('data-ckc');
+			if (held(b) && CATS.indexOf(c) >= 0 && st && st[c]) { frame(b, false); }
+		});
 	}
 
 	/* ----- telling the others ----- */
@@ -129,17 +149,17 @@
 			if (old && old[CATS[k]] && !st[CATS[k]]) { revoked = true; forget(CATS[k]); }
 		}
 		st.id = id;
-		d.cookie = 'ckc_consent=' + cfg.v + '.' + (bits || '-') + '.' + t + '.' + id + '; Max-Age=' + cfg.age + '; path=/; SameSite=Lax' + ('https:' === location.protocol ? '; Secure' : '');
+		d.cookie = 'ckc_consent=' + V + '.' + (bits || '-') + '.' + t + '.' + id + '; Max-Age=' + AGE + '; path=/; SameSite=Lax' + ('https:' === location.protocol ? '; Secure' : '');
 		w.ckcConsent = st;
 		if (cfg.rest) {
 			try {
-				w.fetch(cfg.rest, { method: 'POST', credentials: 'omit', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, v: cfg.v, c: bits, h: cfg.hash, l: cfg.lang }) });
+				w.fetch(cfg.rest, { method: 'POST', credentials: 'omit', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, v: V, c: bits, h: cfg.hash, l: cfg.lang }) });
 			} catch (e) { /* the choice still counts */ }
 		}
 		show(banner, false);
 		close();
 		show(icon, true);
-		var live = d.getElementById('ckc-live');
+		var live = one('#ckc-live');
 		if (live) { live.textContent = cfg.saved; }
 		if (revoked) { location.reload(); return; }
 		tell(st);
@@ -151,7 +171,7 @@
 	function open() {
 		var st = state() || {};
 		$$('input[data-ckc-cat]', dlg).forEach(function (i) { i.checked = !!st[i.getAttribute('data-ckc-cat')]; });
-		var cid = d.getElementById('ckc-cid');
+		var cid = one('#ckc-cid');
 		if (cid) { cid.textContent = st.id || cfg.none; }
 		last = d.activeElement;
 		show(banner, false);
@@ -168,9 +188,16 @@
 	d.addEventListener('click', function (e) {
 		var t = e.target && e.target.closest ? e.target.closest('[data-ckc-act],[data-ckc-open],.ckc-ph-load') : null;
 		if (!t) { return; }
+		/* Opening the dialog is harmless from anywhere ([ckc_settings], placeholders);
+		   a choice only from our own banner and dialog. */
+		if (t.hasAttribute('data-ckc-open')) { e.preventDefault(); open(); return; }
+		if (t.className.indexOf('ckc-ph-load') >= 0) {
+			var box = t.closest('.ckc-embed');
+			if (held(box) && t.parentNode && t.parentNode.parentNode === box) { e.preventDefault(); frame(box, true); }
+			return;
+		}
+		if (!root.contains(t)) { return; }
 		e.preventDefault();
-		if (t.hasAttribute('data-ckc-open')) { open(); return; }
-		if (t.className.indexOf('ckc-ph-load') >= 0) { frame(t.closest('.ckc-embed'), true); return; }
 		var a = t.getAttribute('data-ckc-act'), s = {};
 		if ('all' === a) { choose(all(true)); } else if ('none' === a) { choose(all(false)); } else if ('set' === a) { open(); } else if ('close' === a) { close(); } else if ('save' === a) {
 			$$('input[data-ckc-cat]', dlg).forEach(function (i) { s[i.getAttribute('data-ckc-cat')] = i.checked; });
@@ -190,4 +217,4 @@
 		if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
 	}
 	w.ckcOpen = open;
-}(window, document));
+}(window, document, __CKC_CFG__));

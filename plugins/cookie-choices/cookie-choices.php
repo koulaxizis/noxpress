@@ -98,6 +98,7 @@ final class Cookie_Choices {
 		CKC_Abilities::init();
 
 		add_action( self::CRON, array( 'CKC_Log', 'prune' ) );
+		add_action( 'ckc_prune_more', array( 'CKC_Log', 'prune' ) );
 		add_action( 'init', array( __CLASS__, 'schedule' ) );
 		add_filter( 'noxpress_suite_checks', array( __CLASS__, 'suite_check' ) );
 		add_filter( 'noxpress_alert_checks', array( __CLASS__, 'alert_check' ) );
@@ -224,6 +225,7 @@ final class Cookie_Choices {
 
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( self::CRON );
+		wp_clear_scheduled_hook( 'ckc_prune_more' );
 	}
 }
 

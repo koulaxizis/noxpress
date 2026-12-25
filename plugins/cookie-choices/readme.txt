@@ -41,7 +41,7 @@ A consent banner should ask a real question: the "Reject all" button is as easy 
 
 **Consent log without personal data**
 
-Every choice is stored with a random code (also in the visitor's settings, so they can tell it to you), the time, the categories, the policy version, a hash of the banner text and the language. No IP address, browser or user. Kept 3 years or 200,000 rows (you choose), CSV export, search by code.
+Every choice is stored with a random code (also in the visitor's settings, so they can tell it to you), the time, the categories, the policy version, a hash of the banner text and the language. No IP address, browser or user. Kept 3 years or 200,000 rows (you choose), CSV export, search by code. Automated requests cannot flood it: at most 6 records a minute per visitor (counted for 60 seconds under a keyed hash of the address, never stored in the log), a site-wide limit per minute, and the records refused today are shown on the Log tab.
 
 **The cookie list**
 
