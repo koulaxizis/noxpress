@@ -3,7 +3,7 @@
  * Plugin Name:          Featured Creators
  * Plugin URI:           https://noxpress.tech
  * Description:          Μία σελίδα για κάθε δημιουργό του καταλόγου (συγγραφέα, εικονογράφο, μουσικό, σκηνοθέτη…) που συγκεντρώνει αυτόματα τα προϊόντα του ανά ρόλο από τα χαρακτηριστικά του WooCommerce. Σύνδεσμοι από τα «Επιπλέον πληροφορίες», πλαίσιο δημιουργού στο προϊόν, ευρετήριο με φίλτρο ρόλου και schema Person / ProfilePage.
- * Version:              1.3.15
+ * Version:              1.4.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -68,7 +68,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CRT_VERSION', '1.3.15' );
+define( 'CRT_VERSION', '1.4.0' );
 define( 'CRT_FILE', __FILE__ );
 define( 'CRT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'CRT_URL', plugin_dir_url( __FILE__ ) );
@@ -114,9 +114,12 @@ final class Featured_Creators {
 		require_once CRT_PATH . 'includes/class-match.php';
 		require_once CRT_PATH . 'includes/class-front.php';
 		require_once CRT_PATH . 'includes/class-schema.php';
+		require_once CRT_PATH . 'includes/class-abilities.php';
 
 		CRT_CPT::init();
 		CRT_Match::init();
+		// 1.4.0: press-list / press-add in the Abilities API (WP 6.9+).
+		CRT_Abilities::init();
 
 		// Emergency switch (Bible §14): no front-end hook at all. The blocks
 		// stay registered (empty output) so the editor keeps them valid.
