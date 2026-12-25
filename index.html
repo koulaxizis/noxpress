@@ -23,6 +23,7 @@
 <link rel="alternate" hreflang="en" href="https://noxpress.tech/" />
 <link rel="alternate" hreflang="el" href="https://noxpress.tech/el/" />
 <link rel="alternate" hreflang="x-default" href="https://noxpress.tech/" />
+<link rel="alternate" type="application/rss+xml" title="Noxpress: What’s new" href="/whatsnew/en.xml" data-i18n-attr="title:rss_title;href:rss_href" />
 <script>
 (function () {
 	'use strict';
@@ -2255,12 +2256,13 @@ section.install { padding-bottom: 120px; }
 <section class="updates-box" id="updates" aria-labelledby="updates-title">
 	<div>
 		<h2 class="section-title" id="updates-title" data-i18n="up_title">Release notes and news</h2>
-	<p data-i18n="up_text">Every release comes with its notes on GitHub, and the news of Noxpress, NULL JSFX and orOS is gathered in the Updates feed on koulaxizis.gr.</p>
+	<p data-i18n="up_text">Every release comes with its notes on GitHub, an RSS feed sums up each day’s news, and the news of Noxpress, NULL JSFX and orOS is gathered in the Updates feed on koulaxizis.gr.</p>
 	</div>
 	<div>
 	<div class="updates-actions">
 		<a class="btn-updates" href="https://github.com/koulaxizis/noxpress/releases" rel="noopener" data-i18n="up_btn">Release notes</a>
 		<a class="btn-updates" href="https://koulaxizis.gr/#updates" rel="noopener" data-i18n="up_feed">Updates on koulaxizis.gr</a>
+		<a class="btn-updates" href="/whatsnew/en.xml" type="application/rss+xml" data-i18n="up_rss" data-i18n-attr="href:rss_href">RSS feed</a>
 	</div>
 	<p class="updates-note" data-i18n="up_note">No account and no sign-up needed.</p>
 	</div>
@@ -2855,10 +2857,13 @@ section.install { padding-bottom: 120px; }
 		mk_all_btn: 'Download the combined kit (.zip, 100 MB)',
 		mk_terms: 'Free to use to present, review or write about the projects, and to show your support. Please don’t change the marks, their colours or proportions, and don’t sell the kit or products made from it. The fonts are under the SIL Open Font License. Press and interviews: <a href="mailto:koulaxizis@glarolykoi.net">koulaxizis@glarolykoi.net</a>',
 		up_title: 'Release notes and news',
-		up_text: 'Every release comes with its notes on GitHub, and the news of Noxpress, NULL JSFX and orOS is gathered in the Updates feed on koulaxizis.gr.',
+		up_text: 'Every release comes with its notes on GitHub, an RSS feed sums up each day’s news, and the news of Noxpress, NULL JSFX and orOS is gathered in the Updates feed on koulaxizis.gr.',
 		up_btn: 'Release notes',
 		up_feed: 'Updates on koulaxizis.gr',
 		up_note: 'No account and no sign-up needed.',
+		up_rss: 'RSS feed',
+		rss_title: 'Noxpress: What’s new',
+		rss_href: '/whatsnew/en.xml',
 		ft_support: 'Support Noxpress',
 		ft_work: 'Work with me',
 		ft_privacy: 'Privacy',
@@ -3440,10 +3445,13 @@ section.install { padding-bottom: 120px; }
 		mk_all_btn: 'Λήψη του ενιαίου πακέτου (.zip, 100 MB)',
 		mk_terms: 'Ελεύθερο για να παρουσιάσεις, να κάνεις κριτική ή να γράψεις για τα projects, και για να δείξεις τη στήριξή σου. Μην αλλάζεις τα σήματα, τα χρώματα ή τις αναλογίες τους και μην πουλάς το πακέτο ή προϊόντα που φτιάχνονται από αυτό. Οι γραμματοσειρές έχουν την άδεια SIL Open Font License. Για τον Τύπο και συνεντεύξεις: <a href="mailto:koulaxizis@glarolykoi.net">koulaxizis@glarolykoi.net</a>',
 		up_title: 'Σημειώσεις εκδόσεων και νέα',
-		up_text: 'Κάθε έκδοση έχει τις σημειώσεις της στο GitHub, και τα νέα των Noxpress, NULL JSFX και orOS συγκεντρώνονται στις Ενημερώσεις του koulaxizis.gr.',
+		up_text: 'Κάθε έκδοση έχει τις σημειώσεις της στο GitHub, ένα RSS feed συνοψίζει τα νέα κάθε μέρας, και τα νέα των Noxpress, NULL JSFX και orOS συγκεντρώνονται στις Ενημερώσεις του koulaxizis.gr.',
 		up_btn: 'Σημειώσεις εκδόσεων',
 		up_feed: 'Ενημερώσεις στο koulaxizis.gr',
 		up_note: 'Χωρίς λογαριασμό και χωρίς εγγραφή.',
+		up_rss: 'RSS feed',
+		rss_title: 'Noxpress: Τι νέο υπάρχει',
+		rss_href: '/whatsnew/el.xml',
 		ft_support: 'Στήριξε το Noxpress',
 		ft_work: 'Συνεργάσου μαζί μου',
 		ft_privacy: 'Απόρρητο',
