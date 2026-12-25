@@ -107,6 +107,14 @@ final class CKC_Admin_UI {
 	 * Page
 	 * =================================================================== */
 
+	/** A field of a list row in the admin's language, else the other one. */
+	private static function pick( array $row, string $key ): string {
+		$first  = 'en' === CKC_Lang::lang() ? 'en' : 'el';
+		$second = 'en' === $first ? 'el' : 'en';
+		$v      = isset( $row[ $key . '_' . $first ] ) ? (string) $row[ $key . '_' . $first ] : '';
+		return '' !== $v ? $v : ( isset( $row[ $key . '_' . $second ] ) ? (string) $row[ $key . '_' . $second ] : '' );
+	}
+
 	private static function badge( string $text, string $kind ): string {
 		return '<span class="ckc-badge ckc-badge--' . esc_attr( $kind ) . '">' . esc_html( $text ) . '</span>';
 	}
@@ -502,8 +510,8 @@ final class CKC_Admin_UI {
 						<td><code><?php echo esc_html( $c['name'] . ( 'prefix' === $c['match'] ? '*' : '' ) ); ?></code><?php echo 'cookie' !== $c['storage'] ? ' <span class="ckc-muted">' . esc_html( $c['storage'] ) . '</span>' : ''; ?></td>
 						<td><?php echo esc_html( self::cat_label( $c['category'] ) ); ?></td>
 						<td><?php echo esc_html( $c['provider'] ); ?></td>
-						<td><?php echo esc_html( '' !== $c['purpose_el'] ? $c['purpose_el'] : $c['purpose_en'] ); ?></td>
-						<td><?php echo esc_html( '' !== $c['duration_el'] ? $c['duration_el'] : $c['duration_en'] ); ?></td>
+						<td><?php echo esc_html( self::pick( $c, 'purpose' ) ); ?></td>
+						<td><?php echo esc_html( self::pick( $c, 'duration' ) ); ?></td>
 						<td class="ckc-muted"><?php echo esc_html( $from ); ?></td>
 					</tr>
 				<?php endforeach; ?>
