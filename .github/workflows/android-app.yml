@@ -4,10 +4,12 @@
 #
 #  - build (pull request ή χειροκίνητα): unit tests, lint και debug APK ως
 #    artifact του run, για δοκιμή στο κινητό πριν από το merge.
-#  - release (push στο main ή χειροκίνητα στο main): αν δεν υπάρχει ακόμα
-#    release <tag_prefix>-<versionName>, τρέχει τα unit tests, βγάζει
-#    υπογεγραμμένο <apk>.apk και το δημοσιεύει ως pre-release (beta). Στο
-#    push δεν ξανατρέχει το build: έτρεξε ήδη στο PR.
+#  - plan + release (push στο main ή χειροκίνητα στο main): αν δεν υπάρχει
+#    ακόμα release <tag_prefix>-<versionName>, το release περιμένει το
+#    Approve του Chris στο environment «release» (Bible §13, 1.241), το
+#    επιβεβαιώνει, τρέχει τα unit tests, βγάζει υπογεγραμμένο <apk>.apk και
+#    το δημοσιεύει ως pre-release (beta). Στο push δεν ξανατρέχει το build:
+#    έτρεξε ήδη στο PR. Το καλούν workflows που δίνουν actions: read.
 #
 # Υπογραφή με τα secrets SBA_* (ίδιο keystore για όλες τις εφαρμογές). Χωρίς
 # αυτά το release σταματά με μήνυμα· το debug APK βγαίνει πάντα.
@@ -107,15 +109,20 @@ jobs:
             apps/${{ inputs.app }}/app/build/test-results/
           retention-days: 7
 
-  release:
+  plan:
+    # No approval: finds the version that has no release yet.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         working-directory: apps/${{ inputs.app }}
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      skip: ${{ steps.v.outputs.skip }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -141,8 +148,53 @@ jobs:
             echo "skip=0" >> "$GITHUB_OUTPUT"
           fi
 
+  release:
+    # Bible §13, 1.241: no app release without Chris's Approve on the
+    # environment «release», the same as the plugins.
+    needs: plan
+    if: needs.plan.outputs.skip == '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        working-directory: apps/${{ inputs.app }}
+    steps:
+      - name: Confirm the Approve
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          approvals="$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals")"
+          ok="$(printf '%s' "$approvals" | jq --arg owner "$OWNER" \
+            '[.[] | select(.state == "approved" and .user.login == $owner and any(.environments[]; .name == "release"))] | length')"
+          rejected="$(printf '%s' "$approvals" | jq '[.[] | select(.state == "rejected")] | length')"
+          if [ "$ok" -lt 1 ] || [ "$rejected" -ne 0 ]; then
+            echo "::error::No Approve from $OWNER for the «release» environment on this run. Nothing was published."
+            exit 1
+          fi
+          echo "Approve by $OWNER confirmed."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Still not released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG was released meanwhile. Nothing was published."
+            exit 1
+          fi
+
       - name: Check signing secrets
-        if: steps.v.outputs.skip == '0'
         env:
           SBA_KEYSTORE_B64: ${{ secrets.SBA_KEYSTORE_B64 }}
           SBA_KEYSTORE_PASSWORD: ${{ secrets.SBA_KEYSTORE_PASSWORD }}
@@ -155,19 +207,16 @@ jobs:
           fi
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: steps.v.outputs.skip == '0'
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        if: steps.v.outputs.skip == '0'
         with:
           # Open-source caching (MIT, actions/cache), as in v4; v6 defaults to a proprietary provider.
           cache-provider: basic
 
       - name: Unit tests, signed APK and publish
-        if: steps.v.outputs.skip == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           SBA_KEYSTORE_B64: ${{ secrets.SBA_KEYSTORE_B64 }}
@@ -178,8 +227,8 @@ jobs:
           TITLE: ${{ inputs.title }}
           REQUIRES: ${{ inputs.requires }}
           CERT_HINT: ${{ inputs.cert_hint }}
-          VERSION: ${{ steps.v.outputs.version }}
-          TAG: ${{ steps.v.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
           export SBA_KEYSTORE_FILE="$RUNNER_TEMP/sba.jks"
