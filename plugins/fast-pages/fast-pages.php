@@ -3,7 +3,7 @@
  * Plugin Name:          Fast Pages
  * Plugin URI:           https://noxpress.tech
  * Description:          Page cache για επισκέπτες με έξυπνο καθάρισμα και preload από το sitemap, minify CSS / JS, lazy load εικόνων, iframes και backgrounds, YouTube με κλικ, διαστάσεις εικόνων και preload στο hover. Ο Claude το χειρίζεται μέσω Site Bridge. Χωρίς λογαριασμό και χωρίς εξωτερική υπηρεσία.
- * Version:              1.1.7
+ * Version:              1.1.8
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Author:               Christos Koulaxizis
@@ -31,7 +31,9 @@
  *  - FPG_Cache         → stores the page at the end of a visitor's view
  *                        (wrapper template, includes/template.php)
  *  - FPG_Optimize      → minify, lazy load, dimensions, YouTube, on the
- *                        stored HTML only; FPG_Vendor loads the minifier
+ *                        stored HTML; only the YouTube button on pages
+ *                        sent without caching (1.1.8); FPG_Vendor loads
+ *                        the minifier
  *  - FPG_Purge         → what to delete when content changes; the suite
  *                        hook noxpress_purge_page_cache
  *  - FPG_Preload       → background preload (sitemap), hourly upkeep
@@ -69,7 +71,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FPG_VERSION', '1.1.7' );
+define( 'FPG_VERSION', '1.1.8' );
 define( 'FPG_FILE', __FILE__ );
 define( 'FPG_PATH', plugin_dir_path( __FILE__ ) );
 define( 'FPG_URL', plugin_dir_url( __FILE__ ) );

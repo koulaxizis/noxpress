@@ -94,7 +94,7 @@
 
 .shn-dl { margin: .75em 0 1em !important; padding: 0 !important; }
 .shn-dl .shn-dl__title { font-weight: 600 !important; }
-.shn-dl .shn-dl__cutoff { font-size: .9em !important; opacity: .85; }
+.shn-dl .shn-dl__cutoff { font-size: .9em !important; }
 .shn-dl .shn-dl__cutoff[hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,7 +133,6 @@
 	clear: both !important;
 	margin: .25em 0 1em !important;
 	font-size: .9em;
-	opacity: .85;
 }
 
 .shn-parcels-order { margin: 0 0 2em; }

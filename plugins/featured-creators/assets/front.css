@@ -112,7 +112,7 @@ body.crt-creator-page #primary.content-area { width: 100% !important; max-width:
 }
 .crt-page .crt-head__id { flex: 1 1 260px !important; min-width: 0 !important; }
 .crt-page .crt-head__name { margin: 0 0 .25em !important; padding: 0 !important; }
-.crt-page .crt-head__roles { margin: 0 0 .5em !important; opacity: .8; font-size: 1.05em; }
+.crt-page .crt-head__roles { margin: 0 0 .5em !important; font-size: 1.05em; }
 
 .crt-page .crt-links {
 	display: flex !important;
@@ -139,7 +139,7 @@ body.crt-creator-page #primary.content-area { width: 100% !important; max-width:
 
 /* The product grid keeps the theme's cards; only the "In 3 formats" line is ours. */
 .crt-root .crt-products { display: block !important; clear: both !important; }
-.crt-products .crt-formats { display: block; margin: .25em 0 .5em; font-size: .85em; opacity: .8; }
+.crt-products .crt-formats { display: block; margin: .25em 0 .5em; font-size: .85em; }
 
 /* Press lists. */
 .crt-page .crt-list { display: flex !important; flex-direction: column !important; gap: .9em !important; margin: 0 !important; padding: 0 !important; }
@@ -147,7 +147,7 @@ body.crt-creator-page #primary.content-area { width: 100% !important; max-width:
 .crt-page .crt-item__thumb { flex: 0 0 auto !important; display: block !important; width: 96px !important; }
 .crt-page .crt-item__thumb img { display: block !important; float: none !important; position: static !important; width: 96px !important; max-width: none !important; height: 64px !important; object-fit: cover !important; border-radius: 4px; margin: 0 !important; }
 .crt-page .crt-item__body { display: flex !important; flex-direction: column !important; min-width: 0 !important; flex: 1 1 auto !important; }
-.crt-page .crt-item__meta { font-size: .85em; opacity: .75; }
+.crt-page .crt-item__meta { font-size: .85em; }
 .crt-page .crt-item__title { font-weight: 600; overflow-wrap: anywhere; }
 
 /* ===== Cards (box and index) ===== */
@@ -197,7 +197,7 @@ body.crt-creator-page #primary.content-area { width: 100% !important; max-width:
 .crt-root .crt-card__name { font-weight: 600; text-decoration: none; }
 .crt-root .crt-card__name:hover,
 .crt-root .crt-card__name:focus { text-decoration: underline; }
-.crt-root .crt-card__role { font-size: .9em; opacity: .8; }
+.crt-root .crt-card__role { font-size: .9em; }
 .crt-root .crt-card__bio { font-size: .9em; }
 .crt-root .crt-card__more { font-size: .9em; }
 
@@ -250,7 +250,7 @@ body.crt-creator-page #primary.content-area { width: 100% !important; max-width:
 .crt-tab .crt-tab__name a { text-decoration: none; }
 .crt-tab .crt-tab__name a:hover,
 .crt-tab .crt-tab__name a:focus { text-decoration: underline; }
-.crt-tab .crt-tab__roles { margin: 0 0 .6em !important; opacity: .8; }
+.crt-tab .crt-tab__roles { margin: 0 0 .6em !important; }
 .crt-tab .crt-tab__bio { margin: 0 0 .75em !important; }
 .crt-tab .crt-links { display: flex !important; flex-wrap: wrap !important; gap: .4em 1em !important; margin: 0 0 .75em !important; padding: 0 !important; list-style: none !important; }
 .crt-tab .crt-link { display: inline-flex !important; align-items: center !important; gap: .35em !important; text-decoration: none; white-space: nowrap; }
@@ -258,7 +258,7 @@ body.crt-creator-page #primary.content-area { width: 100% !important; max-width:
 .crt-tab .crt-link:focus span { text-decoration: underline; }
 .crt-tab .crt-tab__press { margin: 0 0 .75em !important; padding: 0 0 0 1.1em !important; }
 .crt-tab .crt-tab__press li { margin: 0 0 .3em !important; }
-.crt-tab .crt-tab__press .crt-item__meta { display: inline !important; font-size: .85em; opacity: .75; }
+.crt-tab .crt-tab__press .crt-item__meta { display: inline !important; font-size: .85em; }
 .crt-tab .crt-tab__more { margin: 0 !important; }
 
 @media (max-width: 600px) {

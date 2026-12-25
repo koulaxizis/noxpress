@@ -116,6 +116,9 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 = 1.5.0 =
 * New: two abilities for the «Στοιχεία» fields of a creator (roles text, sort name, gender), for remote tools such as Site Bridge. featured-creators/details-list (read only) lists them for the creators the user may edit, with the fields that are still empty; featured-creators/details-set sets them on one creator with the same validation as the edit screen. A filled field is never replaced unless overwrite is true, and dry_run reports what would change without writing. Permission: edit_post on that creator (details-list: edit_pages).
 
+= 1.4.1 =
+* Accessibility (Bible §14.48): secondary text that visitors see no longer fades with opacity. It keeps the theme's text colour and stands out by size or weight, so it stays above 4.5:1 contrast. WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).
+
 = 1.4.0 =
 * New: two abilities in the WordPress Abilities API (WP 6.9+), for remote tools such as Site Bridge: featured-creators/press-list (a creator's press items, read only) and featured-creators/press-add (append up to 50 press items to one creator; items whose URL the page already has are skipped, nothing is changed or removed, same validation as the edit screen). Permission: edit_post on that creator.
 

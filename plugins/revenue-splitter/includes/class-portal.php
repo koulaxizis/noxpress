@@ -40,6 +40,14 @@
  * filtered by the session's beneficiary only); portal_url(), client_ip()
  * and has_key() are public for RS_Contracts.
  *
+ * 1.28.0: one-time login links (login_link): the e-mails of RS_Documents
+ * carry a link that works once, for 72 hours, and only after a press of
+ * «Σύνδεση» on the page it opens (so a mail scanner that opens links does
+ * not use it up). It opens a session for that beneficiary; the key does not
+ * change. The link stops working when the beneficiary's e-mail changes.
+ * page_url() finds the portal page for links made outside it (background
+ * jobs, admin screens, abilities), also for «Ξέχασες το κλειδί;».
+ *
  * v1.3.8 (#1–#5): default Τρέχον έτος, multi-select προϊόντων με αναζήτηση, d/m/Y στα el (ήδη μέσω fmt_date), custom χρώμα ονόματος στο head.
  */
 
@@ -55,6 +63,8 @@ final class RS_Portal {
 
 	const RL_MAX = 5;        // αποτυχημένες προσπάθειες…
 	const RL_WIN = 900;      // …ανά 15 λεπτά.
+
+	const OL_TTL = 3 * DAY_IN_SECONDS;   // 1.28.0: one-time login links of document e-mails.
 
 	const RESET_MAX = 3;                 // v1.7.0: resets ανά δικαιούχο…
 	const RESET_WIN = HOUR_IN_SECONDS;   // …ανά ώρα.
@@ -418,7 +428,82 @@ final class RS_Portal {
 			),
 			HOUR_IN_SECONDS
 		);
-		RS_Emails::send_reset_link( $who, add_query_arg( 'rs_rk', $tok, self::portal_url() ), $email );
+		// 1.28.0: page_url(), since this runs in the background, where
+		// portal_url() has no page and gave the home page.
+		RS_Emails::send_reset_link( $who, add_query_arg( 'rs_rk', $tok, self::page_url() ), $email );
+	}
+
+	/* =====================================================================
+	 * 1.28.0: one-time login links
+	 * =================================================================== */
+
+	/**
+	 * A one-time login link for a beneficiary (72 hours). $bind is the
+	 * beneficiary's e-mail on file: when it changes, the link stops working.
+	 */
+	public static function login_link( string $who, string $bind ): string {
+		$tok = wp_generate_password( 40, false, false );
+		set_transient(
+			self::ol_slot( $tok ),
+			array(
+				'who'   => $who,
+				'email' => strtolower( $bind ),
+			),
+			self::OL_TTL
+		);
+		return add_query_arg( 'rs_ol', $tok, self::page_url() );
+	}
+
+	private static function ol_slot( string $tok ): string {
+		return 'rs_ol_' . substr( hash_hmac( 'sha256', 'ol|' . $tok, wp_salt( 'auth' ) ), 0, 40 );
+	}
+
+	private static function ol_token(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification -- the token itself is the proof; checked against the stored HMAC.
+		$raw = isset( $_REQUEST['rs_ol'] ) ? (string) wp_unslash( $_REQUEST['rs_ol'] ) : '';
+		return preg_match( '/^[A-Za-z0-9]{40}$/', $raw ) ? $raw : '';
+	}
+
+	private static function ol_request( string $tok ): ?array {
+		if ( '' === $tok ) {
+			return null;
+		}
+		$r = get_transient( self::ol_slot( $tok ) );
+		if ( ! is_array( $r ) || empty( $r['who'] ) || ! isset( $r['email'] ) ) {
+			return null;
+		}
+		$who = (string) $r['who'];
+		if ( ! class_exists( 'RS_Beneficiaries' ) || ! in_array( $who, RS_Beneficiaries::collect_names(), true )
+			|| ! hash_equals( RS_Emails::get_email( $who ), (string) $r['email'] ) ) {
+			return null;
+		}
+		return $r;
+	}
+
+	/**
+	 * The portal page: the one chosen in «RS Έγγραφα», else the first
+	 * published page with the shortcode (cached for a day). With $fallback,
+	 * the home page when there is none.
+	 */
+	public static function page_url( bool $fallback = true ): string {
+		$id = class_exists( 'RS_Documents' ) ? (int) RS_Documents::settings()['page'] : 0;
+		if ( $id > 0 && 'publish' === get_post_status( $id ) ) {
+			return (string) get_permalink( $id );
+		}
+		$found = get_transient( 'rs_portal_page' );
+		if ( false === $found || ( (int) $found > 0 && 'publish' !== get_post_status( (int) $found ) ) ) {
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one small lookup, cached for a day below.
+			$found = (int) $wpdb->get_var(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ('page','post')
+				AND ( post_content LIKE '%[author_portal%' OR post_content LIKE '%[rs_portal%' ) ORDER BY post_type = 'page' DESC, ID ASC LIMIT 1"
+			);
+			set_transient( 'rs_portal_page', $found, DAY_IN_SECONDS );
+		}
+		if ( (int) $found > 0 ) {
+			return (string) get_permalink( (int) $found );
+		}
+		return $fallback ? home_url( '/' ) : '';
 	}
 
 	/** Transient name of a reset link (1.19.2): an HMAC of the token. */
@@ -571,6 +656,34 @@ final class RS_Portal {
 				RS_Emails::notify_admin_rotation( (string) $req['who'] );
 			}
 			wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'rk', $back ) );
+			exit;
+		}
+
+		// ---------- 1.28.0: confirm a one-time login link ----------
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce ελέγχεται αμέσως παρακάτω.
+		if ( isset( $_POST['rs_portal_ol_confirm'] ) ) {
+
+			if ( ! isset( $_POST['rs_portal_ol_nonce'] )
+				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_ol_nonce'] ) ), 'rs_portal_ol' )
+				|| ! self::same_origin_post() ) {
+				return;
+			}
+			$back = self::page_url();
+			if ( self::too_many_attempts( 'login' ) ) {
+				wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'rl', $back ) );
+				exit;
+			}
+			$tok = self::ol_token();
+			$req = self::ol_request( $tok );
+			if ( null === $req ) {
+				self::record_attempt( 'login' );
+				wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'ox', $back ) );
+				exit;
+			}
+			// Once: the link is gone before the session starts.
+			delete_transient( self::ol_slot( $tok ) );
+			self::start_session( (string) $req['who'] );
+			wp_safe_redirect( $back . '#rs-docs' );
 			exit;
 		}
 
@@ -945,6 +1058,17 @@ final class RS_Portal {
 		?>
 		<div class="rs-portal">
 			<div class="rs-pt-login-center">
+				<?php $ol = self::ol_token(); ?>
+				<?php if ( '' !== $ol && null !== self::ol_request( $ol ) ) : ?>
+					<form method="post" class="rs-pt-login rs-pt-ol">
+						<?php wp_nonce_field( 'rs_portal_ol', 'rs_portal_ol_nonce' ); ?>
+						<input type="hidden" name="rs_ol" value="<?php echo esc_attr( $ol ); ?>" />
+						<p><?php esc_html_e( 'Πάτησε για να μπεις στο portal σου. Το link ισχύει μία φορά.', 'revenue-splitter' ); ?></p>
+						<button type="submit" name="rs_portal_ol_confirm" value="1"><?php esc_html_e( 'Σύνδεση', 'revenue-splitter' ); ?></button>
+					</form>
+				<?php elseif ( '' !== $ol ) : ?>
+					<p class="rs-pt-error"><?php esc_html_e( 'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο από το «Ξέχασες το κλειδί;».', 'revenue-splitter' ); ?></p>
+				<?php endif; ?>
 				<form method="post" class="rs-pt-login">
 					<?php wp_nonce_field( 'rs_portal_login', 'rs_portal_nonce' ); ?>
 
@@ -965,6 +1089,8 @@ final class RS_Portal {
 					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Αν το email υπάρχει στα αρχεία μας, θα λάβεις σε λίγα λεπτά ένα link για νέο κλειδί.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'rk' === $err ) : ?>
 					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Το νέο σου κλειδί στάλθηκε στο email σου.', 'revenue-splitter' ); ?></p>
+				<?php elseif ( 'ox' === $err ) : ?>
+					<p class="rs-pt-error"><?php esc_html_e( 'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο από το «Ξέχασες το κλειδί;».', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'rx' === $err ) : ?>
 					<p class="rs-pt-error"><?php esc_html_e( 'Το link έληξε ή χρησιμοποιήθηκε ήδη. Ζήτησε νέο από το «Ξέχασες το κλειδί;».', 'revenue-splitter' ); ?></p>
 				<?php endif; ?>
@@ -1462,6 +1588,8 @@ final class RS_Portal {
 			<?php
 			// 1.16.0: the statements already sent, as PDF.
 			RS_Profile::render_statements( $who );
+			// 1.28.0: the documents the publisher uploaded (RS_Documents).
+			RS_Documents::render_portal( $who );
 			?>
 
 			<hr class="rs-pt-sep" />
@@ -1639,6 +1767,8 @@ final class RS_Portal {
 	background: #101218; border: 1px solid #2b2e36; border-radius: 8px; padding: 24px 28px;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
 .rs-portal *, .rs-portal *::before, .rs-portal *::after { box-sizing: border-box; }
+.rs-portal .rs-docs-year { margin: 0.9em 0 0.2em; color: #c9c3ec; font-size: 0.95em; }
+.rs-pt-ol { margin-bottom: 1.2em; }
 .rs-pt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1em; }
 .rs-portal h3 { color: #f6f4ff; }
 

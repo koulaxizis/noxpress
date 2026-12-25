@@ -206,7 +206,6 @@ li.product:has(.wsh-wrap--over) {
 	line-height: 1.2 !important;
 	text-align: center !important;
 }
-.wsh-root.wsh-count.is-empty .wsh-count__n { opacity: 0.6; }
 
 /* ===== Toast ===== */
 .wsh-root.wsh-toast {
@@ -298,9 +297,8 @@ li.product:has(.wsh-wrap--over) {
 .wsh-root .wsh-drop {
 	display: block !important;
 	font-size: 0.85em;
-	opacity: 0.8;
 }
-.wsh-root .wsh-drop { color: #007017 !important; opacity: 1; }
+.wsh-root .wsh-drop { color: #007017 !important; }
 .wsh-root .wsh-c-stock .stock { display: block !important; margin: 0 !important; }
 
 .wsh-root .wsh-remove {
@@ -388,7 +386,7 @@ li.product:has(.wsh-wrap--over) {
 	text-decoration: none !important;
 }
 .wsh-root .wsh-lists__tabs .is-current a { border-bottom-color: currentColor !important; font-weight: 600; }
-.wsh-root .wsh-lists__n { display: inline !important; opacity: 0.6; font-size: 0.85em; }
+.wsh-root .wsh-lists__n { display: inline !important; font-size: 0.85em; }
 .wsh-root .wsh-lists__manage { display: block !important; margin: 10px 0 0 !important; }
 .wsh-root .wsh-lists__manage summary { display: list-item !important; cursor: pointer; text-decoration: underline; }
 .wsh-root .wsh-lists__form {

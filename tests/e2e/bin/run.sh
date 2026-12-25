@@ -24,6 +24,13 @@ for slug in "$@"; do
 	[ -f "$WP_DIR/wp-content/plugins/$slug/$slug.php" ] || { echo "Unknown plugin: $slug"; exit 2; }
 done
 
+# What a plugin may leave outside the database (page cache, drop-ins, extra
+# must-use plugins) goes too, so the next plugin starts from the same shop.
+clean_files() {
+	rm -rf "$WP_DIR/wp-content/cache" "$WP_DIR/wp-content/advanced-cache.php" "$WP_DIR/wp-content/object-cache.php" "$WP_DIR/wp-content/db.php"
+	find "$WP_DIR/wp-content/mu-plugins" -mindepth 1 -not -name noxpress-e2e.php -exec rm -rf {} + 2>/dev/null
+}
+
 mkdir -p "$TMP/results"
 rm -f "$TMP/results/"*"-$NOX_E2E_ENV.jsonl"
 cd "$E2E"
@@ -36,12 +43,6 @@ NOX_E2E_BASELINE=1 NOX_E2E_PLUGINS= npx playwright test || { echo "The bare shop
 echo "::endgroup::"
 
 fail=0
-# What a plugin may leave outside the database (page cache, drop-ins, extra
-# must-use plugins) goes too, so the next plugin starts from the same shop.
-clean_files() {
-	rm -rf "$WP_DIR/wp-content/cache" "$WP_DIR/wp-content/advanced-cache.php" "$WP_DIR/wp-content/object-cache.php" "$WP_DIR/wp-content/db.php"
-	find "$WP_DIR/wp-content/mu-plugins" -mindepth 1 -not -name noxpress-e2e.php -exec rm -rf {} + 2>/dev/null
-}
 
 # File label of a run: the slugs joined with "+", or, when that would be
 # too long for a file name (many plugins together), "together-<n>-plugins".

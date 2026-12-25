@@ -136,7 +136,7 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 
 = 1.8.1 =
 * Fix: the sales CSV passes every fputcsv() argument, so PHP 8.4 prints no deprecation notice into the file.
-* Tested up to WordPress 7.1 and WooCommerce 11.2.
+* Tested up to WordPress 7.2 and WooCommerce 11.4.
 
 = 1.8.0 =
 * New: Noxpress Core 1.2.0 adds Install all, Update all and Uninstall all to the Noxpress hub. Each opens a checklist to confirm and then works one plugin at a time through WordPress's own installer, with the usual sha256 and signature check. Install all follows the update channel and does not activate unless ticked; Uninstall all deactivates and deletes (each plugin's own uninstall runs), needs a typed word, and leaves Site Bridge and Data Migrator unticked by default.

@@ -3,12 +3,12 @@
  * Plugin Name:          Product Bundles
  * Plugin URI:           https://noxpress.tech
  * Description:          Πακέτα προϊόντων για το WooCommerce: νέος τύπος προϊόντος «Πακέτο» με προϊόντα (και επιλογή μεγέθους από τον πελάτη), έκπτωση % ή τελική τιμή, τιμή και διαθεσιμότητα από τα προϊόντα. Στην παραγγελία μπαίνει κάθε προϊόν με το δικό του απόθεμα, ΦΠΑ και ποσοστά, και η έκπτωση φαίνεται ως έκπτωση στα Revenue Splitter, Store Pulse και WooCommerce.
- * Version:              1.3.6
+ * Version:              1.3.7
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 8.8
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -83,7 +83,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PBN_VERSION', '1.3.6' );
+define( 'PBN_VERSION', '1.3.7' );
 define( 'PBN_FILE', __FILE__ );
 define( 'PBN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PBN_URL', plugin_dir_url( __FILE__ ) );

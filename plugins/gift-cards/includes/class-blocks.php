@@ -153,6 +153,6 @@ final class GFC_Blocks {
 			) . ';',
 			'before'
 		);
-		wp_add_inline_style( 'wc-blocks-style', '.gfc-b{margin:0 0 12px}.gfc-b__line{display:flex;gap:8px}.gfc-b__line input{flex:1;min-width:0;text-transform:uppercase;padding:8px}.gfc-b__msg{font-size:.9em;margin:6px 0 0}.gfc-b__msg.is-error{color:#cc1818}.gfc-b__row{display:flex;justify-content:space-between;gap:8px;margin:6px 0 0}.gfc-b__row small{display:block;opacity:.75}.gfc-b__x{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;font-size:.85em}' );
+		wp_add_inline_style( 'wc-blocks-style', '.gfc-b{margin:0 0 12px}.gfc-b__line{display:flex;gap:8px}.gfc-b__line input{flex:1;min-width:0;text-transform:uppercase;padding:8px}.gfc-b__msg{font-size:.9em;margin:6px 0 0}.gfc-b__msg.is-error{color:#cc1818}.gfc-b__row{display:flex;justify-content:space-between;gap:8px;margin:6px 0 0}.gfc-b__row small{display:block}.gfc-b__x{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;font-size:.85em}' );
 	}
 }

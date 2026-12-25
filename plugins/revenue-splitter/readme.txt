@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.27.2
+Stable tag: 1.28.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,15 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.28.0 =
+* New «RS Έγγραφα» screen and «Τα έγγραφά σου» section in the Author Portal: the publisher uploads the documents it issues to each beneficiary (τίτλος κτήσης, payment receipt, other; PDF, JPG or PNG up to 10 MB, with date, optional amount and title) and the beneficiary sees only their own, grouped by year. Files live in a private folder (index.php, .htaccess and web.config deny, unguessable HMAC names) and are served only by PHP to the signed-in owner or to shop managers, never through a media URL.
+* E-mail on upload: «a new document is in your portal», without the file, with a one-time login link (72 hours, used once, after a «Σύνδεση» press; the portal key does not change). A document is never e-mailed twice, and the same file for the same beneficiary is refused as a duplicate.
+* Past documents: bulk import from a ZIP with manifest.csv (check first, no e-mails), then one summary e-mail per beneficiary, once, from a button.
+* Test mode, on until turned off: every e-mail goes only to the test address (default the site's admin address) and the real e-mail stays pending for «Στείλε τα εκκρεμή». Every attempt is logged with the address masked.
+* New abilities `revenue-splitter/document-add` (url to a short-lived HTTPS link, or content_base64 up to 2 MB; dry run) and `revenue-splitter/documents` (read only).
+* Fix: the «Ξέχασες το κλειδί;» e-mail linked to the home page instead of the portal page, because it is sent in the background. Links made outside the portal now find the portal page (or the page chosen in «RS Έγγραφα»).
+* Privacy: the documents are listed in the personal data export and kept by the eraser as tax records. Uninstall removes them and their folder.
 
 = 1.27.2 =
 * Noxpress Core 1.7.0: one mode (off, test, live) for every suite plugin, and a read-only «Suite status» panel in the hub for administrators (mode, latest PHP error from the plugin's folder, missing settings), also as the ability noxpress/suite-status.

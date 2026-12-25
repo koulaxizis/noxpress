@@ -5,8 +5,8 @@
 .hms-stats li.hms-stats__item{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:0;list-style:none}
 .hms-stats li.hms-stats__item::before{content:none}
 .hms-stats .hms-stats__num{display:block;font-size:clamp(2.2rem,5vw,3.25rem);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hms-stats .hms-stats__pre{font-size:.45em;font-weight:600;vertical-align:middle;opacity:.8}
-.hms-stats .hms-stats__label{display:block;font-size:1rem;line-height:1.4;opacity:.8}
+.hms-stats .hms-stats__pre{font-size:.45em;font-weight:600;vertical-align:middle}
+.hms-stats .hms-stats__label{display:block;font-size:1rem;line-height:1.4}
 .hms-stats.hms-stats--small{margin-top:0;padding:24px 16px 40px}
 .hms-stats+.hms-stats--small{border-top:0;padding-top:0}
 .hms-stats--small ul.hms-stats__list{display:flex;flex-wrap:wrap;justify-content:center;gap:20px 8px}

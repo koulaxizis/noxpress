@@ -39,7 +39,7 @@ if ( $card && '' !== $code ) :
 <p><strong><?php echo esc_html( $expires ); ?></strong></p>
 	<?php endif; ?>
 <p><a href="<?php echo esc_url( $shop ); ?>" style="display:inline-block;padding:10px 18px;background:<?php echo esc_attr( $gfc_base ); ?>;color:#ffffff;text-decoration:none;border-radius:4px;"><?php echo esc_html( $shop_t ); ?></a></p>
-<p style="font-size:12px;opacity:.8;"><?php echo esc_html( $keep ); ?></p>
+<p style="font-size:12px;"><?php echo esc_html( $keep ); ?></p>
 	<?php
 endif;
 

@@ -607,6 +607,6 @@ final class IVD_Checkout {
 		}
 		wp_register_style( 'ivd-front', false, array(), IVD_VERSION );
 		wp_enqueue_style( 'ivd-front' );
-		wp_add_inline_style( 'ivd-front', '#ivd-box{margin:1em 0 0;clear:both}#ivd-box .ivd-type label.radio,#ivd-box .ivd-type input{display:inline-block;margin-right:.4em}#ivd-box .ivd-type label.radio{margin-right:1.2em}#ivd-box .ivd-fields::after{content:"";display:table;clear:both}#ivd-box .ivd-help{font-size:.9em;opacity:.85}' );
+		wp_add_inline_style( 'ivd-front', '#ivd-box{margin:1em 0 0;clear:both}#ivd-box .ivd-type label.radio,#ivd-box .ivd-type input{display:inline-block;margin-right:.4em}#ivd-box .ivd-type label.radio{margin-right:1.2em}#ivd-box .ivd-fields::after{content:"";display:table;clear:both}#ivd-box .ivd-help{font-size:.9em}' );
 	}
 }
