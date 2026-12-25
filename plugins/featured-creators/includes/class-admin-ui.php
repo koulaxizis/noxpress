@@ -777,7 +777,7 @@ final class CRT_Admin_UI {
 					<tr><td><code>[nox_creators]</code> · <code>[nox_creators role="pa_…"]</code></td><td><?php esc_html_e( 'Το ευρετήριο των δημιουργών, προαιρετικά με προεπιλεγμένο ρόλο.', 'featured-creators' ); ?></td></tr>
 					<tr><td><code>[nox_creator_box]</code> · <code>[nox_creator_box id="123"]</code></td><td><?php esc_html_e( 'Το πλαίσιο δημιουργών του τρέχοντος ή ενός συγκεκριμένου προϊόντος.', 'featured-creators' ); ?></td></tr>
 					<tr><td><?php esc_html_e( 'Μπλοκ', 'featured-creators' ); ?></td><td><?php esc_html_e( '«Δημιουργοί», «Πλαίσιο δημιουργών» και «Σελίδα δημιουργού» (για block themes).', 'featured-creators' ); ?></td></tr>
-					<tr><td><?php esc_html_e( 'Φίλτρα και actions', 'featured-creators' ); ?></td><td><code>crt_text</code> · <code>crt_creator_changed</code> · <code>crt_get_creators()</code></td></tr>
+					<tr><td><?php esc_html_e( 'Φίλτρα και actions', 'featured-creators' ); ?></td><td><code>crt_text</code> · <code>crt_creator_changed</code> · <code>crt_details_changed</code> · <code>crt_get_creators()</code></td></tr>
 				</tbody>
 			</table>
 		</div>
