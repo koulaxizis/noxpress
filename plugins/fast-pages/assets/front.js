@@ -1,5 +1,7 @@
 /* Fast Pages: lazy CSS backgrounds, YouTube on click, and (1.1.0) the HD
-   player loaded when its button is on screen (inline in optimized pages only). */
+   player loaded when its button is on screen. 1.1.8: that early load
+   happens only with Marketing consent (CookieYes, the WP Consent API or
+   window.fpgConsent); without it the HD button waits for a click. */
 (function () {
 	if (window.fpgFront) { return; }
 	window.fpgFront = 1;
@@ -52,6 +54,34 @@
 		var t = ev.target;
 		if (t && t.classList && t.classList.contains('fpg-yt-img')) { thumb(t); }
 	}, true);
+	/* Marketing consent for YouTube, read again on every call. Anything
+	   unclear = no consent, so the button waits for a click. */
+	function cookie(name) {
+		var m = d.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+		if (!m) { return null; }
+		try { return decodeURIComponent(m[1]); } catch (e) { return null; }
+	}
+	function consent() {
+		try {
+			if (typeof window.fpgConsent === 'function') { return window.fpgConsent('marketing') === true; }
+			/* WP Consent API, only with an opt-in banner: without one it says yes to everything. */
+			if (typeof window.wp_has_consent === 'function' && window.wp_consent_type === 'optin') {
+				return window.wp_has_consent('marketing') === true;
+			}
+			/* CookieYes 3.x: cookieyes-consent=consent:yes,...,advertisement:yes */
+			var v = cookie('cookieyes-consent');
+			if (v !== null) { return /(?:^|,)advertisement:yes(?:,|$)/.test(v); }
+			/* CookieYes legacy (Cookie Law Info) */
+			if (cookie('viewed_cookie_policy') === 'yes') { return cookie('cookielawinfo-checkbox-advertisement') === 'yes'; }
+		} catch (e) { /* no consent */ }
+		return false;
+	}
+	var seen = [];
+	function early() {
+		if (!seen.length || !consent()) { return; }
+		var list = seen; seen = [];
+		for (var i = 0; i < list.length; i++) { if (list[i].parentNode) { player(list[i], false); } }
+	}
 	function hd() {
 		var els = d.querySelectorAll('button.fpg-yt-hd'), i;
 		if (!els.length) { return; }
@@ -62,10 +92,16 @@
 		if (!('IntersectionObserver' in window)) { return; }
 		var io = new IntersectionObserver(function (list) {
 			list.forEach(function (e) {
-				if (e.isIntersecting) { io.unobserve(e.target); player(e.target, false); }
+				if (e.isIntersecting) { io.unobserve(e.target); seen.push(e.target); }
 			});
+			early();
 		}, { rootMargin: '200px 0px' });
 		for (i = 0; i < els.length; i++) { io.observe(els[i]); }
+		/* A choice made on this page: load the players already seen. */
+		var later = function () { setTimeout(early, 0); };
+		d.addEventListener('cookieyes_consent_update', later);
+		d.addEventListener('wp_listen_for_consent_change', later);
+		d.addEventListener('fpg_consent_change', later);
 	}
 	function ready() { bgs(); hd(); }
 	if (d.readyState === 'loading') { d.addEventListener('DOMContentLoaded', ready); } else { ready(); }
