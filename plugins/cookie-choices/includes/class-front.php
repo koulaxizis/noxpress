@@ -217,8 +217,8 @@ final class CKC_Front {
 		 * @param array  $t
 		 * @param string $lang 'el' | 'en'
 		 */
-		$f = apply_filters( 'ckc_texts', $t, $lang );
-		return is_array( $f ) ? array_merge( $t, $f ) : $t;
+		$f = (array) apply_filters( 'ckc_texts', $t, $lang );
+		return array_merge( $t, $f );
 	}
 
 	/** Short hash of what the banner says (stored with each consent). */

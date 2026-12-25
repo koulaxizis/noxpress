@@ -539,8 +539,8 @@ final class CKC_Admin_UI {
 		$urls = array( home_url( '/' ) );
 		if ( function_exists( 'wc_get_page_permalink' ) ) {
 			foreach ( array( 'shop', 'cart', 'myaccount' ) as $p ) {
-				$u = wc_get_page_permalink( $p );
-				if ( is_string( $u ) && '' !== $u ) {
+				$u = (string) wc_get_page_permalink( $p );
+				if ( '' !== $u ) {
 					$urls[] = $u;
 				}
 			}
@@ -884,7 +884,7 @@ final class CKC_Admin_UI {
 	/** Purges the page cache after a change visitors see. */
 	private static function purge(): void {
 		try {
-			if ( class_exists( 'Noxpress_Core' ) && method_exists( 'Noxpress_Core', 'purge_page_cache' ) ) {
+			if ( class_exists( 'Noxpress_Core' ) ) {
 				Noxpress_Core::purge_page_cache();
 			}
 		} catch ( \Throwable $e ) {

@@ -234,8 +234,7 @@ final class CKC_List {
 
 	private static function url( array $a, string $k ): string {
 		$v = self::str( $a, $k, 500 );
-		$v = esc_url_raw( $v, array( 'http', 'https' ) );
-		return is_string( $v ) ? $v : '';
+		return esc_url_raw( $v, array( 'http', 'https' ) );
 	}
 
 	/** One cookie row, every field present. */
@@ -498,7 +497,7 @@ final class CKC_List {
 		$n    = 0;
 		while ( ( $line = fgetcsv( $fh, 0, $sep, '"', '' ) ) !== false && $n < self::MAX_COOKIES ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 			++$n;
-			if ( ! is_array( $line ) || array( null ) === $line ) {
+			if ( array( null ) === $line ) {
 				continue;
 			}
 			$row = array();
