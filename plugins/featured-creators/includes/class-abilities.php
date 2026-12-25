@@ -220,7 +220,7 @@ final class CRT_Abilities {
 
 		$out            = self::summary( $id );
 		$out['added']   = count( $added );
-		$out['skipped'] = array_values( $skipped );
+		$out['skipped'] = $skipped;
 		$out['invalid'] = max( 0, $invalid );
 		$out['total']   = count( $old ) + count( $added );
 		return $out;
