@@ -20,7 +20,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 - [Product Feed](https://noxpress.tech/#product-feed): Product feeds for Google Merchant Center, Skroutz, BestPrice, the Meta catalog and CSV: one static file per feed with a fixed URL, background refresh, GTIN / ISBN, publisher, pre-orders, a check before publishing and an import from CTX Feed. (beta 1.0.12)
 - [Product Formats](https://noxpress.tech/#product-formats): Links the formats of a work (print, e-book, audiobook, film) with an "Available formats" block. (stable 1.6.0, beta 1.6.5)
 - [Product Tabs](https://noxpress.tech/#product-tabs): Extra tabs on the product page, per product and shared by category, tag or product type, videos that load only on a click, one order for every tab, and an import from Custom Product Tabs for WooCommerce. (beta 1.0.13)
-- [Shop Filters](https://noxpress.tech/#shop-filters): Lean product filters for classic themes, with value groups for attributes. (stable 1.3.10, beta 1.3.15)
+- [Shop Filters](https://noxpress.tech/#shop-filters): Lean product filters for classic themes, with value groups for attributes. (stable 1.3.10, beta 1.3.16)
 - [Smart Formatter](https://noxpress.tech/#smart-formatter): Bulk formatting of product texts with preview, dry run and undo. (beta 1.5.14)
 - [Theme Patcher](https://noxpress.tech/#theme-patcher): Fixes classic WooCommerce themes without a child theme and without editing their files. (stable 1.10.1, beta 1.10.6)
 - [Variation Picker](https://noxpress.tech/#variation-picker): Swatches for variations: colors, images and buttons, a size guide and swatches on shop cards. (stable 1.2.0, beta 1.2.5)
@@ -45,7 +45,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 ## Money & reports
 
 - [Production Ledger](https://noxpress.tech/#production-ledger): Costs and net result per product: production by category, shipping, consumables and payment fees spread over the month's orders, creator payouts, general expenses, break-even, CSV and a feed for orOS Budget. (stable 1.4.0, beta 1.4.5)
-- [Revenue Splitter](https://noxpress.tech/#revenue-splitter): Revenue split per beneficiary, VAT, ledger and beneficiary portal. (stable 1.21.0, beta 1.27.2)
+- [Revenue Splitter](https://noxpress.tech/#revenue-splitter): Revenue split per beneficiary, VAT, ledger and beneficiary portal. (stable 1.21.0, beta 1.28.0)
 - [Store Pulse](https://noxpress.tech/#store-pulse): Your store at a glance: orders, refunds, stock and amounts owed. (stable 1.11.0, beta 1.11.5)
 
 ## Publishing & creators
