@@ -180,7 +180,7 @@ build_zip() {
 }
 
 publish_one() {
-  local tag="$1" code version slug name id state
+  local tag="$1" code version slug name id state try
   code="$(printf '%s' "$tag" | cut -d- -f2)"
   version="${tag#nox-"${code}"-}"
   slug="$(slug_of "$code")"
@@ -213,7 +213,13 @@ publish_one() {
     --title "$name $version (beta)" \
     --notes-file notes.md \
     --prerelease
-  id="$(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id" | head -n1)"
+  # The list API can lag a few seconds behind a new draft: look again before giving up.
+  id=''
+  for try in 1 2 3 4 5 6; do
+    id="$(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id" | head -n1)"
+    [ -n "$id" ] && break
+    sleep $((try * 5))
+  done
   if [ -z "$id" ]; then
     echo "::error::The draft of $tag was not found after it was made."
     exit 1
