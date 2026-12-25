@@ -98,6 +98,8 @@ $rs_uninstall_options = array(
 	'rs_docs_log',
 	'rs_docs_summary',
 	'rs_docs_secret',
+	'rs_docs_vault',         // 1.28.1: files of 1.28.0 wrapped (RS_Vault).
+	'rs_profile_vault',      // 1.28.1: photos wrapped (RS_Vault).
 	// rs_docs_dir is deleted after its folder, below.
 );
 
@@ -126,7 +128,7 @@ if ( preg_match( '/^[0-9a-f]{12}$/', $rs_docs_suffix ) && empty( $rs_docs_up['er
 	if ( is_dir( $rs_docs_dir ) && ! is_link( $rs_docs_dir ) ) {
 		foreach ( (array) scandir( $rs_docs_dir ) as $rs_f ) {
 			$rs_f = (string) $rs_f;
-			if ( ( in_array( $rs_f, array( 'index.php', '.htaccess', 'web.config' ), true ) || preg_match( '/^[0-9a-f]{32}\.(pdf|jpg|png)$/', $rs_f ) || preg_match( '/^probe-[0-9a-f]{8}\.txt$/', $rs_f ) ) && is_file( $rs_docs_dir . '/' . $rs_f ) ) {
+			if ( ( in_array( $rs_f, array( 'index.php', '.htaccess', 'web.config' ), true ) || preg_match( '/^[0-9a-f]{32}\.(pdf|jpg|png)(\.php)?$/', $rs_f ) || preg_match( '/^probe-[0-9a-f]{8}\.txt(\.php)?$/', $rs_f ) ) && is_file( $rs_docs_dir . '/' . $rs_f ) ) {
 				wp_delete_file( $rs_docs_dir . '/' . $rs_f );
 			}
 		}
@@ -146,7 +148,7 @@ if ( empty( $rs_up['error'] ) && ! empty( $rs_up['basedir'] ) ) {
 	if ( is_dir( $rs_dir ) && ! is_link( $rs_dir ) ) {
 		foreach ( (array) scandir( $rs_dir ) as $rs_f ) {
 			$rs_f = (string) $rs_f;
-			if ( ( 'index.php' === $rs_f || '.htaccess' === $rs_f || preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)$/', $rs_f ) ) && is_file( $rs_dir . '/' . $rs_f ) ) {
+			if ( ( 'index.php' === $rs_f || '.htaccess' === $rs_f || preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)(\.php)?$/', $rs_f ) ) && is_file( $rs_dir . '/' . $rs_f ) ) {
 				wp_delete_file( $rs_dir . '/' . $rs_f );
 			}
 		}
@@ -226,7 +228,7 @@ $rs_transient_prefixes = array(
 	'rs_dl_',                    // 1.16.0: cached portal download counts.
 	'rs_ol_',                    // 1.28.0: one-time login links (document e-mails).
 	'rs_docs_msg_',              // 1.28.0: PRG notices (documents).
-	'rs_docs_probe',             // 1.28.0: documents folder check.
+	'rs_docs_probe',             // 1.28.0: documents folder check (1.28.1: rs_docs_probe2).
 	'rs_portal_page',            // 1.28.0: cached portal page id.
 	'rs_block_checkout_warned_', // Blocks-checkout warning suppression flags.
 );
