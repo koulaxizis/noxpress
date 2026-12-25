@@ -2,10 +2,11 @@
 # beta releases into stable ones in one run, instead of unticking «Set as a
 # pre-release» on each release page by hand.
 #
-# Only Chris runs it: Actions → «Promote to stable» → Run workflow, with the
-# tags he has said "stable" for, e.g. `nox-bf-1.15.0 nox-hc-1.1.10`
-# (spaces, commas or new lines between them). Any other actor is refused.
-# Claude never runs it and never approves it.
+# Started with the tags Chris has said "stable" for, e.g.
+# `nox-bf-1.15.0 nox-hc-1.1.10` (spaces, commas or new lines between them),
+# from the owner's account only; any other actor is refused. Since Bible
+# 1.240 Claude starts it once Chris says "stable" and sends him the run's
+# link; only Chris approves it, and nothing changes without his Approve.
 #
 # Betas are made by «Release plugin» (release.yml), which since Bible 1.238
 # waits for an Approve on the same environment «release», so Chris sets up
@@ -18,8 +19,8 @@
 #           run stops here. A dry run (default on) also ends here.
 #  promote  Runs only after Chris presses Approve on the run page (GitHub
 #           environment «release»: Chris is the only reviewer, main only,
-#           no admin bypass). Approve from a browser: the GitHub mobile app
-#           shows no Approve button. Before changing anything it confirms
+#           no admin bypass). Approve in the GitHub app if it shows the
+#           button, otherwise in a browser. Before changing anything it confirms
 #           that the Approve was given by the repo owner for this run, and
 #           reads every release again: if any tag is gone, became a draft or
 #           is already stable since the check, it stops and changes nothing.
@@ -125,7 +126,7 @@ jobs:
               if [ "$DRY_RUN" = "true" ]; then
                 echo "**Dry run:** nothing was changed and no Approve is asked."
               else
-                echo "**Waiting for Approve.** Open this run in a browser (the GitHub mobile app has no Approve button): $RUN_URL"
+                echo "**Waiting for Approve.** Open this run (GitHub app, or a browser if the app shows no Approve button): $RUN_URL"
                 echo "Review deployments → tick «release» → Approve and deploy. Reject changes nothing."
               fi
             fi

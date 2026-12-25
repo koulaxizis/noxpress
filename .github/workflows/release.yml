@@ -159,7 +159,7 @@ jobs:
             else
               for tag in $tags; do echo "- $tag: ready, waiting for Approve"; done
               echo
-              echo "**Waiting for Approve.** Open this run in a browser (the GitHub mobile app has no Approve button): $RUN_URL"
+              echo "**Waiting for Approve.** Open this run (GitHub app, or a browser if the app shows no Approve button): $RUN_URL"
               echo "Review deployments → tick «release» → Approve and deploy. Reject publishes nothing."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
