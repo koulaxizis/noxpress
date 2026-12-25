@@ -1,6 +1,6 @@
 {
-  "display": 3258,
-  "total": 3258,
+  "display": 3259,
+  "total": 3259,
   "offset": 5,
   "updated": "2026-12-25",
   "assets": {
@@ -4222,7 +4222,7 @@
     },
     "933867050": {
       "file": "nox-ti-1.0.17/trade-feed-import.zip",
-      "count": 2
+      "count": 3
     },
     "933867403": {
       "file": "nox-li-1.0.14/lean-images.zip",
@@ -4332,7 +4332,7 @@
   "android": {
     "gr.koulaxizis.apps": {
       "estimate": 10,
-      "github": 658,
+      "github": 659,
       "manager": 15
     },
     "net.glarolykoi.android": {
@@ -4594,7 +4594,7 @@
     "tech.nulljsfx.remote.daws": {
       "estimate": 12,
       "fdroid": 2,
-      "github": 207,
+      "github": 208,
       "manager": 16
     },
     "tech.nulljsfx.remote.mixers": {
