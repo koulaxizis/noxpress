@@ -75,6 +75,7 @@ slug_of() {
     dr) echo discount-rules ;;
     vl) echo visitor-language ;;
     sa) echo site-alerts ;;
+    cc) echo cookie-choices ;;
     *) return 1 ;;
   esac
 }

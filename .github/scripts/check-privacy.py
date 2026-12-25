@@ -53,6 +53,8 @@ REQUIRED = {
     'site-bridge': ('policy',),
     'visitor-language': ('policy',),
     'site-alerts': ('policy',),
+    # Consent log: a random code, no IP, user agent, user or email (§24).
+    'cookie-choices': ('policy',),
 }
 
 # Being completed in open work (compliance audit 2026-11): warnings only.
