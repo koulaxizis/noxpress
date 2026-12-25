@@ -1,4 +1,4 @@
-# Promote to stable (Bible §13, 1.213, Approve since 1.237): turns tested
+# Promote to stable (Bible §13, 1.213; Approve since 1.237): turns tested
 # beta releases into stable ones in one run, instead of unticking «Set as a
 # pre-release» on each release page by hand.
 #
@@ -7,8 +7,9 @@
 # (spaces, commas or new lines between them). Any other actor is refused.
 # Claude never runs it and never approves it.
 #
-# Betas are not touched here: they still release automatically on merge
-# (release.yml). Only this stable step waits for an Approve.
+# Betas are made by «Release plugin» (release.yml), which since Bible 1.238
+# waits for an Approve on the same environment «release», so Chris sets up
+# GitHub once for both.
 #
 # Two jobs:
 #  check    No approval needed, changes nothing. Checks every tag (format
@@ -16,7 +17,7 @@
 #           lists which ones would become stable. If one tag is wrong, the
 #           run stops here. A dry run (default on) also ends here.
 #  promote  Runs only after Chris presses Approve on the run page (GitHub
-#           environment «stable»: Chris is the only reviewer, main only,
+#           environment «release»: Chris is the only reviewer, main only,
 #           no admin bypass). Approve from a browser: the GitHub mobile app
 #           shows no Approve button. Before changing anything it confirms
 #           that the Approve was given by the repo owner for this run, and
@@ -125,7 +126,7 @@ jobs:
                 echo "**Dry run:** nothing was changed and no Approve is asked."
               else
                 echo "**Waiting for Approve.** Open this run in a browser (the GitHub mobile app has no Approve button): $RUN_URL"
-                echo "Review deployments → tick «stable» → Approve and deploy. Reject changes nothing."
+                echo "Review deployments → tick «release» → Approve and deploy. Reject changes nothing."
               fi
             fi
           } >> "$GITHUB_STEP_SUMMARY"
@@ -149,7 +150,7 @@ jobs:
       && needs.check.outputs.tags != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: stable
+    environment: release
     permissions:
       contents: write
       actions: write
@@ -164,15 +165,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 1. The Approve: given for this run, for the «stable» environment,
+          # 1. The Approve: given for this run, for the «release» environment,
           #    by the repo owner, and nobody rejected it. Without it (for
           #    example the environment has no reviewer yet) nothing changes.
           approvals="$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals")"
           ok="$(printf '%s' "$approvals" | jq --arg owner "$OWNER" \
-            '[.[] | select(.state == "approved" and .user.login == $owner and any(.environments[]; .name == "stable"))] | length')"
+            '[.[] | select(.state == "approved" and .user.login == $owner and any(.environments[]; .name == "release"))] | length')"
           rejected="$(printf '%s' "$approvals" | jq '[.[] | select(.state == "rejected")] | length')"
           if [ "$ok" -lt 1 ] || [ "$rejected" -ne 0 ]; then
-            echo "::error::No Approve from $OWNER for the «stable» environment on this run. Nothing was changed."
+            echo "::error::No Approve from $OWNER for the «release» environment on this run. Nothing was changed."
             exit 1
           fi
           echo "Approve by $OWNER confirmed."

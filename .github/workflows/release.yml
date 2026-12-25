@@ -3,7 +3,8 @@
 # Πότε τρέχει:
 #  - push στο main που αλλάζει κάτι στο plugins/ → για κάθε plugin της
 #    λίστας AUTO, αν δεν υπάρχει ακόμα release για την έκδοση του header
-#    του, το φτιάχνει (ανέβασε το Version: και κάνε merge — τίποτα άλλο).
+#    του, το ετοιμάζει (ανέβασε το Version: και κάνε merge) και περιμένει
+#    το Approve του Chris πριν το δημοσιεύσει.
 #  - push tag nox-<code>-<version> (π.χ. nox-rs-1.7.0) → μόνο αυτό.
 #  - χειροκίνητα από Actions → «Release plugin» → Run workflow.
 #
@@ -56,8 +57,25 @@
 # Το zip περιέχει τον φάκελο του plugin στη ρίζα (<slug>/...) μαζί με το
 # αντίγραφο του Noxpress Core από το core/ (includes/noxpress-core/) και
 # ανεβαίνει ως <slug>.zip — αυτό το URL χρησιμοποιεί το noxpress.tech.
-# Οι εκδόσεις βγαίνουν ως pre-release (beta)· όταν δοκιμαστούν,
-# αφαιρείς το «pre-release» από τη σελίδα του release στο GitHub.
+# Οι εκδόσεις βγαίνουν ως pre-release (beta)· όταν δοκιμαστούν, τις κάνει
+# stable το «Promote to stable» (promote-stable.yml).
+#
+# Approve (Bible §13, 1.238): τίποτα δεν δημοσιεύεται χωρίς το Approve του
+# Chris. Τρία jobs:
+#  plan     χωρίς έγκριση, δεν αλλάζει τίποτα: βρίσκει τις εκδόσεις χωρίς
+#           release, κάνει lint την PHP και φτιάχνει τα zips. Αν δεν λείπει
+#           καμία, δεν ζητά Approve.
+#  publish  environment «release» (το ίδιο με το «Promote to stable»):
+#           περιμένει το Approve, επιβεβαιώνει ότι το έδωσε ο κάτοχος του
+#           repo για αυτό το run, ξαναβρίσκει από το ίδιο commit τι λείπει
+#           και δημοσιεύει μόνο όσα εγκρίθηκαν· release που υπάρχει ήδη δεν
+#           αλλάζει ποτέ. Ένα νεότερο run ακυρώνει το publish που περιμένει
+#           ακόμα, ώστε να περιμένει πάντα μόνο το νεότερο. Στο τέλος ξεκινά
+#           ξανά αυτό το workflow για να ξαναφτιαχτεί το updates.json.
+#  manifest ξαναφτιάχνει το updates.json χωρίς να περιμένει το publish, άρα
+#           μια beta που περιμένει δεν σταματά ποτέ το stable, το εβδομαδιαίο
+#           ξαναϋπόγραμμα ή άλλα merges.
+# Ο κώδικας του build και του publish: .github/scripts/release-plugins.sh.
 #
 # updates.json (Bible §16): μετά από κάθε release, και κάθε φορά που
 # αλλάζεις ένα release στο GitHub (π.χ. βγάζεις το «pre-release»), το job
@@ -85,10 +103,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-plugin
-  cancel-in-progress: false
-
 env:
   AUTO: 'rs sp sf tp sh pf ew sn bp cr pk hc vp gl oc pb sb pq po ws ce nm hs bf lo ta fp br ml ti li rd ss pl pt fd iv al mr lg fm lv bs ev gc ed mm dr vl sa'
   # Plugins για προσωπική χρήση (Bible §21): βγαίνουν ως release αλλά δεν
@@ -97,12 +111,14 @@ env:
   PERSONAL: ''
 
 jobs:
-  release:
+  plan:
     if: github.event_name != 'release' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      tags: ${{ steps.plan.outputs.tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -126,198 +142,92 @@ jobs:
           fi
           bash .github/scripts/sync-core.sh
 
-      - name: Build and publish missing releases
+      - name: Find and build the missing releases (changes nothing)
+        id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          MODE: plan
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-
-          slug_of() {
-            case "$1" in
-              rs) echo revenue-splitter ;;
-              sp) echo store-pulse ;;
-              sf) echo smart-formatter ;;
-              tp) echo theme-patcher ;;
-              sh) echo shop-filters ;;
-              pf) echo product-formats ;;
-              ew) echo easy-withdrawal ;;
-              sn) echo shipping-notes ;;
-              bp) echo book-preview ;;
-              cr) echo featured-creators ;;
-              pk) echo store-pickup ;;
-              hc) echo hide-catalog ;;
-              vp) echo variation-picker ;;
-              gl) echo greeklish-permalinks ;;
-              oc) echo oros-connect ;;
-              pb) echo product-bundles ;;
-              po) echo pre-orders ;;
-              ws) echo wish-shelf ;;
-              ce) echo checkout-extras ;;
-              sb) echo site-bridge ;;
-              pq) echo publishing-quote ;;
-              nm) echo data-migrator ;;
-              hs) echo home-sections ;;
-              bf) echo book-feed ;;
-              lo) echo live-operator ;;
-              ta) echo trade-accounts ;;
-              fp) echo fast-pages ;;
-              br) echo broadcast ;;
-              ml) echo magic-login ;;
-              ti) echo trade-feed-import ;;
-              li) echo lean-images ;;
-              rd) echo redirects ;;
-              ss) echo search-signals ;;
-              pl) echo production-ledger ;;
-              pt) echo product-tabs ;;
-              fm) echo forms ;;
-              lv) echo live-search ;;
-              fd) echo product-feed ;;
-              iv) echo invoice-details ;;
-              lg) echo login-guard ;;
-              al) echo activity-log ;;
-              mr) echo mail-relay ;;
-              bs) echo back-in-stock ;;
-              ev) echo events ;;
-              gc) echo gift-cards ;;
-              ed) echo ebook-delivery ;;
-              mm) echo maintenance-mode ;;
-              dr) echo discount-rules ;;
-              vl) echo visitor-language ;;
-              sa) echo site-alerts ;;
-              *) return 1 ;;
-            esac
-          }
-          name_of() {
-            case "$1" in
-              rs) echo "Revenue Splitter" ;;
-              sp) echo "Store Pulse" ;;
-              sf) echo "Smart Formatter" ;;
-              tp) echo "Theme Patcher" ;;
-              sh) echo "Shop Filters" ;;
-              pf) echo "Product Formats" ;;
-              ew) echo "Easy Withdrawal" ;;
-              sn) echo "Shipping Notes" ;;
-              bp) echo "Book Preview" ;;
-              cr) echo "Featured Creators" ;;
-              pk) echo "Store Pickup" ;;
-              hc) echo "Hide Catalog" ;;
-              vp) echo "Variation Picker" ;;
-              gl) echo "Greeklish Permalinks" ;;
-              oc) echo "orOS Connect" ;;
-              pb) echo "Product Bundles" ;;
-              po) echo "Pre-Orders" ;;
-              ws) echo "Wish Shelf" ;;
-              ce) echo "Checkout Extras" ;;
-              sb) echo "Site Bridge" ;;
-              pq) echo "Publishing Quote" ;;
-              nm) echo "Data Migrator" ;;
-              hs) echo "Home Sections" ;;
-              bf) echo "Book Feed" ;;
-              lo) echo "Live Operator" ;;
-              ta) echo "Trade Accounts" ;;
-              fp) echo "Fast Pages" ;;
-              br) echo "Broadcast" ;;
-              ml) echo "Magic Login" ;;
-              ti) echo "Trade Feed Import" ;;
-              li) echo "Lean Images" ;;
-              rd) echo "Redirects" ;;
-              ss) echo "Search Signals" ;;
-              pl) echo "Production Ledger" ;;
-              pt) echo "Product Tabs" ;;
-              fm) echo "Forms" ;;
-              lv) echo "Live Search" ;;
-              fd) echo "Product Feed" ;;
-              iv) echo "Invoice Details" ;;
-              lg) echo "Login Guard" ;;
-              al) echo "Activity Log" ;;
-              mr) echo "Mail Relay" ;;
-              bs) echo "Back in Stock" ;;
-              ev) echo "Events" ;;
-              gc) echo "Gift Cards" ;;
-              ed) echo "Ebook Delivery" ;;
-              mm) echo "Maintenance Mode" ;;
-              dr) echo "Discount Rules" ;;
-              vl) echo "Visitor Language" ;;
-              sa) echo "Site Alerts" ;;
-            esac
-          }
-          header_field() {
-            grep -m1 -E "^\s*\*\s*$2:" "plugins/$1/$1.php" \
-              | sed -E "s/.*$2:\s*//; s/\s+\$//"
-          }
-          header_version() {
-            header_field "$1" Version
-          }
-          # "Requires WordPress 6.0+, PHP 7.4+ and WooCommerce." from the
-          # plugin header, so WordPress-only plugins do not claim WooCommerce.
-          requires_line() {
-            local wp php
-            wp="$(header_field "$1" 'Requires at least')"
-            php="$(header_field "$1" 'Requires PHP')"
-            if header_field "$1" 'Requires Plugins' | grep -qw woocommerce; then
-              echo "Requires WordPress ${wp:-6.0}+, PHP ${php:-7.4}+ and WooCommerce."
+          tags="$(bash .github/scripts/release-plugins.sh | tail -n1)"
+          {
+            echo "## Release plugin"
+            echo
+            if [ -z "$tags" ]; then
+              echo "Every plugin version is already released. Nothing to approve."
             else
-              echo "Requires WordPress ${wp:-6.0}+ and PHP ${php:-7.4}+."
-            fi
-          }
-
-          release_one() {
-            local code="$1" slug name version tag
-            slug="$(slug_of "$code")" || { echo "::error::Unknown plugin code '$code'"; exit 1; }
-            name="$(name_of "$code")"
-            version="$(header_version "$slug")"
-            tag="nox-${code}-${version}"
-
-            if [ -n "${2:-}" ] && [ "$2" != "$version" ]; then
-              echo "::error::Tag version $2 does not match plugin header $version ($slug)"
-              exit 1
-            fi
-            if gh release view "$tag" > /dev/null 2>&1; then
-              echo "$tag already released — skipping."
-              return 0
-            fi
-
-            echo "::group::$tag"
-            find "plugins/$slug" -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
-
-            rm -f "$slug.zip"
-            (cd plugins && zip -qrX "../$slug.zip" "$slug" -x '*.DS_Store')
-
-            {
-              echo "Free forever, made by one person. If it saves you time, you can [support noxpress](https://noxpress.tech/support/) with a t-shirt, mug or sticker, or a one-time donation; nothing is unlocked."
+              for tag in $tags; do echo "- $tag: ready, waiting for Approve"; done
               echo
-              echo "**Beta**: under testing before it is marked stable."
-              echo
-              requires_line "$slug"
-              echo
-              echo "### Changes"
-              if [ -f "plugins/$slug/readme.txt" ]; then
-                awk -v v="= $version =" '$0==v{f=1;next} /^= /{f=0} f' "plugins/$slug/readme.txt"
-              fi
-            } > notes.md
+              echo "**Waiting for Approve.** Open this run in a browser (the GitHub mobile app has no Approve button): $RUN_URL"
+              echo "Review deployments → tick «release» → Approve and deploy. Reject publishes nothing."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
-            gh release create "$tag" "$slug.zip" \
-              --target "$GITHUB_SHA" \
-              --title "$name $version (beta)" \
-              --notes-file notes.md \
-              --prerelease
-            echo "::endgroup::"
-          }
-
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            code="$(echo "$GITHUB_REF_NAME" | cut -d- -f2)"
-            release_one "$code" "${GITHUB_REF_NAME#nox-${code}-}"
-          else
-            for code in $AUTO; do
-              release_one "$code"
-            done
+  publish:
+    needs: plan
+    if: needs.plan.outputs.tags != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    # Only the newest run waits: a newer push cancels a publish that still
+    # waits for Approve, and its own plan covers every version still missing.
+    concurrency:
+      group: release-publish
+      cancel-in-progress: true
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Confirm the Approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # Given for this run, for «release», by the repo owner, and nobody
+          # rejected it. Without it (for example the environment has no
+          # reviewer yet) nothing is published.
+          approvals="$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals")"
+          ok="$(printf '%s' "$approvals" | jq --arg owner "$OWNER" \
+            '[.[] | select(.state == "approved" and .user.login == $owner and any(.environments[]; .name == "release"))] | length')"
+          rejected="$(printf '%s' "$approvals" | jq '[.[] | select(.state == "rejected")] | length')"
+          if [ "$ok" -lt 1 ] || [ "$rejected" -ne 0 ]; then
+            echo "::error::No Approve from $OWNER for the «release» environment on this run. Nothing was published."
+            exit 1
           fi
+          echo "Approve by $OWNER confirmed."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Copy Noxpress Core into every plugin
+        run: bash .github/scripts/sync-core.sh
+
+      - name: Publish the approved releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: publish
+          APPROVED_TAGS: ${{ needs.plan.outputs.tags }}
+        run: bash .github/scripts/release-plugins.sh
+
+      - name: Rebuild updates.json
+        # Releases made with the workflow token fire no release event, so
+        # this run starts the manifest again with the new releases.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run release.yml --repo "$REPO" --ref main
 
   manifest:
-    needs: release
-    if: always() && (needs.release.result == 'success' || needs.release.result == 'skipped')
+    needs: plan
+    if: always() && (needs.plan.result == 'success' || needs.plan.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: release-manifest
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:

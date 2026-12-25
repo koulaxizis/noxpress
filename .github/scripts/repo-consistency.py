@@ -62,6 +62,11 @@ def main():
 
     # ---------------------------------------------------------------- R
     rel = read(os.path.join(repo, ".github/workflows/release.yml"))
+    # Since Bible 1.238 the slug_of / name_of maps live in the script that
+    # release.yml runs; read both so the R checks see them.
+    script = os.path.join(repo, ".github/scripts/release-plugins.sh")
+    if os.path.isfile(script):
+        rel += "\n" + read(script)
     m = re.search(r"^\s*AUTO:\s*'([^']*)'", rel, re.M)
     auto = m.group(1).split() if m else []
     for c, n in Counter(auto).items():
