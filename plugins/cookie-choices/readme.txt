@@ -90,8 +90,6 @@ Not in 1.0.0: the banner is shown to every visitor.
 = 1.0.2 =
 * Fix: a script handle in the cookie list now follows the list's category also when Theme Patcher's consent gate has already held it back with its own categories. Before, such a script (for example MailerLite's universal.js gated as «functional analytics») loaded on Preferences consent although the list put it under Marketing. Handles that are not in the list stay as Theme Patcher left them.
 * Cookie settings: the services of a category are listed one per line.
-
-= 1.0.1 =
 * Fix: an embed with width="100%" (Spotify, SoundCloud) was read as 100 px, so its placeholder and the player after consent were cut to a narrow column. A width in percent now keeps the full width and the iframe's own height.
 * New: the «Cookie settings» button can sit bottom right, for themes with a scroll-to-top button bottom left.
 

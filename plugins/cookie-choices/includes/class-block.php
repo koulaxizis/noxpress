@@ -292,7 +292,7 @@ final class CKC_Block {
 				if ( $w > 0 && $h > 0 ) {
 					$style = ' style="aspect-ratio:' . $w . '/' . $h . ';max-width:' . $w . 'px"';
 				} elseif ( $h > 0 ) {
-					// 1.0.1: width="100%" (Spotify, SoundCloud) keeps the full
+					// 1.0.2: width="100%" (Spotify, SoundCloud) keeps the full
 					// width and the iframe's own height.
 					$style = ' style="aspect-ratio:auto;height:' . $h . 'px"';
 				}
