@@ -326,11 +326,124 @@ def description(day, manifest, lang):
     return ''.join(out)
 
 
-def summary(title_el, link):
-    """kx:summary for koulaxizis.gr: Greek, at most 280 characters, one link."""
-    room = 280 - len(link) - 1
-    t = title_el if len(title_el) <= room else title_el[:room - 1].rsplit(' ', 1)[0] + '…'
-    return '%s %s' % (t, link)
+LIMIT = 280  # X's limit, the strictest of the social networks (FEEDS-1)
+
+
+def first_clause(text):
+    """The first sentence of a description, without its end mark."""
+    m = re.match(r'(.+?[.!;·])(\s|$)', text or '')
+    return (m.group(1) if m else (text or '')).rstrip('.!;·').strip()
+
+
+def list_text(names, more, lang):
+    """«A, B και άλλα 3» / «A, B and 3 more»."""
+    if not more:
+        return join(names, lang)
+    tail = ('%d more' if lang == 'en' else 'άλλα %d') % more
+    return join(names + [tail], lang)
+
+
+def summary_parts(day, manifest, lang):
+    """The sentences of the summary, each with detail levels, richest first."""
+    en = lang == 'en'
+    parts = []
+    new = [x for x in day['releases'] if x['new']]
+    upd = latest_per_code([x for x in day['releases'] if not x['new']])
+    if new:
+        def p_new(k, new=new):
+            if len(new) == 1:
+                x = new[0]
+                what = ('new app' if x['app'] else 'new plugin') if en else ('νέα εφαρμογή' if x['app'] else 'νέο plugin')
+                desc = first_clause(manifest.get(x['slug'], {}).get('desc_en' if en else 'desc_el', '')) if x['slug'] else ''
+                return '%s %s (beta)%s.' % (what, label(x), (': ' + desc) if desc and k else '')
+            what = ('new plugins' if en else 'νέα plugins')
+            shown = new[:max(k, 1)] if k < len(new) else new
+            if k == 0:
+                return ('%d new plugins (beta).' if en else '%d νέα plugins (beta).') % len(new)
+            return '%s %s (beta).' % (what, list_text([x['name'] for x in shown], len(new) - len(shown), lang))
+        parts.append([p_new, 1 if len(new) == 1 else len(new)])
+    if upd:
+        # Plugins with changes of their own first, the shared ones (e.g. a new Core) after.
+        counts = {}
+        for x in upd:
+            counts[tuple(x['changes'])] = counts.get(tuple(x['changes']), 0) + 1
+        ordered = sorted(upd, key=lambda x: counts[tuple(x['changes'])])
+
+        def p_upd(k, ordered=ordered):
+            n = len(ordered)
+            if n == 1:
+                x = ordered[0]
+                if en:
+                    detail = first_clause(x['changes'][0]) if x['changes'] else ''
+                    detail = re.sub(r'^(?:New|Fixed|Fix|Improved)\s*:\s*', '', detail)
+                    detail = (': ' + detail[:1].upper() + detail[1:]) if detail else ''
+                else:
+                    # The changelogs are English only (Bible §9): say what the plugin does.
+                    detail = first_clause(manifest.get(x['slug'], {}).get('desc_el', '')) if x['slug'] else ''
+                    detail = (' (%s)' % (detail[:1].lower() + detail[1:])) if detail else ''
+                head = ('New version %s' if en else 'Νέα έκδοση %s') % label(x)
+                return '%s%s.' % (head, detail if k >= 2 else '')
+            if k >= n:
+                if n <= 3:
+                    return ('New versions: %s.' if en else 'Νέες εκδόσεις: %s.') % join([label(x) for x in ordered], lang)
+                return ('Updates to %d plugins: %s.' if en else 'Ενημερώσεις σε %d plugins: %s.') % (n, join([label(x) for x in ordered], lang))
+            if k == 0:
+                return ('Updates to %d plugins.' if en else 'Ενημερώσεις σε %d plugins.') % n
+            names = [label(x) for x in ordered[:k]]
+            return ('Updates to %d plugins, among them %s.' if en else 'Ενημερώσεις σε %d plugins, ανάμεσά τους %s.') % (n, join(names, lang))
+        parts.append([p_upd, 2 if len(upd) == 1 else min(len(upd), 6)])
+    if day['stable']:
+        st = day['stable']
+
+        def p_st(k, st=st):
+            if k == 0:
+                return ('%d plugins are now stable.' if en else '%d plugins είναι πλέον σταθερά.') % len(st)
+            shown = st[:k]
+            names = list_text(['%s %s' % (x['name'], x['version']) for x in shown], len(st) - len(shown), lang)
+            if len(st) == 1:
+                return ('Now stable: %s.' if en else 'Σταθερό πλέον: %s.') % names
+            return ('Now stable: %s.' if en else 'Σταθερά πλέον: %s.') % names
+        parts.append([p_st, len(st)])
+    if day['videos']:
+        vs = [video_name(v, manifest, lang) for v in day['videos']]
+
+        def p_vid(k, vs=vs):
+            if k == 0:
+                return ('%d new presentation videos.' if en else '%d νέα βίντεο παρουσίασης.') % len(vs)
+            shown = vs[:k]
+            names = list_text(shown, len(vs) - len(shown), lang)
+            if len(vs) == 1:
+                return ('New presentation video: %s.' if en else 'Νέο βίντεο παρουσίασης: %s.') % names
+            return ('New presentation videos: %s.' if en else 'Νέα βίντεο παρουσίασης: %s.') % names
+        parts.append([p_vid, len(vs) if len(vs) > 1 else 1])
+    return parts
+
+
+def summary(day, manifest, lang, link):
+    """kx:summary: plain sentences and exactly one link, at most LIMIT characters.
+
+    Every part starts at its richest form; while the text is too long, the
+    longest part loses one detail (a name from its list, the description of a
+    new plugin) until it fits. The counts always stay, so nothing is dropped
+    without a trace."""
+    parts = summary_parts(day, manifest, lang)
+
+    def text():
+        body = ' '.join(f(k) for f, k in parts)
+        return 'Noxpress: %s %s' % (body[:1].lower() + body[1:], link)
+
+    t = text()
+    while len(t) > LIMIT:
+        cands = [p for p in parts if p[1] > 0]
+        if not cands:
+            break
+        longest = max(cands, key=lambda p: len(p[0](p[1])))
+        longest[1] -= 1
+        t = text()
+    if len(t) > LIMIT:  # cannot happen with the counts alone; keep the contract anyway
+        room = LIMIT - len(link) - 2
+        t = t[:room].rsplit(' ', 1)[0] + '… ' + link
+    return t
 
 
 # ---------------------------------------------------------------- build
@@ -341,7 +454,8 @@ def make_item(day_key, day, manifest):
     item = {'guid': 'noxpress-whatsnew-' + day_key, 'day': day_key, 'pubDate': format_datetime(when.astimezone(dt.timezone.utc))}
     for lang in ('en', 'el'):
         item[lang] = {'title': title(day, manifest, lang), 'link': item_link(day, lang), 'description': description(day, manifest, lang)}
-    item['summary_el'] = summary(item['el']['title'], item['el']['link'])
+    for lang in ('en', 'el'):
+        item[lang]['summary'] = summary(day, manifest, lang, item[lang]['link'])
     item['tags'] = [x['tag'] for x in day['releases']]
     item['stable'] = ['%s@%s' % (s['slug'], s['version']) for s in day['stable']]
     item['videos'] = list(day['videos'])
@@ -362,7 +476,7 @@ def feed(lang, items):
     c = CHANNEL[lang]
     self_url = '%s/whatsnew/%s.xml' % (SITE, lang)
     last = items[0]['pubDate'] if items else format_datetime(dt.datetime(2026, 12, 25, tzinfo=dt.timezone.utc))
-    ns = ' xmlns:kx="%s"' % KX if lang == 'el' else ''
+    ns = ' xmlns:kx="%s"' % KX
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"%s>' % ns,
@@ -390,8 +504,7 @@ def feed(lang, items):
             '      <description>%s</description>' % esc(t['description']),
         ]
         lines += ['      <category>%s</category>' % c for c in it.get('categories', [])]
-        if lang == 'el':
-            lines.append('      <kx:summary>%s</kx:summary>' % esc(it['summary_el']))
+        lines.append('      <kx:summary>%s</kx:summary>' % esc(t['summary']))
         lines.append('    </item>')
     lines += ['  </channel>', '</rss>', '']
     return '\n'.join(lines)
@@ -473,7 +586,7 @@ def main():
     newest = list(reversed(state['items']))
     # Items that left the feed keep only what tells what they covered.
     for it in newest[MAX_ITEMS:]:
-        for k in ('en', 'el', 'summary_el', 'categories', 'pubDate'):
+        for k in ('en', 'el', 'categories', 'pubDate'):
             it.pop(k, None)
     outputs = {OUT['en']: feed('en', newest), OUT['el']: feed('el', newest)}
     outputs[STATE] = json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True) + '\n'
