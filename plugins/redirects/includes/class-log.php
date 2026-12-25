@@ -3,12 +3,17 @@
  * RDR_Log — the 404 log and the hits of the rules, in private files.
  *
  * Folder uploads/noxpress-redirects-<12 hex>/ (Bible §12 «Ιδιωτικά
- * αρχεία»): empty index.php, deny .htaccess, deny web.config, and an HTTP
- * self-test that warns when a file of the folder can be downloaded (nginx
- * ignores .htaccess). The folder is made on activation or on an admin
- * request, never on a visitor request.
+ * αρχεία»): empty index.php, deny .htaccess, deny web.config. Since 1.0.19
+ * every log file is wrapped (Noxpress Core Noxpress_Private, Bible §12
+ * «Τύλιγμα»): it starts with a PHP line that stops at once, so no server
+ * sends its lines, also one that ignores .htaccess (nginx). An HTTP
+ * self-test requests a wrapped probe from outside. The folder is made on
+ * activation or on an admin request, never on a visitor request. Plain
+ * files of older versions (also those an older version writes after a
+ * rollback) are wrapped, or added to the wrapped file of the same month,
+ * on the next admin request and by the daily cron.
  *
- * Files 404-YYYY-MM.log, one JSON line per event:
+ * Files 404-YYYY-MM.log.php, one JSON line per event:
  *  t  unix time
  *  k  'n' a 404 nobody redirected | 'r' a redirect by a rule | 'g' a 410
  *  p  normalised path (no query string: emails and tokens live there)
@@ -30,7 +35,8 @@ defined( 'ABSPATH' ) || exit;
 final class RDR_Log {
 
 	const STATE    = 'rdr_state';
-	const FILE_RE  = '/^404-(\d{4})-(\d{2})\.log$/';
+	const FILE_RE  = '/^404-(\d{4})-(\d{2})\.log\.php$/';
+	const OLD_RE   = '/^404-(\d{4})-(\d{2})\.log$/';
 	const DIR_RE   = '/^noxpress-redirects-[a-f0-9]{12}$/';
 	const MIN_FREE = 268435456; // 256 MB.
 
@@ -54,11 +60,44 @@ final class RDR_Log {
 		return is_dir( $dir ) ? $dir : '';
 	}
 
+	/** Noxpress_Private, from this plugin's own Core copy when the loaded Core is older. */
+	public static function vault(): bool {
+		if ( ! class_exists( 'Noxpress_Private', false ) ) {
+			$f = RDR_PATH . 'includes/noxpress-core/class-noxpress-private.php';
+			if ( is_file( $f ) ) {
+				require_once $f;
+			}
+		}
+		return class_exists( 'Noxpress_Private', false );
+	}
+
+	/** Wraps the plain log files of older versions. Returns the files done. */
+	public static function migrate(): int {
+		$dir = self::dir();
+		if ( '' === $dir || ! self::vault() ) {
+			return 0;
+		}
+		$n = 0;
+		foreach ( (array) scandir( $dir ) as $f ) {
+			if ( is_string( $f ) && preg_match( self::OLD_RE, $f ) && '' !== Noxpress_Private::migrate( $dir . '/' . $f, true ) ) {
+				++$n;
+			}
+		}
+		return $n;
+	}
+
 	/** Creates and protects the folder (activation, admin). */
 	public static function ensure_dir(): string {
 		$dir = self::dir();
 		if ( '' !== $dir ) {
 			self::protect( $dir );
+			self::migrate();
+			$s = self::state();
+			if ( (int) ( $s['v'] ?? 0 ) < 2 ) {
+				$s['v'] = 2;
+				update_option( self::STATE, $s, false );
+				self::web_test(); // The old result was about plain files.
+			}
 			return $dir;
 		}
 		$up = wp_upload_dir( null, false );
@@ -73,6 +112,7 @@ final class RDR_Log {
 		}
 		self::protect( $dir );
 		$s['dir'] = $name;
+		$s['v']   = 2;
 		update_option( self::STATE, $s, false );
 		self::web_test();
 		return $dir;
@@ -93,30 +133,16 @@ final class RDR_Log {
 	}
 
 	/**
-	 * HTTP self-test: can a file of the folder be downloaded?
-	 * 'safe' | 'exposed' | 'unknown' (the site did not answer). Saved.
+	 * HTTP self-test with a wrapped probe, like the log files: can its
+	 * content be downloaded? 'safe' | 'exposed' (the server sends .php
+	 * files of uploads as text) | 'unknown' (the site did not answer). Saved.
 	 */
 	public static function web_test(): string {
 		$dir = self::dir();
 		$res = 'unknown';
-		if ( '' !== $dir ) {
-			$up    = wp_upload_dir( null, false );
-			$name  = 'probe-' . bin2hex( random_bytes( 8 ) ) . '.txt';
-			$token = bin2hex( random_bytes( 8 ) );
-			@file_put_contents( $dir . '/' . $name, $token ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-			$r = wp_remote_get(
-				trailingslashit( (string) $up['baseurl'] ) . basename( $dir ) . '/' . $name,
-				array(
-					'timeout'     => 8,
-					'redirection' => 0,
-					'sslverify'   => false,
-				)
-			);
-			@unlink( $dir . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
-			if ( ! is_wp_error( $r ) ) {
-				$code = (int) wp_remote_retrieve_response_code( $r );
-				$res  = ( 200 === $code && false !== strpos( (string) wp_remote_retrieve_body( $r ), $token ) ) ? 'exposed' : 'safe';
-			}
+		if ( '' !== $dir && self::vault() ) {
+			$up  = wp_upload_dir( null, false );
+			$res = Noxpress_Private::probe( $dir, trailingslashit( (string) $up['baseurl'] ) . basename( $dir ) );
 		}
 		$s             = self::state();
 		$s['web']      = $res;
@@ -132,7 +158,7 @@ final class RDR_Log {
 	/** Path of the log file of a month. */
 	private static function file_for( int $ts ): string {
 		$dir = self::dir();
-		return '' === $dir ? '' : $dir . '/404-' . gmdate( 'Y-m', $ts ) . '.log';
+		return '' === $dir ? '' : $dir . '/404-' . gmdate( 'Y-m', $ts ) . '.log.php';
 	}
 
 	/**
@@ -147,7 +173,7 @@ final class RDR_Log {
 				return;
 			}
 			$dir = self::dir();
-			if ( '' === $dir ) {
+			if ( '' === $dir || ! self::vault() ) {
 				return;
 			}
 			$free = function_exists( 'disk_free_space' ) ? @disk_free_space( $dir ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- may be disabled by the host.
@@ -156,8 +182,8 @@ final class RDR_Log {
 			}
 			$now  = time();
 			$file = self::file_for( $now );
-			clearstatcache( true, $file );
-			if ( is_file( $file ) && filesize( $file ) >= $s['max_mb'] * 1048576 ) {
+			$max  = (int) $s['max_mb'] * 1048576;
+			if ( Noxpress_Private::size( $file ) >= $max ) {
 				return;
 			}
 			if ( ! self::rate_ok( $dir, (int) $s['per_min'], $now ) ) {
@@ -167,7 +193,7 @@ final class RDR_Log {
 			if ( ! is_string( $line ) ) {
 				return;
 			}
-			@file_put_contents( $file, $line . "\n", FILE_APPEND | LOCK_EX ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			Noxpress_Private::append( $file, $line . "\n", $max );
 		} catch ( \Throwable $e ) {
 			return;
 		}
@@ -206,12 +232,12 @@ final class RDR_Log {
 	public static function files(): array {
 		$dir = self::dir();
 		$out = array();
-		if ( '' === $dir ) {
+		if ( '' === $dir || ! self::vault() ) {
 			return $out;
 		}
 		foreach ( (array) scandir( $dir ) as $f ) {
 			if ( is_string( $f ) && preg_match( self::FILE_RE, $f ) ) {
-				$out[ $f ] = array( (int) filesize( $dir . '/' . $f ), (int) filemtime( $dir . '/' . $f ) );
+				$out[ $f ] = array( Noxpress_Private::size( $dir . '/' . $f ), (int) filemtime( $dir . '/' . $f ) );
 			}
 		}
 		krsort( $out );
@@ -239,8 +265,8 @@ final class RDR_Log {
 			if ( $m[1] . '-' . $m[2] < $from ) {
 				continue;
 			}
-			$fh = @fopen( $dir . '/' . $f, 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-			if ( ! $fh ) {
+			$fh = Noxpress_Private::open( $dir . '/' . $f );
+			if ( null === $fh ) {
 				continue;
 			}
 			while ( false !== ( $line = fgets( $fh ) ) ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
@@ -363,12 +389,13 @@ final class RDR_Log {
 	 * Retention
 	 * =================================================================== */
 
-	/** Daily cron: deletes log files older than the kept months. */
+	/** Daily cron: wraps plain files, deletes log files older than the kept months. */
 	public static function cleanup(): int {
 		$dir = self::dir();
 		if ( '' === $dir ) {
 			return 0;
 		}
+		self::migrate();
 		$keep = (int) RDR_Settings::get()['months'];
 		$edge = gmdate( 'Y-m', strtotime( gmdate( 'Y-m-01' ) . ' -' . ( $keep - 1 ) . ' months' ) );
 		$n    = 0;
@@ -378,17 +405,21 @@ final class RDR_Log {
 				++$n;
 			}
 		}
-		// Probe files left by an interrupted self-test.
+		// Probe files of older versions and temporary files left by an interrupted write or self-test.
 		foreach ( (array) scandir( $dir ) as $f ) {
 			if ( is_string( $f ) && preg_match( '/^probe-[a-f0-9]{16}\.txt$/', $f ) && filemtime( $dir . '/' . $f ) < time() - HOUR_IN_SECONDS ) {
 				@unlink( $dir . '/' . $f ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 			}
+		}
+		if ( self::vault() ) {
+			Noxpress_Private::clean_tmp( $dir );
 		}
 		return $n;
 	}
 
 	/** Deletes every log file (button «Clear log»). */
 	public static function clear(): int {
+		self::migrate();
 		$dir = self::dir();
 		$n   = 0;
 		foreach ( array_keys( self::files() ) as $f ) {

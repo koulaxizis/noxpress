@@ -523,7 +523,7 @@ final class EBD_Admin_UI {
 				?>
 			</p>
 			<?php if ( 'exposed' === $web ) : ?>
-				<p class="ebd-warn"><?php esc_html_e( 'Ο server σου αγνοεί το .htaccess (π.χ. nginx). Τα ονόματα των αρχείων δεν μαντεύονται, αλλά πρόσθεσε έναν κανόνα «deny all» για τον φάκελο στη ρύθμιση του server ή ζήτα το από τον host.', 'ebook-delivery' ); ?></p>
+				<p class="ebd-warn"><?php esc_html_e( 'Ο server σου στέλνει τα αρχεία .php του φακέλου uploads ως κείμενο, αντί να τα δίνει στην PHP. Ζήτα από τον host να κλείσει τα αρχεία .php του uploads (κανόνας «deny») ή να τα περνά από την PHP.', 'ebook-delivery' ); ?></p>
 			<?php endif; ?>
 			<?php self::form_open( 'web_test' ); ?>
 				<button type="submit" class="button"><?php esc_html_e( 'Δοκιμή φακέλου τώρα', 'ebook-delivery' ); ?></button>

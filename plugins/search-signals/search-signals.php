@@ -3,7 +3,7 @@
  * Plugin Name:          Search Signals
  * Plugin URI:           https://noxpress.tech
  * Description:          Τίτλοι και περιγραφές από templates, robots, canonical, ένα γράφημα JSON-LD (Organization, WebSite, WebPage, Product, BreadcrumbList), Open Graph και Twitter, XML sitemaps και llms.txt χωρίς προσωπικά δεδομένα. Εισάγει ρυθμίσεις και meta από το Rank Math, συγκρίνει την έξοδο πριν τη μετάβαση και μένει παθητικό όσο τρέχει άλλο SEO plugin.
- * Version:              1.1.11
+ * Version:              1.1.12
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Author:               Christos Koulaxizis
@@ -78,7 +78,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SSG_VERSION', '1.1.11' );
+define( 'SSG_VERSION', '1.1.12' );
 define( 'SSG_FILE', __FILE__ );
 define( 'SSG_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SSG_URL', plugin_dir_url( __FILE__ ) );
@@ -164,7 +164,17 @@ final class Search_Signals {
 			require_once SSG_PATH . 'includes/class-compare.php';
 			require_once SSG_PATH . 'includes/class-switch.php';
 			require_once SSG_PATH . 'includes/class-admin-ui.php';
+			require_once SSG_PATH . 'includes/class-static.php';
 			SSG_Admin_UI::init();
+			// Plain backups of versions before 1.1.12 are wrapped once (Bible §12 «Τύλιγμα»).
+			add_action(
+				'admin_init',
+				static function () {
+					if ( current_user_can( 'manage_options' ) && get_option( SSG_Static::OPT ) ) {
+						SSG_Static::migrate();
+					}
+				}
+			);
 		}
 	}
 
