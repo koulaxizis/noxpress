@@ -53,6 +53,7 @@
 #   dr → discount-rules
 #   vl → visitor-language
 #   sa → site-alerts
+#   cc → cookie-choices
 #
 # Το zip περιέχει τον φάκελο του plugin στη ρίζα (<slug>/...) μαζί με το
 # αντίγραφο του Noxpress Core από το core/ (includes/noxpress-core/) και
@@ -104,7 +105,7 @@ permissions:
   contents: read
 
 env:
-  AUTO: 'rs sp sf tp sh pf ew sn bp cr pk hc vp gl oc pb sb pq po ws ce nm hs bf lo ta fp br ml ti li rd ss pl pt fd iv al mr lg fm lv bs ev gc ed mm dr vl sa'
+  AUTO: 'rs sp sf tp sh pf ew sn bp cr pk hc vp gl oc pb sb pq po ws ce nm hs bf lo ta fp br ml ti li rd ss pl pt fd iv al mr lg fm lv bs ev gc ed mm dr vl sa cc'
   # Plugins για προσωπική χρήση (Bible §21): βγαίνουν ως release αλλά δεν
   # μπαίνουν στο updates.json, άρα κανένα site δεν τα βλέπει στο hub.
   # Σήμερα κανένα (το Site Bridge βγήκε από τη λίστα στο 1.3.0).
@@ -180,6 +181,7 @@ jobs:
       actions: write
     steps:
       - name: Confirm the Approve
+        id: confirm
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -214,7 +216,9 @@ jobs:
 
       - name: Rebuild updates.json
         # Releases made with the workflow token fire no release event, so
-        # this run starts the manifest again with the new releases.
+        # this run starts the manifest again with the new releases. Also when
+        # a later tag failed: what was published must reach updates.json.
+        if: ${{ always() && steps.confirm.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

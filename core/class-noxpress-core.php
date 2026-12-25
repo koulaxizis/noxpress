@@ -89,6 +89,7 @@ final class Noxpress_Core {
 		'Υδατογράφημα με τα στοιχεία του αγοραστή στα PDF και EPUB που πουλάς, σελίδα «Η βιβλιοθήκη μου» στον λογαριασμό του πελάτη και εργαλείο που βρίσκει από ποια παραγγελία βγήκε ένα αρχείο που διέρρευσε.' => 'Buyer watermarks in the PDF and EPUB files you sell, a “My library” page in the customer\'s account and a tool that finds which order a leaked file came from.',
 
 		'Μια αγγλική εκδοχή του site στο /en/ για επισκέπτες από το εξωτερικό: WordPress, WooCommerce, καλάθι και checkout στα αγγλικά, και αγγλικά κείμενα μόνο για όσα προϊόντα και σελίδες θέλεις.' => 'An English version of the site at /en/ for visitors from abroad: WordPress, WooCommerce, cart and checkout in English, and English texts only for the products and pages you want.',
+		'Banner συγκατάθεσης για cookies με τρία ίσα κουμπιά. Κρατά scripts, βίντεο και χάρτες τρίτων μέχρι την επιλογή του επισκέπτη, με Google Consent Mode v2, WP Consent API, αρχείο συγκατάθεσης χωρίς IP και λίστα cookies για τη σελίδα πολιτικής. Δουλεύει με page cache.' => 'A cookie consent banner with three equal buttons. Holds back third-party scripts, videos and maps until the visitor chooses, with Google Consent Mode v2, WP Consent API, a consent log without IP addresses and a cookie list for the policy page. Works with page caches.',
 		'Το Claude διαχειρίζεται τα sites σου μέσω MCP, από τους δικούς σου servers, με επίπεδο πρόσβασης ανά site και ιστορικό κάθε κλήσης.' => 'Claude manages your sites over MCP, from your own servers, with an access level per site and a log of every call.',
 
 		// Hub.
@@ -567,6 +568,12 @@ final class Noxpress_Core {
 				'name' => 'Site Alerts',
 				'desc' => __( 'Το ίδιο το site σού στέλνει email όταν κάτι δεν πάει καλά: καμία παραγγελία για μέρες, πτώση επισκεπτών, αποτυχημένες εργασίες, σφάλματα συγχρονισμού, παλιά αντίγραφα ασφαλείας. Ένα email ανά αλλαγή, όχι κάθε ώρα.', 'noxpress' ),
 				'page' => 'sal-settings',
+				'cat'  => 'system',
+			),
+			'cookie-choices'    => array(
+				'name' => 'Cookie Choices',
+				'desc' => __( 'Banner συγκατάθεσης για cookies με τρία ίσα κουμπιά. Κρατά scripts, βίντεο και χάρτες τρίτων μέχρι την επιλογή του επισκέπτη, με Google Consent Mode v2, WP Consent API, αρχείο συγκατάθεσης χωρίς IP και λίστα cookies για τη σελίδα πολιτικής. Δουλεύει με page cache.', 'noxpress' ),
+				'page' => 'ckc-settings',
 				'cat'  => 'system',
 			),
 			'site-bridge'       => array(

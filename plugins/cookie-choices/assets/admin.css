@@ -1,0 +1,527 @@
+/**
+ * Cookie Choices — admin.css (v1.0.0)
+ *
+ * Noxpress standards (Bible §2–§5) — RS (Revenue Splitter admin.css) is
+ * the leading design; base rules mirror Smart Formatter's admin.css:
+ *  - Same palette as RS (dark panel #101218, accent #6d4aff, text
+ *    #eae8fa, muted #b7b2d6, links #beb1ff, warn #f5c97e).
+ *  - Prefixed selectors ckc-* — no clash with WP core or other plugins.
+ *  - Hardening !important on tables/inputs so light-theme rules of WP
+ *    core / other plugins cannot break the dark panel.
+ *  - No max-width: the panel fills the full width like .rs-wrap and
+ *    .sp-wrap (Bible §3).
+ */
+
+/* ===== Palette tokens (ίδιες τιμές με το RS) ===== */
+.ckc-wrap {
+	--ckc-bg: #101218;
+	--ckc-panel: #14161d;
+	--ckc-panel-2: #1d2029;
+	--ckc-input: #1a1d26;
+	--ckc-border: #2e3240;
+	--ckc-border-input: #3a3f52;
+	--ckc-row-border: #23262f;
+	--ckc-stripe: #181b23;
+	--ckc-hover: #1e212c;
+	--ckc-text: #eae8fa;
+	--ckc-heading: #f6f4ff;
+	--ckc-muted: #b7b2d6;
+	--ckc-link: #beb1ff;
+	--ckc-link-hover: #d4c9ff;
+	--ckc-accent: #6d4aff;
+	--ckc-accent-hover: #8263ff;
+	--ckc-warn: #f5c97e;
+	--ckc-danger: #ff9a9a;
+}
+
+/* ===== Page shell (= .rs-wrap) ===== */
+.ckc-wrap {
+	color-scheme: dark;
+	background: var(--ckc-bg);
+	border: 1px solid #2b2e36;
+	border-radius: 8px;
+	padding: 32px 36px 28px;
+	margin: 16px 0 32px;
+	color: var(--ckc-text);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.ckc-wrap h1,
+.ckc-wrap h2 {
+	color: var(--ckc-heading);
+}
+
+.ckc-wrap a { color: var(--ckc-link); }
+.ckc-wrap a:hover { color: var(--ckc-link-hover); }
+
+.ckc-wrap .ckc-h2 {
+	margin: 22px 0 10px;
+	font-size: 15px;
+	letter-spacing: .02em;
+	text-transform: uppercase;
+	color: var(--ckc-muted);
+	border-bottom: 1px solid var(--ckc-border);
+	padding-bottom: 6px;
+}
+
+.ckc-wrap .description,
+.ckc-wrap p.description,
+.ckc-wrap .ckc-hint {
+	color: var(--ckc-muted) !important;
+}
+
+.ckc-zone {
+	background: var(--ckc-panel);
+	border: 1px solid var(--ckc-border);
+	border-radius: 6px;
+	padding: 16px 18px;
+	margin-bottom: 6px;
+}
+
+/* ===== Form controls (hardening) ===== */
+.ckc-wrap input[type="text"],
+.ckc-wrap input[type="email"],
+.ckc-wrap input[type="url"],
+.ckc-wrap input[type="number"],
+.ckc-wrap input[type="time"],
+.ckc-wrap input[type="date"],
+.ckc-wrap textarea,
+.ckc-wrap select {
+	background-color: var(--ckc-input) !important;
+	color: #f0eefc !important;
+	border: 1px solid var(--ckc-border-input) !important;
+	border-radius: 4px !important;
+	box-shadow: none !important;
+}
+
+.ckc-wrap input::placeholder,
+.ckc-wrap textarea::placeholder {
+	color: #8b87a3 !important;
+}
+
+.ckc-wrap textarea.code {
+	font-family: Consolas, Monaco, monospace;
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+.ckc-wrap input[type="file"] {
+	color: var(--ckc-muted);
+}
+
+/* ===== Radio / checkbox rows ===== */
+.ckc-inline {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 18px;
+	margin-bottom: 4px;
+	cursor: pointer;
+}
+
+.ckc-check {
+	display: block;
+	margin: 0 0 8px;
+	cursor: pointer;
+}
+
+.ckc-wrap input[type="checkbox"],
+.ckc-wrap input[type="radio"] {
+	accent-color: var(--ckc-accent);
+}
+
+/* ===== Buttons (= .rs-period-form .button) ===== */
+.ckc-wrap .button {
+	background: #1e2130 !important;
+	color: #eeeafc !important;
+	border: 1px solid #4a4f66 !important;
+	border-radius: 4px !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	min-height: 32px;
+}
+
+.ckc-wrap .button:hover:not(:disabled) {
+	border-color: var(--ckc-accent) !important;
+	color: #ffffff !important;
+}
+
+.ckc-wrap .button-primary {
+	background: var(--ckc-accent) !important;
+	border-color: var(--ckc-accent) !important;
+	color: #ffffff !important;
+}
+
+.ckc-wrap .button-primary:hover:not(:disabled) {
+	background: var(--ckc-accent-hover) !important;
+}
+
+.ckc-wrap .button:disabled {
+	opacity: .45 !important;
+	cursor: not-allowed;
+}
+
+/* Layout helpers (instead of inline styles). */
+.ckc-submit { margin-top: 20px; }
+.ckc-inline-form { display: inline; margin-right: 10px; }
+.ckc-mt-8 { margin-top: 8px; }
+
+/* ===== Tables — HARDENED (= .rs-table) ===== */
+.ckc-table,
+table.widefat.ckc-table {
+	background: var(--ckc-panel) !important;
+	border: 1px solid var(--ckc-border) !important;
+	border-radius: 6px;
+	color: var(--ckc-text) !important;
+	margin-top: 14px !important;
+}
+
+.ckc-table thead th,
+.ckc-table thead td {
+	background: var(--ckc-panel-2) !important;
+	color: #e6e1fd !important;
+	border-bottom: 1px solid #2e3242 !important;
+	font-weight: 600 !important;
+	text-shadow: none !important;
+}
+
+.ckc-table tbody td,
+.ckc-table tbody th {
+	background: var(--ckc-panel) !important;
+	color: var(--ckc-text) !important;
+	border-bottom: 1px solid var(--ckc-row-border);
+	box-shadow: none;
+	vertical-align: top;
+}
+
+.ckc-table tbody tr:nth-child(2n) td,
+.ckc-table tbody tr:nth-child(2n) th {
+	background: var(--ckc-stripe) !important;
+}
+
+.ckc-table tbody tr:hover td,
+.ckc-table tbody tr:hover th {
+	background: var(--ckc-hover) !important;
+}
+
+.ckc-table td,
+.ckc-table th {
+	padding: 12px 14px;
+}
+
+.ckc-table td code {
+	background: transparent !important;
+	color: var(--ckc-muted) !important;
+	padding: 0 !important;
+	word-break: break-word;
+	max-width: 380px;
+	display: inline-block;
+}
+
+.ckc-table .ckc-empty {
+	color: var(--ckc-muted) !important;
+	font-style: italic;
+	text-align: center;
+}
+
+.ckc-footer {
+	margin-top: 28px;
+	padding-top: 12px;
+	border-top: 1px solid #23262f;
+	font-size: 13px;
+	color: #a29dc0;
+}
+
+.ckc-footer a { color: #beb1ff; text-decoration: none; }
+.ckc-footer a:hover { text-decoration: underline; }
+
+.ckc-footer-cta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin: 10px 0 0;
+}
+
+a.ckc-kofi {
+	display: inline-block;
+	background: #6d4aff;
+	color: #ffffff;
+	padding: 6px 18px;
+	border-radius: 999px;
+	text-decoration: none;
+	font-weight: 600;
+}
+
+a.ckc-kofi:hover {
+	background: #8263ff;
+	color: #ffffff;
+}
+
+.ckc-footer-dash { font-size: 13px; font-weight: 600; text-decoration: none; }
+
+.ckc-muted { color: var(--ckc-muted) !important; }
+.ckc-warn { color: var(--ckc-warn) !important; font-weight: 600; }
+
+/* ===== Notices inline ===== */
+.ckc-wrap .notice.inline {
+	margin: 0 0 14px !important;
+}
+
+/* ===== Shared additions (Theme Patcher, Shop Filters) ===== */
+.ckc-wrap .ckc-h3 {
+	margin: 18px 0 8px;
+	font-size: 13px;
+	color: var(--ckc-heading);
+}
+
+.ckc-status p { margin: 0 0 8px; }
+.ckc-status p:last-child { margin-bottom: 0; }
+.ckc-status code,
+.ckc-wrap .description code,
+.ckc-wrap .ckc-hint code {
+	background: var(--ckc-panel-2);
+	color: var(--ckc-muted);
+	border: 1px solid var(--ckc-border);
+	border-radius: 4px;
+	padding: 1px 6px;
+	font-size: 12px;
+}
+
+.ckc-suspended { margin: 8px 0 0; }
+.ckc-suspended .button { margin-left: 8px; }
+
+/* Badges (detector findings, status). */
+.ckc-badge {
+	display: inline-block;
+	padding: 1px 8px;
+	margin: 0 4px 4px 0;
+	border-radius: 999px;
+	font-size: 12px;
+	line-height: 1.7;
+	border: 1px solid var(--ckc-border);
+	background: var(--ckc-panel-2);
+	color: var(--ckc-text);
+	white-space: nowrap;
+}
+.ckc-badge--ok { border-color: #3d6b4f; color: #9fe0b5; }
+.ckc-badge--muted { color: var(--ckc-muted); }
+.ckc-badge--warn { border-color: #6b5a33; color: var(--ckc-warn); }
+.ckc-badge--danger { border-color: #6b3a3a; color: var(--ckc-danger); }
+
+/* Area fieldsets. */
+.ckc-area {
+	background: var(--ckc-panel);
+	border: 1px solid var(--ckc-border);
+	border-radius: 6px;
+	padding: 12px 18px 14px;
+	margin: 0 0 12px;
+}
+.ckc-area legend {
+	padding: 0 6px;
+	font-weight: 600;
+	color: var(--ckc-heading);
+}
+.ckc-row { margin: 4px 0 8px; }
+
+.ckc-details > summary {
+	cursor: pointer;
+	color: var(--ckc-link);
+	margin: 4px 0;
+}
+.ckc-details[open] > summary { margin-bottom: 12px; }
+
+.ckc-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 14px 24px;
+	margin-bottom: 12px;
+}
+
+.ckc-wrap .ckc-label {
+	display: block;
+	font-weight: 600;
+	color: var(--ckc-heading);
+	margin: 8px 0 6px;
+}
+.ckc-grid .ckc-label:first-child { margin-top: 0; }
+
+.ckc-field {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 8px;
+}
+.ckc-field > span:first-child {
+	min-width: 150px;
+	color: var(--ckc-text);
+}
+.ckc-wrap .ckc-color { width: 96px; font-family: monospace; }
+.ckc-swatch {
+	display: inline-block;
+	width: 18px;
+	height: 18px;
+	border-radius: 4px;
+	border: 1px solid var(--ckc-border-input);
+}
+
+.ckc-wrap .ckc-hint { display: block; font-size: 12px; margin-top: 4px; }
+.ckc-wrap td .ckc-hint { display: inline; }
+.ckc-table td.ckc-warn { color: var(--ckc-warn) !important; }
+
+/* Tabs of the main page. */
+.ckc-wrap .ckc-tabs {
+	border-bottom: 1px solid var(--ckc-border);
+	margin: 24px 0 8px;
+	padding: 0;
+}
+.ckc-wrap .ckc-tabs .nav-tab {
+	background: var(--ckc-panel);
+	border-color: var(--ckc-border);
+	color: var(--ckc-muted);
+	margin-left: 0;
+	margin-right: 6px;
+}
+.ckc-wrap .ckc-tabs .nav-tab:hover { color: var(--ckc-link-hover); background: var(--ckc-hover); }
+.ckc-wrap .ckc-tabs .nav-tab-active,
+.ckc-wrap .ckc-tabs .nav-tab-active:hover {
+	background: var(--ckc-bg);
+	border-bottom-color: var(--ckc-bg);
+	color: var(--ckc-heading);
+}
+
+/* One input per line (removal rules). */
+.ckc-wrap .ckc-block { display: block; margin: 0 0 6px; }
+
+/* Long category lists. */
+.ckc-scroll {
+	max-height: 360px;
+	overflow-y: auto;
+	padding: 8px 10px;
+	border: 1px solid var(--ckc-border);
+	border-radius: 6px;
+	background: var(--ckc-panel-2);
+}
+.ckc-scroll .ckc-field { margin-bottom: 4px; }
+
+/* ===== orOS Connect ===== */
+
+.ckc-wrap .ckc-wide { width: 100%; max-width: 640px; }
+.ckc-wrap .ckc-key { width: 100%; max-width: 360px; font-family: monospace; }
+.ckc-wrap textarea.ckc-wide { min-height: 96px; font-family: monospace; font-size: 12px; }
+
+/* Module cards. */
+.ckc-mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ckc-mod { background: var(--ckc-panel); border: 1px solid var(--ckc-border); border-radius: 6px; padding: 14px 16px; }
+.ckc-mod h3 { margin: 0 0 6px; font-size: 14px; color: var(--ckc-heading); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ckc-mod p { margin: 0 0 10px; color: var(--ckc-muted); }
+.ckc-mod.is-soon { opacity: .7; }
+
+/* Two languages side by side. */
+.ckc-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 18px; }
+.ckc-pair input[type="text"] { width: 100%; }
+.ckc-pair .ckc-lang { font-size: 12px; color: var(--ckc-muted); display: block; margin-bottom: 2px; }
+
+/* Send log. */
+.ckc-table td.is-ok { color: #9fe0b5 !important; }
+.ckc-table td.is-retry { color: var(--ckc-warn) !important; }
+.ckc-table td.is-fail { color: var(--ckc-danger) !important; }
+
+@media (max-width: 600px) {
+	.ckc-wrap { padding: 20px 14px 18px; }
+	.ckc-field { flex-wrap: wrap; }
+}
+
+/* ===== Redirects additions ===== */
+.ckc-wrap input[type="number"].ckc-num { width: 90px; }
+.ckc-wrap textarea.ckc-testers { width: 100%; max-width: 520px; min-height: 70px; }
+.ckc-counts { margin: 0 0 6px; }
+
+/* ===== Redirects ===== */
+.ckc-wrap .ckc-rule-form .ckc-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.ckc-wrap .ckc-actions { white-space: normal; }
+.ckc-wrap .ckc-actions .ckc-inline-form { margin-right: 6px; }
+.ckc-wrap .ckc-actions .button { margin: 2px 0; }
+.ckc-wrap .ckc-sugg { margin: 0 0 6px; line-height: 1.9; }
+.ckc-wrap .ckc-sugg .ckc-muted { font-size: 12px; margin-left: 4px; }
+.ckc-wrap .ckc-row-actions { font-size: 12px; margin-top: 4px; }
+.ckc-wrap .ckc-row-actions a { margin-left: 8px; }
+.ckc-wrap tr.ckc-off td,
+.ckc-wrap tr.ckc-off th { opacity: 0.6; }
+.ckc-wrap .ckc-bulk { margin: 12px 0; }
+.ckc-wrap .ckc-pages { margin: 8px 0 16px; }
+.ckc-wrap .ckc-pages a,
+.ckc-wrap .ckc-pages strong { display: inline-block; padding: 2px 8px; }
+.ckc-wrap textarea.ckc-patterns { width: 100%; max-width: 520px; min-height: 140px; font-family: monospace; font-size: 12px; }
+.ckc-wrap .ckc-test-result { margin: 12px 0 0; }
+.ckc-wrap .ckc-test-result code { margin-right: 6px; }
+.ckc-wrap .is-fail { color: var(--ckc-danger) !important; }
+.ckc-wrap .check-column input[type="checkbox"] { margin-left: 8px; }
+.ckc-wrap .ckc-grid .ckc-field { flex-direction: column; align-items: stretch; text-align: left; gap: 0; margin: 0; }
+.ckc-wrap .ckc-grid .ckc-field > span:first-child { min-width: 0; }
+.ckc-wrap .ckc-grid .ckc-field input[type="text"],
+.ckc-wrap .ckc-grid .ckc-field select { width: 100%; max-width: none; }
+.ckc-wrap .ckc-grid .ckc-field input[type="number"].ckc-num { width: 90px; }
+.ckc-table-wrap { overflow-x: auto; }
+.ckc-wrap .ckc-scroll { max-height: 70vh; }
+
+/* ===== Site Alerts additions ===== */
+.ckc-wrap .ckc-state {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--ckc-border);
+	border-radius: 8px;
+	background: var(--ckc-panel);
+	margin: 12px 0 18px;
+	font-size: 15px;
+}
+.ckc-wrap .ckc-frame {
+	width: 100%;
+	height: 460px;
+	border: 1px solid var(--ckc-border);
+	border-radius: 8px;
+	background: #fff;
+}
+.ckc-wrap .ckc-copy {
+	width: 100%;
+	max-width: 560px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+.ckc-wrap .ckc-thumb {
+	display: inline-block;
+	max-width: 120px;
+	max-height: 80px;
+	vertical-align: middle;
+	margin-right: 8px;
+	border-radius: 4px;
+}
+.ckc-wrap textarea.ckc-text-area {
+	width: 100%;
+	max-width: 720px;
+	min-height: 90px;
+}
+.ckc-wrap input.ckc-wide-input {
+	width: 100%;
+	max-width: 560px;
+}
+
+/* ===== Site Alerts ===== */
+.ckc-wrap .ckc-state { flex-wrap: wrap; margin: 0 0 10px; }
+.ckc-wrap .ckc-facts { margin: 8px 0 12px 2px; list-style: none; }
+.ckc-wrap .ckc-facts li { margin: 0 0 6px; color: var(--ckc-text); }
+.ckc-wrap .ckc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.ckc-wrap .ckc-mail {
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: var(--ckc-input);
+	border: 1px solid var(--ckc-border);
+	border-radius: 6px;
+	padding: 12px 14px;
+	color: var(--ckc-text);
+	font-size: 13px;
+	line-height: 1.6;
+	max-width: 100%;
+}
