@@ -20,6 +20,11 @@
  * and no no-cache / no-store / private header (nocache_headers()).
  *
  * The optimizations (FPG_Optimize) run on the stored HTML only, once.
+ * 1.1.8: a page that is not stored (BYPASS, or a view the cache never
+ * takes: logged-in user, cart cookie, query string) still gets the
+ * YouTube button (FPG_Optimize::privacy) when a YouTube setting is on,
+ * so no view prints the raw YouTube iframe before a click or consent.
+ * A page whose request started before a full purge is not stored.
  * Writing files from a visitor's request is the purpose of the plugin;
  * it never writes to the database here (Bible §14.5).
  */
@@ -33,6 +38,9 @@ final class FPG_Cache {
 
 	/** Output buffer level of our buffer. */
 	private static $level = 0;
+
+	/** True when our buffer only adds the YouTube button (1.1.8). */
+	private static $privacy = false;
 
 	/** The request as the drop-in saw it (or as we compute it). */
 	private static $req = null;
@@ -66,13 +74,34 @@ final class FPG_Cache {
 		return (bool) self::req()['ok'];
 	}
 
+	/**
+	 * A page that is not cached but needs the YouTube button (1.1.8):
+	 * plugin on, a YouTube setting on, a front-end page request.
+	 */
+	private static function privacy_candidate(): bool {
+		$s = FPG_Settings::get();
+		if ( ! $s['enabled'] || Fast_Pages::killed() || ! ( $s['youtube'] || $s['youtube_hd'] ) ) {
+			return false;
+		}
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			return false;
+		}
+		return ! ( is_feed() || is_embed() || is_robots() || is_trackback() );
+	}
+
 	public static function wrap( $template ) {
 		try {
-			if ( ! is_string( $template ) || '' === $template || ! self::candidate() ) {
+			if ( ! is_string( $template ) || '' === $template ) {
 				return $template;
 			}
+			if ( ! self::candidate() ) {
+				if ( ! self::privacy_candidate() ) {
+					return $template;
+				}
+				self::$privacy = true;
+			}
 			if ( function_exists( 'wp_finalize_template_enhancement_output_buffer' ) && apply_filters( 'wp_should_output_buffer_template_for_enhancement', true ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- core filter.
-				add_filter( 'wp_template_enhancement_output_buffer', array( __CLASS__, 'finish' ), PHP_INT_MAX );
+				add_filter( 'wp_template_enhancement_output_buffer', array( __CLASS__, self::$privacy ? 'privacy' : 'finish' ), PHP_INT_MAX );
 				return $template;
 			}
 			self::$template = $template;
@@ -97,7 +126,17 @@ final class FPG_Cache {
 			return; // Not our buffer on top: leave every buffer alone.
 		}
 		$html = (string) ob_get_clean();
-		echo self::finish( $html ); // phpcs:ignore WordPress.Security.EscapeOutput -- the page itself.
+		echo self::$privacy ? self::privacy( $html ) : self::finish( $html ); // phpcs:ignore WordPress.Security.EscapeOutput -- the page itself.
+	}
+
+	/** A page that is sent but not stored: only the YouTube button (1.1.8). */
+	public static function privacy( $html ): string {
+		$html = (string) $html;
+		try {
+			return FPG_Optimize::privacy( $html );
+		} catch ( \Throwable $e ) {
+			return $html;
+		}
 	}
 
 	/** Stores the page when it may be cached; returns what to send. */
@@ -107,9 +146,16 @@ final class FPG_Cache {
 			$why = self::reason( $html );
 			if ( '' !== $why ) {
 				self::header( 'BYPASS (' . $why . ')' );
-				return $html;
+				return self::privacy( $html );
 			}
 			$out = FPG_Optimize::run( $html );
+			if ( self::purged_since_start() ) {
+				// 1.1.8: the whole cache was purged (e.g. a settings change)
+				// while this page was being made: it may hold the old
+				// settings, so it is sent but not stored.
+				self::header( 'BYPASS (purged)' );
+				return $out;
+			}
 			if ( FPG_Files::write( self::req()['file'], $out ) ) {
 				self::header( empty( self::req()['warm'] ) ? 'MISS' : 'MISS (warm)' );
 				if ( ! headers_sent() ) {
@@ -120,6 +166,19 @@ final class FPG_Cache {
 		} catch ( \Throwable $e ) {
 			return $html;
 		}
+	}
+
+	/**
+	 * True when a full purge happened after this request started (1.1.8).
+	 * Read from the database, not from a cached copy of the option.
+	 */
+	private static function purged_since_start(): bool {
+		$start = isset( $_SERVER['REQUEST_TIME'] ) ? (int) $_SERVER['REQUEST_TIME'] : 0;
+		if ( $start <= 0 ) {
+			return false;
+		}
+		wp_cache_delete( FPG_Setup::STATE, 'options' );
+		return FPG_Setup::state()['last_purge'] >= $start;
 	}
 
 	/** Why this page is not stored ('' = it is). */
