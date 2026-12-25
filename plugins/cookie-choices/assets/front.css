@@ -13,6 +13,9 @@
 .ckc-cat{border-top:1px solid #c7c7cc;padding:10px 0}
 .ckc-cat label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;color:#1d1d1f;margin:0}
 .ckc-cat input{width:22px;height:22px;margin:0;accent-color:#1d1d1f}
+.ckc-cat .ckc-svc-h{margin:8px 0 2px}
+.ckc-cat .ckc-svcs{margin:0 0 4px;padding:0 0 0 18px;list-style:disc}
+.ckc-cat .ckc-svcs li{margin:2px 0}
 .ckc-cat details{margin:4px 0 0}
 .ckc-cat summary{cursor:pointer;color:#1a4fd6}
 .ckc-table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}

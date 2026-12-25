@@ -3,7 +3,7 @@
  * Plugin Name:          Cookie Choices
  * Plugin URI:           https://noxpress.tech
  * Description:          Banner συγκατάθεσης για cookies με τρία ίσα κουμπιά (Αποδοχή όλων, Απόρριψη όλων, Ρυθμίσεις), μπλοκάρισμα scripts και iframes τρίτων πριν από τη συγκατάθεση, Google Consent Mode v2 και WP Consent API, αρχείο συγκατάθεσης χωρίς IP και λίστα cookies για τη σελίδα πολιτικής. Δουλεύει με page cache.
- * Version:              1.0.1
+ * Version:              1.0.2
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Author:               Christos Koulaxizis
@@ -46,7 +46,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CKC_VERSION', '1.0.1' );
+define( 'CKC_VERSION', '1.0.2' );
 define( 'CKC_FILE', __FILE__ );
 define( 'CKC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'CKC_URL', plugin_dir_url( __FILE__ ) );
