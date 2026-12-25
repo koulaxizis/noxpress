@@ -4,13 +4,14 @@
  *
  * Deleted:
  *  - Options ebd_settings, ebd_limits, ebd_limits_backup, ebd_issues,
- *    ebd_secret, ebd_dir, ebd_flush, ebd_web_test.
+ *    ebd_secret, ebd_dir, ebd_flush, ebd_web_test, ebd_store_v.
  *  - Transients ebd_aui_msg_{uid} (PRG notices), ebd_preview_{uid} and
  *    ebd_leak_{uid} (results shown once).
  *  - Product meta _ebd_off («No watermark» box).
  *  - The private folder uploads/noxpress-ebook-delivery-<12 hex>/: only
- *    files with the plugin's own names (<id>-<32 hex>.pdf|epub, their
- *    .tmp) and its index.php / .htaccess / web.config; the folder is
+ *    files with the plugin's own names (<id>-<32 hex>.pdf|epub, wrapped
+ *    .pdf.php|.epub.php, their .tmp, Noxpress Core's .nxp-*.tmp.php and
+ *    probe-*.txt.php) and its index.php / .htaccess / web.config; the folder is
  *    removed only if it is empty then.
  *  - The daily cleanup (Action Scheduler group ebook-delivery, WP-Cron).
  *  - Multisite: every site ONCE (the main site included in the loop).
@@ -36,7 +37,8 @@ function ebd_uninstall_site(): void {
 		if ( is_dir( $ebd_dir ) && ! is_link( $ebd_dir ) ) {
 			$ebd_files = scandir( $ebd_dir );
 			foreach ( is_array( $ebd_files ) ? $ebd_files : array() as $ebd_name ) {
-				$ebd_ours = preg_match( '/^\d{1,20}-[a-f0-9]{32}\.(pdf|epub)(\.[a-f0-9]{12}\.tmp)?$/', $ebd_name )
+				$ebd_ours = preg_match( '/^\d{1,20}-[a-f0-9]{32}\.(pdf|epub)(\.php|\.[a-f0-9]{12}\.tmp)?$/', $ebd_name )
+					|| preg_match( '/^\.nxp-[a-f0-9]{16}\.tmp\.php$|^probe-[a-f0-9]{16}\.txt\.php$/', $ebd_name )
 					|| in_array( $ebd_name, array( 'index.php', '.htaccess', 'web.config' ), true );
 				$ebd_path = $ebd_dir . '/' . $ebd_name;
 				if ( $ebd_ours && is_file( $ebd_path ) && ! is_link( $ebd_path ) ) {
@@ -51,7 +53,7 @@ function ebd_uninstall_site(): void {
 		}
 	}
 
-	foreach ( array( 'ebd_settings', 'ebd_limits', 'ebd_limits_backup', 'ebd_issues', 'ebd_secret', 'ebd_dir', 'ebd_flush', 'ebd_web_test' ) as $ebd_opt ) {
+	foreach ( array( 'ebd_settings', 'ebd_limits', 'ebd_limits_backup', 'ebd_issues', 'ebd_secret', 'ebd_dir', 'ebd_flush', 'ebd_web_test', 'ebd_store_v' ) as $ebd_opt ) {
 		delete_option( $ebd_opt );
 	}
 
