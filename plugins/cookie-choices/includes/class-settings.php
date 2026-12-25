@@ -65,6 +65,7 @@ final class CKC_Settings {
 			'title_en'    => '',
 			'text_en'     => '',
 			'icon'        => true,
+			'icon_side'   => 'left',
 			'gcm'         => 'basic',
 			'embeds'      => true,
 			'embeds_all'  => false,
@@ -114,6 +115,9 @@ final class CKC_Settings {
 				$out[ $k ] = (bool) $in[ $k ];
 			}
 		}
+		$side             = isset( $in['icon_side'] ) && is_string( $in['icon_side'] ) ? $in['icon_side'] : 'left';
+		$out['icon_side'] = 'right' === $side ? 'right' : 'left';
+
 		$gcm        = isset( $in['gcm'] ) && is_string( $in['gcm'] ) ? $in['gcm'] : 'basic';
 		$out['gcm'] = in_array( $gcm, array( 'off', 'basic', 'advanced' ), true ) ? $gcm : 'basic';
 

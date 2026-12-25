@@ -175,10 +175,38 @@ final class CKC_Block {
 			if ( '' === $cat && is_string( $src ) ) {
 				$cat = self::match( $src, $r['scripts'] );
 			}
-			return '' === $cat ? $tag : self::inert_scripts( $tag, $cat, true );
+			return '' === $cat ? $tag : self::retag_tp( self::inert_scripts( $tag, $cat, true ), $cat );
 		} catch ( \Throwable $e ) {
 			return $tag;
 		}
+	}
+
+	/**
+	 * 1.0.2: a handle that Cookie Choices knows follows its own category,
+	 * also when Theme Patcher's consent gate (priority 100) has already
+	 * printed it inert with its own categories (data-tp-consent). Handles
+	 * that Cookie Choices does not know never reach here and stay as Theme
+	 * Patcher left them.
+	 */
+	public static function retag_tp( string $html, string $cat ): string {
+		if ( false === stripos( $html, 'data-tp-consent' ) ) {
+			return $html;
+		}
+		$out = preg_replace_callback(
+			'#<script\b([^>]*)>#i',
+			static function ( $m ) use ( $cat ) {
+				$attrs = $m[1];
+				if ( ! preg_match( '#\sdata-tp-consent\s*=#i', $attrs ) || ! preg_match( '#\sdata-tp-src\s*=#i', $attrs ) || preg_match( '#\sdata-ckc\s*=#i', $attrs ) ) {
+					return $m[0];
+				}
+				$attrs = preg_replace( '#\sdata-tp-consent\s*=\s*(["\'])[^"\']*\1#i', '', $attrs );
+				$attrs = preg_replace( '#\sdata-tp-src(\s*=)#i', ' data-ckc-src$1', (string) $attrs );
+				$attrs = preg_replace( '#\stype\s*=\s*(["\']?)[^"\'\s>]*\1#i', '', (string) $attrs );
+				return '<script type="text/plain" data-ckc="' . esc_attr( $cat ) . '"' . $attrs . '>';
+			},
+			$html
+		);
+		return is_string( $out ) ? $out : $html;
 	}
 
 	/**
@@ -258,11 +286,15 @@ final class CKC_Block {
 				}
 				$host  = wp_parse_url( $src, PHP_URL_HOST );
 				$host  = is_string( $host ) ? preg_replace( '/^www\./', '', $host ) : $label;
-				$w     = preg_match( '#\bwidth\s*=\s*["\']?(\d+)#i', $attrs, $mw ) ? (int) $mw[1] : 0;
-				$h     = preg_match( '#\bheight\s*=\s*["\']?(\d+)#i', $attrs, $mh ) ? (int) $mh[1] : 0;
+				$w     = self::px( $attrs, 'width' );
+				$h     = self::px( $attrs, 'height' );
 				$style = '';
 				if ( $w > 0 && $h > 0 ) {
 					$style = ' style="aspect-ratio:' . $w . '/' . $h . ';max-width:' . $w . 'px"';
+				} elseif ( $h > 0 ) {
+					// 1.0.2: width="100%" (Spotify, SoundCloud) keeps the full
+					// width and the iframe's own height.
+					$style = ' style="aspect-ratio:auto;height:' . $h . 'px"';
 				}
 				$attrs = preg_replace( '#\s+src\s*=\s*(["\'])(.*?)\1#is', '', $attrs );
 				/* The visitor's text, printed in the page's language. */
@@ -276,6 +308,18 @@ final class CKC_Block {
 			$html
 		);
 		return is_string( $out ) ? $out : $html;
+	}
+
+	/**
+	 * A width or height attribute in pixels, 0 when it is missing or not in
+	 * pixels (width="100%" is not 100 px).
+	 */
+	private static function px( string $attrs, string $name ): int {
+		if ( ! preg_match( '#\\b' . $name . '\\s*=\\s*(["\']?)\\s*(\\d+(?:\\.\\d+)?)\\s*(px)?\\s*(%)?#i', $attrs, $m ) || ! empty( $m[4] ) ) {
+			return 0;
+		}
+		$v = (int) $m[2];
+		return $v > 0 && $v <= 10000 ? $v : 0;
 	}
 
 	/* =====================================================================

@@ -366,7 +366,7 @@ final class CKC_Front {
 				)
 			);
 			if ( $mine ) {
-				$h .= '<p class="ckc-small"><strong>' . esc_html( $t['services'] ) . ':</strong> ';
+				$h .= '<p class="ckc-small ckc-svc-h"><strong>' . esc_html( $t['services'] ) . ':</strong></p>';
 				$parts = array();
 				foreach ( $mine as $x ) {
 					$p = esc_html( '' !== $x['name'] ? $x['name'] : $x['id'] );
@@ -382,7 +382,8 @@ final class CKC_Front {
 					}
 					$parts[] = $p;
 				}
-				$h .= implode( '; ', $parts ) . '</p>';
+				// 1.0.2: one service per line (a note ending in «.» read «.;»).
+				$h .= '<ul class="ckc-small ckc-svcs"><li>' . implode( '</li><li>', $parts ) . '</li></ul>';
 			}
 			if ( $by[ $cat ] ) {
 				$h .= '<details><summary>' . esc_html( sprintf( $t['cookies'], count( $by[ $cat ] ) ) ) . '</summary>' . self::table( $by[ $cat ], $t, $lang, false ) . '</details>';
@@ -391,20 +392,20 @@ final class CKC_Front {
 		}
 		$info = CKC_List::info();
 		if ( $info ) {
-			$h .= '<div class="ckc-cat"><p class="ckc-small"><strong>' . esc_html( $t['info'] ) . ':</strong> ';
+			$h .= '<div class="ckc-cat"><p class="ckc-small ckc-svc-h"><strong>' . esc_html( $t['info'] ) . ':</strong></p>';
 			$parts = array();
 			foreach ( $info as $x ) {
 				$note    = self::f( $x, 'note', $lang );
 				$parts[] = esc_html( $x['name'] . ( '' !== $note ? ': ' . $note : '' ) );
 			}
-			$h .= implode( '; ', $parts ) . '</p></div>';
+			$h .= '<ul class="ckc-small ckc-svcs"><li>' . implode( '</li><li>', $parts ) . '</li></ul></div>';
 		}
 		$h .= '<p class="ckc-small">' . esc_html( $t['id'] ) . ' <code id="ckc-cid">' . esc_html( $t['id_none'] ) . '</code></p>';
 		$h .= $btns( true ) . '</div>';
 		$h .= '<p id="ckc-live" class="ckc-sr" aria-live="polite"></p>';
 
 		if ( $s['icon'] ) {
-			$h .= '<button type="button" id="ckc-icon" class="ckc-icon" data-ckc-open aria-label="' . esc_attr( $t['settings'] ) . '" title="' . esc_attr( $t['settings'] ) . '" hidden>'
+			$h .= '<button type="button" id="ckc-icon" class="ckc-icon' . ( 'right' === $s['icon_side'] ? ' ckc-icon-r' : '' ) . '" data-ckc-open aria-label="' . esc_attr( $t['settings'] ) . '" title="' . esc_attr( $t['settings'] ) . '" hidden>'
 				. '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5zm-4 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm5-1a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM9 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></button>';
 		}
 
