@@ -181,6 +181,7 @@ jobs:
       actions: write
     steps:
       - name: Confirm the Approve
+        id: confirm
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -215,7 +216,9 @@ jobs:
 
       - name: Rebuild updates.json
         # Releases made with the workflow token fire no release event, so
-        # this run starts the manifest again with the new releases.
+        # this run starts the manifest again with the new releases. Also when
+        # a later tag failed: what was published must reach updates.json.
+        if: ${{ always() && steps.confirm.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
