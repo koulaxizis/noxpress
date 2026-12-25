@@ -30,7 +30,8 @@
  * Requests: option rs_profile_requests (autoload no), types bio|copies,
  * states new|done|declined. A new one emails the site's admin address;
  * nothing is emailed to the creator. Photos live in
- * uploads/noxpress-rs-photos/ (random names, index.php and .htaccess deny)
+ * uploads/noxpress-rs-photos/ (random names, index.php and .htaccess deny;
+ * 1.28.1: stored as "<name>.<ext>.php" behind a PHP stop line, RS_Vault)
  * and are served to shop managers only; they are deleted 30 days after the
  * request is closed, and closed requests after 12 months.
  *
@@ -72,6 +73,7 @@ final class RS_Profile {
 	private static $titles = array();
 
 	public static function init(): void {
+		add_action( 'init', array( __CLASS__, 'migrate_photos' ), 5 );
 		add_action( 'init', array( __CLASS__, 'route_portal' ), 11 );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ), 9 );
 		add_action( 'admin_init', array( __CLASS__, 'route_admin' ) );
@@ -817,6 +819,38 @@ final class RS_Profile {
 		return $dir;
 	}
 
+	/**
+	 * 1.28.1: wraps the photos stored before (RS_Vault), once, on init.
+	 */
+	public static function migrate_photos(): void {
+		if ( '1' === (string) get_option( 'rs_profile_vault', '' ) ) {
+			return;
+		}
+		$all     = self::read_json( self::OPT_REQ );
+		$ok      = true;
+		$changed = false;
+		$up      = wp_get_upload_dir();
+		$base    = rtrim( (string) $up['basedir'], '/\\' ) . '/' . self::DIR . '/';
+		foreach ( $all as $i => $r ) {
+			$name = is_array( $r ) ? (string) ( $r['photo'] ?? '' ) : '';
+			if ( '' === $name || ! preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)$/', $name ) || ! is_file( $base . $name ) ) {
+				continue;
+			}
+			if ( '' === RS_Vault::wrap_existing( $base . $name ) ) {
+				$ok = false;
+				continue;
+			}
+			$all[ $i ]['photo'] = $name . '.php';
+			$changed            = true;
+		}
+		if ( $changed ) {
+			self::write_json( self::OPT_REQ, $all );
+		}
+		if ( $ok ) {
+			update_option( 'rs_profile_vault', '1', false );
+		}
+	}
+
 	/** @return string file name, or photo_size | photo_type | photo_error */
 	private static function save_photo( array $file ): string {
 		if ( UPLOAD_ERR_OK !== (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
@@ -856,11 +890,17 @@ final class RS_Profile {
 				unset( $saved );
 			}
 		}
-		return $name;
+		// 1.28.1: stored behind a PHP stop line (RS_Vault), so a server that
+		// ignores .htaccess never sends the photo.
+		if ( '' === RS_Vault::wrap_existing( $dest ) ) {
+			wp_delete_file( $dest );
+			return 'photo_error';
+		}
+		return $name . '.php';
 	}
 
 	private static function delete_photo( string $name ): void {
-		if ( '' !== $name && preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)$/', $name ) ) {
+		if ( '' !== $name && preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)(\.php)?$/', $name ) ) {
 			$up   = wp_get_upload_dir();
 			$file = rtrim( (string) $up['basedir'], '/\\' ) . '/' . self::DIR . '/' . $name;
 			if ( is_file( $file ) ) {
@@ -892,7 +932,7 @@ final class RS_Profile {
 		$name = null !== $r ? (string) ( $r['photo'] ?? '' ) : '';
 		$up   = wp_get_upload_dir();
 		$file = rtrim( (string) $up['basedir'], '/\\' ) . '/' . self::DIR . '/' . $name;
-		if ( '' === $name || ! preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)$/', $name, $m ) || ! is_file( $file ) ) {
+		if ( '' === $name || ! preg_match( '/^[0-9a-f]{32}\.(jpg|png|webp)(\.php)?$/', $name, $m ) || ! is_file( $file ) ) {
 			return null;
 		}
 		$types = array(
@@ -914,8 +954,7 @@ final class RS_Profile {
 		// ASCII only: a Greek name in this header breaks some servers.
 		header( 'Content-Disposition: inline; filename="photo-' . preg_replace( '/[^A-Za-z0-9_-]/', '', $id ) . '.' . $ph['ext'] . '"' );
 		header( 'X-Content-Type-Options: nosniff' );
-		header( 'Content-Length: ' . (string) filesize( $ph['file'] ) );
-		readfile( $ph['file'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+		RS_Vault::output( $ph['file'] );
 		exit;
 	}
 

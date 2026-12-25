@@ -12,8 +12,10 @@
  *  - uploads/noxpress-rs-docs-<12 hex>/ (Bible §12 «Ιδιωτικά αρχεία»):
  *    empty index.php, .htaccess and web.config with deny, and file names
  *    made from an HMAC of the plugin's own secret, so they cannot be guessed
- *    even on a server that ignores .htaccess (nginx). The admin screen
- *    warns when a test file of the folder opens from the browser.
+ *    even on a server that ignores .htaccess (nginx). 1.28.1: each file is
+ *    stored as "<name>.<ext>.php" behind a PHP line that stops at once
+ *    (RS_Vault), so no server sends its bytes. The admin screen warns when
+ *    a stored test file can still be read from the browser.
  *  - PDF, JPG or PNG, recognised by their first bytes, at most 10 MB.
  *  - Served only by PHP: to the signed-in beneficiary who owns the document
  *    (portal session + nonce), or to shop managers (admin-post, nonce +
@@ -38,7 +40,8 @@
  * Options (autoload off): rs_docs (id → document), rs_docs_settings,
  * rs_docs_log, rs_docs_summary (beneficiary → ISO time of the summary),
  * rs_docs_dir (folder suffix), rs_docs_secret (HMAC secret of file names).
- * Transients: rs_docs_msg_* (PRG notices), rs_docs_probe (folder check).
+ * rs_docs_vault (1.28.1: files of 1.28.0 wrapped, RS_Vault).
+ * Transients: rs_docs_msg_* (PRG notices), rs_docs_probe2 (folder check).
  *
  * Deviation from the Bible (§9), as in RS_Statements: the e-mails the
  * creators read are fixed Greek, so an English admin never sends a creator
@@ -54,6 +57,7 @@ final class RS_Documents {
 	const OPT_SET    = 'rs_docs_settings';
 	const OPT_LOG    = 'rs_docs_log';
 	const OPT_SUM    = 'rs_docs_summary';
+	const OPT_VAULT  = 'rs_docs_vault';
 	const OPT_DIR    = 'rs_docs_dir';
 	const OPT_SECRET = 'rs_docs_secret';
 	const NONCE      = 'rs_docs_admin';
@@ -74,6 +78,7 @@ final class RS_Documents {
 	);
 
 	public static function init(): void {
+		add_action( 'init', array( __CLASS__, 'migrate' ), 5 );
 		add_action( 'init', array( __CLASS__, 'route_portal' ), 11 );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ), 9 );
 		add_action( 'admin_init', array( __CLASS__, 'route_admin' ) );
@@ -208,13 +213,49 @@ final class RS_Documents {
 	}
 
 	private static function file_name( string $id, string $ext ): string {
-		return substr( hash_hmac( 'sha256', $id, self::secret() ), 0, 32 ) . '.' . $ext;
+		return substr( hash_hmac( 'sha256', $id, self::secret() ), 0, 32 ) . '.' . $ext . '.php';
+	}
+
+	/**
+	 * 1.28.1: wraps the files stored by 1.28.0 (RS_Vault), once. Runs on
+	 * init, not only in admin, so a server that ignores .htaccess stops
+	 * serving them as soon as the update is in.
+	 */
+	public static function migrate(): void {
+		if ( '1' === (string) get_option( self::OPT_VAULT, '' ) ) {
+			return;
+		}
+		$all     = self::all();
+		$ok      = true;
+		$changed = false;
+		foreach ( $all as $id => $d ) {
+			$name = (string) ( $d['file'] ?? '' );
+			if ( '' === $name || RS_Vault::wrapped( $name ) ) {
+				continue;
+			}
+			$f = self::path( $d );
+			if ( '' === $f ) {
+				continue;
+			}
+			if ( '' === RS_Vault::wrap_existing( $f ) ) {
+				$ok = false;
+				continue;
+			}
+			$all[ $id ]['file'] = $name . '.php';
+			$changed            = true;
+		}
+		if ( $changed ) {
+			self::save_all( $all );
+		}
+		if ( $ok ) {
+			update_option( self::OPT_VAULT, '1', false );
+		}
 	}
 
 	/** Full path of a document's file, or '' when it is missing. */
 	public static function path( array $d ): string {
 		$name = (string) ( $d['file'] ?? '' );
-		if ( ! preg_match( '/^[0-9a-f]{32}\.(pdf|jpg|png)$/', $name ) ) {
+		if ( ! preg_match( '/^[0-9a-f]{32}\.(pdf|jpg|png)(\.php)?$/', $name ) ) {
 			return '';
 		}
 		$dir = self::dir();
@@ -326,7 +367,7 @@ final class RS_Documents {
 			return new WP_Error( 'rs_doc_dir', __( 'Δεν φτιάχτηκε ο ιδιωτικός φάκελος των εγγράφων.', 'revenue-splitter' ) );
 		}
 		$doc['file'] = self::file_name( $doc['id'], $ext );
-		if ( false === file_put_contents( $dir . '/' . $doc['file'], $bytes ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( ! RS_Vault::write( $dir . '/' . $doc['file'], $bytes ) ) {
 			return new WP_Error( 'rs_doc_write', __( 'Το αρχείο δεν γράφτηκε.', 'revenue-splitter' ) );
 		}
 		$all              = self::all();
@@ -352,7 +393,7 @@ final class RS_Documents {
 		$dir = self::dir();
 		$old = self::path( $d );
 		$new = self::file_name( $id . '-' . bin2hex( random_bytes( 4 ) ), $ext );
-		if ( '' === $dir || false === file_put_contents( $dir . '/' . $new, $bytes ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( '' === $dir || ! RS_Vault::write( $dir . '/' . $new, $bytes ) ) {
 			return new WP_Error( 'rs_doc_write', __( 'Το αρχείο δεν γράφτηκε.', 'revenue-splitter' ) );
 		}
 		$all             = self::all();
@@ -636,8 +677,7 @@ final class RS_Documents {
 		header( 'X-Content-Type-Options: nosniff' );
 		header( "Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" );
 		header( 'Referrer-Policy: no-referrer' );
-		header( 'Content-Length: ' . (string) filesize( $f ) );
-		readfile( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+		RS_Vault::output( $f );
 		exit;
 	}
 
@@ -878,20 +918,22 @@ final class RS_Documents {
 
 	/** true when a test file of the folder opens from the browser. */
 	public static function folder_open(): bool {
-		$cached = get_transient( 'rs_docs_probe' );
+		$cached = get_transient( 'rs_docs_probe2' );
 		if ( false !== $cached ) {
 			return '1' === $cached;
 		}
 		$dir = self::dir();
 		$open = false;
 		if ( '' !== $dir ) {
-			$name = 'probe-' . bin2hex( random_bytes( 4 ) ) . '.txt';
-			file_put_contents( $dir . '/' . $name, 'rs-docs-probe' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			// 1.28.1: the probe is stored like the documents (RS_Vault), so the
+			// check says whether a stored file can be read from the browser.
+			$name = 'probe-' . bin2hex( random_bytes( 4 ) ) . '.txt.php';
+			RS_Vault::write( $dir . '/' . $name, 'rs-docs-probe' );
 			$r    = wp_remote_get( self::dir_url() . '/' . $name, array( 'timeout' => 5, 'redirection' => 0 ) );
 			$open = ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r ) && false !== strpos( (string) wp_remote_retrieve_body( $r ), 'rs-docs-probe' );
 			wp_delete_file( $dir . '/' . $name );
 		}
-		set_transient( 'rs_docs_probe', $open ? '1' : '0', DAY_IN_SECONDS );
+		set_transient( 'rs_docs_probe2', $open ? '1' : '0', DAY_IN_SECONDS );
 		return $open;
 	}
 
