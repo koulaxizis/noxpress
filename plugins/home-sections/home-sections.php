@@ -3,12 +3,12 @@
  * Plugin Name:          Home Sections
  * Plugin URI:           https://noxpress.tech
  * Description:          Έξυπνα shortcodes [products] για την αρχική και κάθε σελίδα: marker classes που εξαιρούν προϊόντα, κατηγορίες ή προπαραγγελίες και κρατούν μόνο προϊόντα με μια λέξη στον τίτλο, έτοιμα ή ως δικά σου presets, το [hs_video] με το νεότερο book trailer ή παρουσίαση από τις καρτέλες βίντεο των προϊόντων, και το [hs_stats] με ζωντανούς μετρητές για διαθέσιμα προϊόντα, ολοκληρωμένες παραγγελίες, αγοραστές και προϊόντα ανά ομάδα κατηγοριών, και τον κώδικα (CSS/JS) της αρχικής έξω από το περιεχόμενό της, ώστε η σελίδα να αλλάζει χωρίς unfiltered HTML. Τα προϊόντα δεν αλλάζουν.
- * Version:              1.5.5
+ * Version:              1.5.6
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -98,7 +98,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HMS_VERSION', '1.5.5' );
+define( 'HMS_VERSION', '1.5.6' );
 define( 'HMS_FILE', __FILE__ );
 define( 'HMS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HMS_URL', plugin_dir_url( __FILE__ ) );

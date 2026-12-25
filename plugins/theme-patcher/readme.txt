@@ -23,7 +23,7 @@ Many classic themes draw product cards, category tiles and texts with their own 
 * **Card hooks for other plugins:** prints what other plugins add to the standard card (colour swatches, wishlist buttons…) without duplicating WooCommerce's own price, rating and button.
 * **Card title:** maximum number of lines and font size.
 * **Card image size:** e.g. `woocommerce_thumbnail` instead of a full-size image.
-* **Replace mode:** draws the area with WooCommerce's own template — standard cards with every hook. It also fixes theme templates with broken loops.
+* **Replace mode:** draws the area with WooCommerce's own template: standard cards with every hook. It also fixes theme templates with broken loops.
 * **Standard cards are never touched:** cards that already fire WooCommerce's card hooks are detected and skipped.
 * **Per-area styling:** price, button and badge colours, price colour on card hover, alignment, spacing and custom CSS, printed once in `<head>`.
 
@@ -40,7 +40,7 @@ Many classic themes draw product cards, category tiles and texts with their own 
 
 * **Settings guard:** page views can no longer write the theme's settings. Themes that call `set_theme_mod()` inside templates stop writing to the database on every view and stop overwriting what you saved in the Customizer. The Customizer and the admin are never blocked.
 * **Fixed values** for settings the theme resets in its templates (e.g. a slider delay).
-* **Local files:** theme lines that read the theme's own files over HTTP (`file_get_contents( get_template_directory_uri() … )`) read them from disk instead — the site stops calling itself.
+* **Local files:** theme lines that read the theme's own files over HTTP (`file_get_contents( get_template_directory_uri() … )`) read them from disk instead, so the site stops calling itself.
 * The Theme tab lists the theme files that write settings or read files over HTTP.
 
 **Categories**

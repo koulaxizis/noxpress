@@ -5,7 +5,7 @@ Tags: woocommerce, authors, creators, contributors, author page
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -112,6 +112,9 @@ Settings, notices and the term ownership meta are deleted. Creators are kept by 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.4.1 =
+* Accessibility (Bible §14.48): secondary text that visitors see no longer fades with opacity. It keeps the theme's text colour and stands out by size or weight, so it stays above 4.5:1 contrast. WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).
 
 = 1.4.0 =
 * New: two abilities in the WordPress Abilities API (WP 6.9+), for remote tools such as Site Bridge: featured-creators/press-list (a creator's press items, read only) and featured-creators/press-add (append up to 50 press items to one creator; items whose URL the page already has are skipped, nothing is changed or removed, same validation as the edit screen). Permission: edit_post on that creator.

@@ -3,12 +3,12 @@
  * Plugin Name:          Product Formats
  * Plugin URI:           https://noxpress.tech
  * Description:          Ομαδοποιεί τα προϊόντα που είναι το ίδιο έργο σε άλλη μορφή (έντυπο, ebook, ηχητικό βιβλίο, ταινία, μουσική ή δικές σου μορφές) και δείχνει στη σελίδα κάθε προϊόντος το μπλοκ «Διαθέσιμες μορφές» με ετικέτα, τιμή και σύνδεσμο. Προτείνει ομάδες από τίτλους, slugs και upsells, και καθαρίζει με ασφάλεια τα upsells που έκαναν αυτή τη δουλειά.
- * Version:              1.6.5
+ * Version:              1.6.6
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -67,7 +67,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PFM_VERSION', '1.6.5' );
+define( 'PFM_VERSION', '1.6.6' );
 define( 'PFM_FILE', __FILE__ );
 define( 'PFM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PFM_URL', plugin_dir_url( __FILE__ ) );

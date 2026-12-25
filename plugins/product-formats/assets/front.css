@@ -119,7 +119,6 @@
 .pfm-formats .pfm-format > .pfm-format__stock {
 	display: block !important;
 	font-size: .85em !important;
-	opacity: .8;
 }
 
 .pfm-formats .pfm-format > .pfm-format__price {
@@ -167,7 +166,6 @@
 	line-height: 1.35 !important;
 	text-transform: none !important;
 	letter-spacing: normal !important;
-	opacity: .8;
 }
 
 /*
@@ -229,5 +227,5 @@
 	border-bottom: 1px solid var(--pfm-line) !important;
 }
 
-.pfm-book dt { font-weight: 400 !important; opacity: .75; }
+.pfm-book dt { font-weight: 400 !important; }
 .pfm-book dd { font-weight: 600 !important; text-align: end; }

@@ -3,12 +3,12 @@
  * Plugin Name:          Live Search
  * Plugin URI:           https://noxpress.tech
  * Description:          Αναζήτηση προϊόντων με προτάσεις καθώς γράφεις: τίτλος, ISBN / GTIN / SKU, συγγραφείς και άλλα χαρακτηριστικά, χωρίς τόνους, με greeklish και με ανοχή σε μικρά λάθη. Οι προτάσεις έρχονται από ένα στατικό αρχείο, χωρίς αίτημα στον server σε κάθε πλήκτρο· η σελίδα αποτελεσμάτων βρίσκει τα ίδια.
- * Version:              1.0.12
+ * Version:              1.0.13
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -86,7 +86,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LVS_VERSION', '1.0.12' );
+define( 'LVS_VERSION', '1.0.13' );
 define( 'LVS_FILE', __FILE__ );
 define( 'LVS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'LVS_URL', plugin_dir_url( __FILE__ ) );

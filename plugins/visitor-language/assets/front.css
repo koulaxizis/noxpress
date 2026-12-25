@@ -1,5 +1,5 @@
 /* Visitor Language — the language switch and the "only in Greek" note (Bible §14). */
-.vlg-switch{display:inline-flex;gap:2px;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid currentColor;border-radius:999px;padding:2px;opacity:.9}
+.vlg-switch{display:inline-flex;gap:2px;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid currentColor;border-radius:999px;padding:2px}
 .vlg-switch a,.vlg-switch span{padding:5px 10px;border-radius:999px;text-decoration:none;color:inherit}
 .vlg-switch .is-current{background:currentColor}
 .vlg-switch .is-current b{color:#fff;mix-blend-mode:difference}

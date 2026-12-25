@@ -3,12 +3,12 @@
  * Plugin Name:          Shipping Notes
  * Plugin URI:           https://noxpress.tech
  * Description:          Μηνύματα αποστολής για τον πελάτη, χωρίς plugins τρίτων: «Απομένουν Χ € για δωρεάν αποστολή» με μπάρα προόδου σε καλάθι, mini-cart και ταμείο και μια γραμμή κάτω από το κουμπί του προϊόντος (όριο από τις ζώνες αποστολής του WooCommerce, κλασικό και block καλάθι), και «Παράδοση σε Χ–Ψ εργάσιμες» στη σελίδα προϊόντος, ανά μέθοδο αποστολής, κατηγορία και προϊόν, με cut-off, εργάσιμες και αργίες. Για καλάθια σε δύο δέματα (π.χ. Printful): ονόματα δεμάτων, μήνυμα, ελληνικές ετικέτες και τα δέματα στην παραγγελία. Κανόνες αποστολής: σταθερή χρέωση για τα προϊόντα κατά παραγγελία και δωρεάν αποστολή μόνο για τις κατηγορίες που διαλέγεις. Παρακολούθηση αποστολής: ο αριθμός και ο σύνδεσμος παρακολούθησης στο email «Ολοκληρωμένη παραγγελία» και στον λογαριασμό του πελάτη (BOX NOW αυτόματα, courier από πλαίσιο στην παραγγελία). Courier (Excel): οι παραγγελίες σε αρχείο Excel για το πρόγραμμα της μεταφορικής και οι αριθμοί των vouchers πίσω στις παραγγελίες. Courier (API): vouchers κατευθείαν από την παραγγελία μέσω της υπηρεσίας της μεταφορικής (AllOver), με ετικέτα PDF, ακύρωση και κατάσταση αποστολής.
- * Version:              1.8.5
+ * Version:              1.8.6
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -86,7 +86,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHN_VERSION', '1.8.5' );
+define( 'SHN_VERSION', '1.8.6' );
 define( 'SHN_FILE', __FILE__ );
 define( 'SHN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SHN_URL', plugin_dir_url( __FILE__ ) );

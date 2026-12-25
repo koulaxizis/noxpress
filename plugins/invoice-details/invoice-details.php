@@ -3,12 +3,12 @@
  * Plugin Name:          Invoice Details
  * Plugin URI:           https://noxpress.tech
  * Description:          Απόδειξη ή τιμολόγιο στο ταμείο (κλασικό και block): επωνυμία, ΑΦΜ, ΔΟΥ και δραστηριότητα, έλεγχος του ελληνικού ΑΦΜ με το ψηφίο ελέγχου και των ΑΦΜ της ΕΕ στο VIES, τα στοιχεία στην παραγγελία, στα emails και στον λογαριασμό του πελάτη, και λίστα τιμολογίων με CSV. Δεν κόβει παραστατικά: τα δίνει στον πάροχο τιμολόγησης.
- * Version:              1.1.12
+ * Version:              1.1.13
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -68,7 +68,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IVD_VERSION', '1.1.12' );
+define( 'IVD_VERSION', '1.1.13' );
 define( 'IVD_FILE', __FILE__ );
 define( 'IVD_PATH', plugin_dir_path( __FILE__ ) );
 define( 'IVD_URL', plugin_dir_url( __FILE__ ) );

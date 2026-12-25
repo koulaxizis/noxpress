@@ -540,7 +540,7 @@ final class PKP_Checkout {
 			. '.pkp-stores .pkp-store input[type="radio"]{flex:0 0 auto!important;margin:.25em 0 0!important}'
 			. '.pkp-stores .pkp-store__body{display:block!important;min-width:0!important;overflow-wrap:break-word;word-break:normal!important}'
 			. '.pkp-stores .pkp-store__name{display:block!important;font-weight:600!important}'
-			. '.pkp-stores .pkp-store__addr,.pkp-stores .pkp-store__det{display:block!important;font-size:.9em!important;opacity:.85}'
+			. '.pkp-stores .pkp-store__addr,.pkp-stores .pkp-store__det{display:block!important;font-size:.9em!important}'
 			. '.pkp-stores .pkp-store__map{display:inline-block!important;font-size:.9em!important;margin-top:.15em!important}'
 			. '.pkp-blocked td{padding-top:.4em!important;padding-bottom:.4em!important}'
 			. '.pkp-blocked .pkp-blocked__text{margin:0!important;font-size:.9em!important;line-height:1.45!important;text-align:start!important;font-weight:400!important}';

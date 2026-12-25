@@ -3,12 +3,12 @@
  * Plugin Name:          Gift Cards
  * Plugin URI:           https://noxpress.tech
  * Description:          Ψηφιακές δωροκάρτες ως προϊόν: σταθερά ή ελεύθερα ποσά, αποστολή στον παραλήπτη σε ημερομηνία με email και εκτυπώσιμο PDF, εξαργύρωση ως πληρωμή στο καλάθι και στο ταμείο (κλασικό και block), υπόλοιπο που μένει για την επόμενη αγορά και ημερολόγιο κάθε κίνησης.
- * Version:              1.3.5
+ * Version:              1.3.6
  * Requires at least:    6.2
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -84,7 +84,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GFC_VERSION', '1.3.5' );
+define( 'GFC_VERSION', '1.3.6' );
 define( 'GFC_FILE', __FILE__ );
 define( 'GFC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'GFC_URL', plugin_dir_url( __FILE__ ) );

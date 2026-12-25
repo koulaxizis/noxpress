@@ -3,12 +3,12 @@
  * Plugin Name:          Store Pickup
  * Plugin URI:           https://noxpress.tech
  * Description:          Παραλαβή από το κατάστημα ως μέθοδος αποστολής του WooCommerce, χωρίς μεταφορικά (ή με δικό σου κόστος), με επιλογή καταστήματος στο ταμείο. Για κάθε κατάστημα γράφεις όνομα, διεύθυνση, ώρες και διευκρινίσεις· το κατάστημα που διάλεξε ο πελάτης φαίνεται στην παραγγελία, στα emails και στον λογαριασμό του.
- * Version:              1.2.14
+ * Version:              1.2.15
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 7.1
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Author:               Christos Koulaxizis
  * Author URI:           https://koulaxizis.gr
  * License:              MIT
@@ -63,7 +63,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PKP_VERSION', '1.2.14' );
+define( 'PKP_VERSION', '1.2.15' );
 define( 'PKP_FILE', __FILE__ );
 define( 'PKP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'PKP_URL', plugin_dir_url( __FILE__ ) );
