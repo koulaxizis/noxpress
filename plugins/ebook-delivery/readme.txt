@@ -5,7 +5,7 @@ Tags: ebook, watermark, pdf, epub, woocommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.9
+Stable tag: 1.1.10
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -44,7 +44,7 @@ Nothing changes after activation: the mode is off until you choose test or live.
 
 **Safe by design**
 
-* Copies live in a folder with a random name inside uploads, with deny files for Apache, LiteSpeed and IIS, under names that are an HMAC; they are sent only through WooCommerce's «Force downloads». A self-test on the Status tab checks that the folder does not answer from a browser (on nginx add a deny rule).
+* Copies live in a folder with a random name inside uploads, with deny files for Apache, LiteSpeed and IIS, under names that are an HMAC. Each copy starts with a PHP line that stops at once (Noxpress Core's private files), so no web server sends its bytes; the plugin sends them itself, after WooCommerce has checked the link, with byte ranges for resumed downloads. A self-test on the Status tab checks that a test file of the folder does not answer from a browser.
 * EPUB files are opened with size and name limits (no zip slip, no zip bomb) and their XML without external entities.
 * Test mode: watermark and library only for shop managers, on their own test orders.
 * `define( 'EBD_DISABLE', true );` in wp-config.php sends every file as it is and hides the library.
@@ -103,6 +103,9 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 Noto Sans (subset), SIL Open Font License 1.1. See LICENSES.md.
 
 == Changelog ==
+
+= 1.1.10 =
+* Security hardening: the stamped copies use Noxpress Core 1.7.4's private file storage and are sent by the plugin itself, with byte ranges (resumed and iOS downloads), whatever the store's download method. Copies made by older versions are deleted once and made again on the next download. The folder self-test uses a test file of the same kind.
 
 = 1.1.9 =
 * Accessibility (Bible §14.48): secondary text that visitors see no longer fades with opacity. It keeps the theme's text colour and stands out by size or weight, so it stays above 4.5:1 contrast. WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).

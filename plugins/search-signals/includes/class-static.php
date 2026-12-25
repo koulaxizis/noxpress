@@ -10,7 +10,10 @@
  *    (ABSPATH) and the site root (get_home_path(), when it differs) to a
  *    private backup folder in uploads, noxpress-search-signals-<12 hex>/
  *    (index.php, .htaccess, web.config: Bible §12), as
- *    <name>.<YYYYmmdd-His>.bak;
+ *    <name>.<YYYYmmdd-His>.bak.php, wrapped since 1.1.12 (Noxpress Core
+ *    Noxpress_Private, Bible §12 «Τύλιγμα»: a first PHP line that stops at
+ *    once, so no server sends the copy, also one that ignores .htaccess);
+ *    plain .bak files of older versions are wrapped on the next admin view;
  *  - restore(): one backup back to where it was, only if no file is there;
  *  - check(): GET /llms.txt and /llms-full.txt of this site (loopback)
  *    and say who answers.
@@ -24,6 +27,47 @@ final class SSG_Static {
 	const NAMES = array( 'llms.txt', 'llms-full.txt' );
 	const OPT   = 'ssg_static';
 	const STATE = 'ssg_state';
+	const BAK_RE = '/^llms(-full)?\.txt\.[0-9]{8}-[0-9]{6}(-[0-9]+)?\.bak$/';
+
+	/** Noxpress_Private, from this plugin's own Core copy when the loaded Core is older. */
+	public static function vault(): bool {
+		if ( ! class_exists( 'Noxpress_Private', false ) ) {
+			$f = SSG_PATH . 'includes/noxpress-core/class-noxpress-private.php';
+			if ( is_file( $f ) ) {
+				require_once $f;
+			}
+		}
+		return class_exists( 'Noxpress_Private', false );
+	}
+
+	/** Wraps the plain backups of older versions (and fixes their names in the list). */
+	public static function migrate(): void {
+		$all = self::backups();
+		if ( ! $all || ! self::vault() ) {
+			return;
+		}
+		$st  = get_option( self::STATE, array() );
+		$sub = is_array( $st ) && ! empty( $st['dir'] ) && preg_match( '/^noxpress-search-signals-[a-f0-9]{12}$/', (string) $st['dir'] ) ? (string) $st['dir'] : '';
+		if ( '' === $sub ) {
+			return;
+		}
+		$up      = wp_upload_dir( null, false );
+		$dir     = rtrim( wp_normalize_path( (string) $up['basedir'] ), '/' ) . '/' . $sub;
+		$changed = false;
+		foreach ( $all as $i => $b ) {
+			$file = is_array( $b ) ? (string) ( $b['file'] ?? '' ) : '';
+			if ( ! preg_match( self::BAK_RE, $file ) ) {
+				continue;
+			}
+			if ( '' !== Noxpress_Private::migrate( $dir . '/' . $file ) || is_file( $dir . '/' . $file . '.php' ) ) {
+				$all[ $i ]['file'] = $file . '.php';
+				$changed           = true;
+			}
+		}
+		if ( $changed ) {
+			update_option( self::OPT, array_values( $all ), false );
+		}
+	}
 
 	/** Folders where the web server could find the files. */
 	public static function roots(): array {
@@ -101,7 +145,7 @@ final class SSG_Static {
 			'moved'  => array(),
 			'failed' => array(),
 		);
-		$dir = self::dir();
+		$dir = self::vault() ? self::dir() : '';
 		$all = self::backups();
 		foreach ( self::found() as $f ) {
 			$src = $f['root'] . '/' . $f['name'];
@@ -109,13 +153,13 @@ final class SSG_Static {
 				$res['failed'][] = $src;
 				continue;
 			}
-			$file = $f['name'] . '.' . gmdate( 'Ymd-His' ) . '.bak';
+			$file = $f['name'] . '.' . gmdate( 'Ymd-His' ) . '.bak.php';
 			$i    = 1;
 			while ( file_exists( $dir . '/' . $file ) ) {
-				$file = $f['name'] . '.' . gmdate( 'Ymd-His' ) . '-' . ( ++$i ) . '.bak';
+				$file = $f['name'] . '.' . gmdate( 'Ymd-His' ) . '-' . ( ++$i ) . '.bak.php';
 			}
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.rename_rename -- move inside this site.
-			if ( @rename( $src, $dir . '/' . $file ) ) {
+			// Copy wrapped, then delete the original: the backup never exists plain.
+			if ( Noxpress_Private::wrap_file( $src, $dir . '/' . $file, (int) $f['time'] ) && @unlink( $src ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 				$all[]          = array(
 					'name' => $f['name'],
 					'root' => $f['root'],
@@ -125,6 +169,9 @@ final class SSG_Static {
 				);
 				$res['moved'][] = $src;
 			} else {
+				if ( is_file( $src ) ) {
+					@unlink( $dir . '/' . $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
+				}
 				$res['failed'][] = $src;
 			}
 		}
@@ -143,7 +190,7 @@ final class SSG_Static {
 		$name = (string) $b['name'];
 		$file = (string) $b['file'];
 		$root = wp_normalize_path( (string) $b['root'] );
-		if ( '' === $dir || ! in_array( $name, self::NAMES, true ) || ! in_array( $root, self::roots(), true ) || ! preg_match( '/^llms(-full)?\.txt\.[0-9]{8}-[0-9]{6}(-[0-9]+)?\.bak$/', $file ) ) {
+		if ( '' === $dir || ! self::vault() || ! in_array( $name, self::NAMES, true ) || ! in_array( $root, self::roots(), true ) || ! preg_match( '/^llms(-full)?\.txt\.[0-9]{8}-[0-9]{6}(-[0-9]+)?\.bak(\.php)?$/', $file ) ) {
 			return 'invalid';
 		}
 		if ( file_exists( $root . '/' . $name ) ) {
@@ -152,10 +199,18 @@ final class SSG_Static {
 		if ( ! is_file( $dir . '/' . $file ) ) {
 			return 'missing';
 		}
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.rename_rename -- move inside this site.
-		if ( ! @rename( $dir . '/' . $file, $root . '/' . $name ) ) {
+		$bytes = Noxpress_Private::read( $dir . '/' . $file );
+		if ( null === $bytes ) {
 			return 'failed';
 		}
+		$tmp = $root . '/.' . $name . '.' . bin2hex( random_bytes( 6 ) ) . '.tmp';
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.WP.AlternativeFunctions.rename_rename -- back to where it was.
+		if ( false === @file_put_contents( $tmp, $bytes ) || ! @rename( $tmp, $root . '/' . $name ) ) {
+			@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
+			return 'failed';
+		}
+		@touch( $root . '/' . $name, (int) filemtime( $dir . '/' . $file ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		@unlink( $dir . '/' . $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 		unset( $all[ $index ] );
 		update_option( self::OPT, array_values( $all ), false );
 		return '';

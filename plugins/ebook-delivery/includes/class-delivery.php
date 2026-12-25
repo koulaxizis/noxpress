@@ -10,7 +10,10 @@
  *    permission is skipped here so that no copy is made for a download
  *    WooCommerce is about to refuse. Any failure → the original path and a
  *    line in the issue log.
- *  - woocommerce_file_download_method: «Force downloads» for our copies.
+ *  - woocommerce_file_download_method: our own method for our copies,
+ *    whatever the store's setting: the copies are wrapped (Bible §12
+ *    «Τύλιγμα»), so EBD_Delivery::serve() sends the bytes after the guard
+ *    line, with single byte ranges for resumed and iOS downloads.
  *  - woocommerce_file_download_filename: the original file's name for a
  *    copy (never our hex name), or the clean name «{author} - {title}.ext»
  *    when that setting is on (for every file of the product, stamped or
@@ -24,12 +27,16 @@ defined( 'ABSPATH' ) || exit;
 
 final class EBD_Delivery {
 
+	/** WooCommerce download method of our copies. */
+	const METHOD = 'ebd_private';
+
 	/** @var array|null The download of this request: product, download, original name. */
 	private static $current = null;
 
 	public static function init(): void {
 		add_filter( 'woocommerce_download_product_filepath', array( __CLASS__, 'filepath' ), 50, 5 );
 		add_filter( 'woocommerce_file_download_method', array( __CLASS__, 'method' ), 50, 3 );
+		add_action( 'woocommerce_download_file_' . self::METHOD, array( __CLASS__, 'serve' ), 10, 2 );
 		add_filter( 'woocommerce_file_download_filename', array( __CLASS__, 'filename' ), 50, 2 );
 	}
 
@@ -118,6 +125,10 @@ final class EBD_Delivery {
 			$name = EBD_Store::name_for( (int) $download->get_id(), $key, $ext );
 			$path = EBD_Store::path( $name );
 			if ( '' === $path ) {
+				return $file_path;
+			}
+			if ( ! EBD_Store::vault() ) {
+				EBD_Store::issue( $product->get_id(), $basename, 'folder' );
 				return $file_path;
 			}
 			if ( ! is_file( $path ) ) {
@@ -218,11 +229,10 @@ final class EBD_Delivery {
 			@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 			return 'error';
 		}
-		if ( ! @rename( $tmp, $dst ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.rename_rename
-			@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
-			return 'io';
-		}
-		return '';
+		// The engine's output is plain: stream it into the wrapped copy.
+		$ok = Noxpress_Private::wrap_file( $tmp, $dst );
+		@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
+		return $ok ? '' : 'io';
 	}
 
 	/**
@@ -265,16 +275,39 @@ final class EBD_Delivery {
 		return mb_substr( $email, 0, 1 ) . '***' . substr( $email, $at );
 	}
 
-	/** «Force downloads» for our copies. */
+	/** Our own download method for our copies. */
 	public static function method( $method, $product_id = 0, $file_path = '' ) {
 		try {
 			if ( is_string( $file_path ) && '' !== $file_path && EBD_Store::is_ours( $file_path ) ) {
-				return 'force';
+				return self::METHOD;
 			}
 		} catch ( \Throwable $e ) {
 			unset( $e );
 		}
 		return $method;
+	}
+
+	/**
+	 * Sends a wrapped copy (WooCommerce has already checked the link, the
+	 * order, the limits and the expiry, and counted the download).
+	 *
+	 * @param mixed $file_path Path of the copy (from an action: any type).
+	 * @param mixed $filename  Name for the buyer (woocommerce_file_download_filename).
+	 */
+	public static function serve( $file_path, $filename = '' ): void {
+		$file_path = is_string( $file_path ) ? $file_path : '';
+		if ( '' !== $file_path && EBD_Store::is_ours( $file_path ) && EBD_Store::vault() ) {
+			$ext = EBD_Store::ext_of( $file_path );
+			Noxpress_Private::send(
+				$file_path,
+				array(
+					'type'        => 'epub' === $ext ? 'application/epub+zip' : 'application/pdf',
+					'filename'    => is_string( $filename ) ? (string) preg_replace( '/\.php$/i', '', $filename ) : '',
+					'disposition' => 'yes' === get_option( 'woocommerce_downloads_deliver_inline' ) ? 'inline' : 'attachment',
+				)
+			);
+		}
+		wp_die( esc_html__( 'File not found', 'woocommerce' ), '', array( 'response' => 404 ) ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- WooCommerce's own message.
 	}
 
 	/** The name the buyer sees. */

@@ -12,7 +12,8 @@
  *  - The public folder uploads/live-search/: only index-<12 hex>.json
  *    (and .json.tmp) and index.php, then the folder if it is empty.
  *  - The statistics folder uploads/noxpress-live-search-<12 hex>/: only
- *    search-YYYY-MM.log, rate.txt, probe-*.txt, index.php, .htaccess,
+ *    search-YYYY-MM.log and .log.php, rate.txt, probe-*.txt and .txt.php,
+ *    .nxp-*.tmp.php, index.php, .htaccess,
  *    web.config, then the folder if it is empty.
  * Multisite: every site ONCE (the main site included in the loop).
  *
@@ -72,7 +73,7 @@ function lvs_uninstall_site(): void {
 		if ( is_array( $lvs_stats ) && ! empty( $lvs_stats['dir'] ) && preg_match( '/^noxpress-live-search-[a-f0-9]{12}$/', (string) $lvs_stats['dir'] ) ) {
 			lvs_uninstall_dir(
 				$lvs_base . '/' . $lvs_stats['dir'],
-				array( '/^search-\d{4}-\d{2}\.log$/', '/^probe-[a-f0-9]{16}\.txt$/' ),
+				array( '/^search-\d{4}-\d{2}\.log(\.php)?$/', '/^probe-[a-f0-9]{16}\.txt(\.php)?$/', '/^\.nxp-[a-f0-9]{16}\.tmp\.php$/' ),
 				array( 'rate.txt', 'index.php', '.htaccess', 'web.config' )
 			);
 		}

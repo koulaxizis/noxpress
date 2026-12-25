@@ -134,7 +134,7 @@ final class RDR_Admin_UI {
 			}
 			$st = RDR_Log::state();
 			if ( isset( $st['web'] ) && 'exposed' === $st['web'] ) {
-				echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Ο φάκελος του log κατεβαίνει από τον browser (ο server αγνοεί το .htaccess, π.χ. nginx). Το log δεν έχει IP ή email, αλλά πρόσθεσε έναν κανόνα deny για τον φάκελο στον server ή κλείσε το log στις Ρυθμίσεις.', 'redirects' ) . '</p></div>';
+				echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Το log κατεβαίνει από τον browser: ο server σου στέλνει τα αρχεία .php του φακέλου uploads ως κείμενο, αντί να τα δίνει στην PHP. Το log δεν έχει IP ή email, αλλά ζήτα από τον host να κλείσει τα αρχεία .php του uploads ή κλείσε το log στις Ρυθμίσεις.', 'redirects' ) . '</p></div>';
 			}
 			?>
 
@@ -968,7 +968,7 @@ final class RDR_Admin_UI {
 				self::button_form( 'web_test', array(), __( 'Έλεγχος ξανά', 'redirects' ) );
 			}
 			?>
-			<p class="description"><?php esc_html_e( 'Ο φάκελος έχει .htaccess και web.config που τον κλείνουν. Σε nginx χρειάζεται κανόνας στον server· ο έλεγχος ζητά ένα δοκιμαστικό αρχείο από τον browser για να το δει.', 'redirects' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Κάθε αρχείο του log αρχίζει με μια γραμμή PHP που σταματά αμέσως, οπότε κανένας server δεν στέλνει το περιεχόμενό του, ούτε όσοι αγνοούν το .htaccess (π.χ. nginx). Ο έλεγχος ζητά ένα τέτοιο δοκιμαστικό αρχείο από τον browser.', 'redirects' ); ?></p>
 		</div>
 
 		<h2 class="rdr-h2"><?php esc_html_e( 'Για developers', 'redirects' ); ?></h2>
