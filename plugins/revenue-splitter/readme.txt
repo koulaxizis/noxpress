@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.28.1
+Stable tag: 1.28.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,9 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.28.2 =
+* Documents whose file has disappeared from the server (for example removed by a host's virus scanner) are now noticed. «RS Έγγραφα» marks them and counts them at the top, and the documents ability returns `missing: true`. The portal shows «not available right now» instead of a dead link. No e-mail goes out for them, alone or in the summary. A daily check, which also verifies each file's sha256, sends the admin one e-mail that lists the documents gone wrong since the last check (in test mode, to the test address). «Αντικατάσταση» brings a document back.
 
 = 1.28.1 =
 * Hardening: portal documents and profile photos are now stored as files that only the plugin can read back. A request for the file from the browser returns nothing on any server, whatever its rules for the folder. Files stored by earlier versions are converted once, on the first page load after the update.

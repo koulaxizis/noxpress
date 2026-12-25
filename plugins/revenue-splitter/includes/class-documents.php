@@ -40,7 +40,9 @@
  * Options (autoload off): rs_docs (id → document), rs_docs_settings,
  * rs_docs_log, rs_docs_summary (beneficiary → ISO time of the summary),
  * rs_docs_dir (folder suffix), rs_docs_secret (HMAC secret of file names).
- * rs_docs_vault (1.28.1: files of 1.28.0 wrapped, RS_Vault).
+ * rs_docs_vault (1.28.1: files of 1.28.0 wrapped, RS_Vault), rs_docs_alerted
+ * (1.28.2: id → time the admin was told the file is missing; daily check
+ * on RS_Emails::CRON_HOOK, one e-mail per check).
  * Transients: rs_docs_msg_* (PRG notices), rs_docs_probe2 (folder check).
  *
  * Deviation from the Bible (§9), as in RS_Statements: the e-mails the
@@ -58,6 +60,7 @@ final class RS_Documents {
 	const OPT_LOG    = 'rs_docs_log';
 	const OPT_SUM    = 'rs_docs_summary';
 	const OPT_VAULT  = 'rs_docs_vault';
+	const OPT_ALERT  = 'rs_docs_alerted';
 	const OPT_DIR    = 'rs_docs_dir';
 	const OPT_SECRET = 'rs_docs_secret';
 	const NONCE      = 'rs_docs_admin';
@@ -79,6 +82,7 @@ final class RS_Documents {
 
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'migrate' ), 5 );
+		add_action( RS_Emails::CRON_HOOK, array( __CLASS__, 'daily_check' ), 40 );
 		add_action( 'init', array( __CLASS__, 'route_portal' ), 11 );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ), 9 );
 		add_action( 'admin_init', array( __CLASS__, 'route_admin' ) );
@@ -439,7 +443,120 @@ final class RS_Documents {
 			'notify'      => ! empty( $d['notify'] ),
 			'mailed'      => (string) ( $d['mailed'] ?? '' ),
 			'mailed_via'  => (string) ( $d['via'] ?? '' ),
+			'missing'     => self::missing( $d ),
 		);
+	}
+
+	/**
+	 * 1.28.2: true when a stored document has lost its file (deleted on the
+	 * server, e.g. by a host's virus scanner). A dry-run row has no file yet.
+	 */
+	public static function missing( array $d ): bool {
+		return '' !== (string) ( $d['file'] ?? '' ) && '' === self::path( $d );
+	}
+
+	/** Ids of the documents whose file is missing. */
+	public static function missing_ids(): array {
+		$out = array();
+		foreach ( self::all() as $id => $d ) {
+			if ( self::missing( $d ) ) {
+				$out[] = (string) $id;
+			}
+		}
+		return $out;
+	}
+
+	/** Daily hook (RS_Emails::CRON_HOOK). */
+	public static function daily_check(): void {
+		self::check_files();
+	}
+
+	/**
+	 * 1.28.2, daily (RS_Emails::CRON_HOOK): every file must exist and still
+	 * have its sha256. One e-mail lists the documents that went wrong since
+	 * the last check; a document is listed again only after it was fixed and
+	 * went wrong again.
+	 *
+	 * @return string[] Ids found missing or damaged.
+	 */
+	public static function check_files(): array {
+		$bad = array();
+		foreach ( self::all() as $id => $d ) {
+			if ( '' === (string) ( $d['file'] ?? '' ) ) {
+				continue;
+			}
+			$f     = self::path( $d );
+			$bytes = '' === $f ? null : RS_Vault::read( $f );
+			if ( null === $bytes || hash( 'sha256', $bytes ) !== (string) $d['sha'] ) {
+				$bad[] = (string) $id;
+			}
+		}
+		self::alert_missing( $bad, true );
+		return $bad;
+	}
+
+	/**
+	 * E-mails the admin (in test mode the test address) about documents
+	 * whose file is missing, once per document. With $full the list is the
+	 * whole set: documents no longer on it are forgotten (fixed).
+	 *
+	 * @param string[] $ids
+	 */
+	public static function alert_missing( array $ids, bool $full = false ): void {
+		$done = self::read_json( self::OPT_ALERT );
+		if ( $full ) {
+			$done = array_intersect_key( $done, array_flip( $ids ) );
+		}
+		$new = array();
+		foreach ( $ids as $id ) {
+			if ( empty( $done[ $id ] ) ) {
+				$new[] = $id;
+			}
+		}
+		if ( empty( $new ) ) {
+			if ( $full ) {
+				self::write_json( self::OPT_ALERT, $done );
+			}
+			return;
+		}
+		$test = self::settings()['test'];
+		$to   = $test ? self::test_address() : (string) get_option( 'admin_email', '' );
+		if ( ! is_email( $to ) ) {
+			return;
+		}
+		$items = '';
+		foreach ( $new as $id ) {
+			$d = self::get( $id );
+			if ( null !== $d ) {
+				$items .= '<li>' . esc_html( (string) $d['ben'] . ': ' . self::title( $d ) . ' (' . self::dmy( (string) $d['date'] ) . ')' ) . '</li>';
+			}
+		}
+		$inner = '<h2 style="margin:0 0 14px;color:#f6f4ff;">Λείπουν αρχεία εγγράφων</h2>'
+			. '<p style="margin:0 0 6px;">Στο Revenue Splitter → «RS Έγγραφα» τα παρακάτω έγγραφα δεν έχουν πια το αρχείο τους (σβήστηκε ή άλλαξε στον server, π.χ. από antivirus του host). Ο δικαιούχος βλέπει «δεν είναι διαθέσιμο» και δεν φεύγει email γι\' αυτά:</p>'
+			. '<ul style="margin:0 0 10px;padding-left:20px;">' . $items . '</ul>'
+			. '<p style="margin:0 0 10px;">Ανέβασέ τα ξανά με «Αντικατάσταση» από το αρχικό σου αντίγραφο.</p>'
+			. '<p style="margin:0;"><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '" style="color:#b9a6ff;">Άνοιγμα του «RS Έγγραφα»</a></p>';
+		$subj = sprintf( 'Revenue Splitter: λείπουν %d αρχεία εγγράφων', count( $new ) );
+		if ( $test ) {
+			$subj = '[ΔΟΚΙΜΗ] ' . $subj;
+		}
+		$ok = wp_mail( $to, $subj, RS_Emails::wrap( $inner ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+		self::log(
+			array(
+				'kind'   => 'missing',
+				'ben'    => '',
+				'docs'   => $new,
+				'to'     => self::mask( $to ),
+				'test'   => $test,
+				'result' => $ok ? 'sent' : 'failed',
+			)
+		);
+		if ( $ok ) {
+			foreach ( $new as $id ) {
+				$done[ $id ] = gmdate( 'c' );
+			}
+		}
+		self::write_json( self::OPT_ALERT, $done );
 	}
 
 	/** The type's name on screen (translated in the admin). */
@@ -485,7 +602,7 @@ final class RS_Documents {
 	/**
 	 * Sends a document's e-mail, at most once for real.
 	 *
-	 * @return string sent | test | already | no_email | no_test_address | failed | missing
+	 * @return string sent | test | already | no_email | no_test_address | failed | missing | missing_file
 	 */
 	public static function notify( string $id ): string {
 		$d = self::get( $id );
@@ -496,6 +613,10 @@ final class RS_Documents {
 			return 'already';
 		}
 		$ben  = (string) $d['ben'];
+		if ( self::missing( $d ) ) {
+			self::log( array( 'kind' => 'doc', 'ben' => $ben, 'docs' => array( $id ), 'to' => '', 'test' => false, 'result' => 'missing_file' ) );
+			return 'missing_file';
+		}
 		$real = RS_Emails::get_email( $ben );
 		if ( '' === $real ) {
 			self::log( array( 'kind' => 'doc', 'ben' => $ben, 'docs' => array( $id ), 'to' => '', 'test' => false, 'result' => 'no_email' ) );
@@ -568,6 +689,18 @@ final class RS_Documents {
 		$docs = self::of( $ben );
 		if ( empty( $docs ) ) {
 			return 'none';
+		}
+		// 1.28.2: a document without its file is left out (and not marked).
+		$docs = array_values(
+			array_filter(
+				$docs,
+				function ( $d ) {
+					return ! self::missing( $d );
+				}
+			)
+		);
+		if ( empty( $docs ) ) {
+			return 'missing_file';
 		}
 		$real = RS_Emails::get_email( $ben );
 		if ( '' === $real ) {
@@ -732,7 +865,8 @@ final class RS_Documents {
 			$by_year[ substr( (string) $d['date'], 0, 4 ) ][] = $d;
 		}
 		krsort( $by_year );
-		$cur = RS_Portal::currency_fmt();
+		$cur  = RS_Portal::currency_fmt();
+		$lost = array();
 		?>
 		<h3 id="rs-docs"><?php esc_html_e( 'Τα έγγραφά σου', 'revenue-splitter' ); ?></h3>
 		<p class="rs-pt-note"><?php esc_html_e( 'Τίτλοι κτήσης, αποδείξεις πληρωμών και άλλα έγγραφα του εκδότη για εσένα. Ανοίγουν μόνο από εδώ.', 'revenue-splitter' ); ?></p>
@@ -741,6 +875,10 @@ final class RS_Documents {
 			<ul class="rs-pf-stmts rs-docs">
 			<?php foreach ( $rows as $d ) : ?>
 				<?php
+				$gone = self::missing( $d );
+				if ( $gone ) {
+					$lost[] = (string) $d['id'];
+				}
 				$url  = wp_nonce_url( add_query_arg( 'rs_doc', rawurlencode( (string) $d['id'] ), RS_Portal::page_url() ), self::DL_NONCE );
 				$meta = self::type_label( (string) $d['type'] ) . ' · ' . self::dmy( (string) $d['date'] );
 				if ( null !== $d['amount'] ) {
@@ -748,13 +886,21 @@ final class RS_Documents {
 				}
 				?>
 				<li>
-					<a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::title( $d ) ); ?></a>
-					<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?></small>
+					<?php if ( $gone ) : ?>
+						<span><?php echo esc_html( self::title( $d ) ); ?></span>
+						<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?> · <?php esc_html_e( 'Το αρχείο δεν είναι διαθέσιμο αυτή τη στιγμή. Ο εκδότης ενημερώθηκε.', 'revenue-splitter' ); ?></small>
+					<?php else : ?>
+						<a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::title( $d ) ); ?></a>
+						<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?></small>
+					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
 			</ul>
 		<?php endforeach; ?>
 		<?php
+		if ( ! empty( $lost ) ) {
+			self::alert_missing( $lost );
+		}
 	}
 
 	/* =====================================================================
@@ -1117,6 +1263,7 @@ final class RS_Documents {
 			'no_test_address' => __( 'Δεν υπάρχει διεύθυνση δοκιμής.', 'revenue-splitter' ),
 			'failed'          => __( 'Το WordPress δεν δέχτηκε το email.', 'revenue-splitter' ),
 			'missing'         => __( 'Το έγγραφο δεν βρέθηκε.', 'revenue-splitter' ),
+			'missing_file'    => __( 'Λείπει το αρχείο του εγγράφου: δεν στάλθηκε email.', 'revenue-splitter' ),
 		);
 		return $t[ $res ] ?? $res;
 	}
@@ -1175,6 +1322,15 @@ final class RS_Documents {
 			<?php endif; ?>
 			<?php if ( self::folder_open() ) : ?>
 				<div class="notice notice-error inline"><p><?php esc_html_e( 'Ο φάκελος των εγγράφων ανοίγει από τον browser (ο server αγνοεί το .htaccess, π.χ. nginx). Τα ονόματα των αρχείων δεν μαντεύονται, αλλά ζήτα από τον host να κλείσει τον φάκελο uploads/noxpress-rs-docs-*.', 'revenue-splitter' ); ?></p></div>
+			<?php endif; ?>
+			<?php $rs_lost = count( self::missing_ids() ); ?>
+			<?php if ( $rs_lost > 0 ) : ?>
+				<div class="notice notice-error inline"><p>
+					<?php
+					/* translators: %d: number of documents */
+					echo esc_html( sprintf( __( 'Λείπει το αρχείο σε %d έγγραφα (σημειώνονται παρακάτω): σβήστηκε ή άλλαξε στον server. Ανέβασέ τα ξανά με «Αντικατάσταση». Ο δικαιούχος βλέπει «δεν είναι διαθέσιμο» και δεν φεύγει email γι\' αυτά.', 'revenue-splitter' ), $rs_lost ) );
+					?>
+				</p></div>
 			<?php endif; ?>
 			<?php if ( '' === RS_Portal::page_url( false ) ) : ?>
 				<div class="notice notice-error inline"><p><?php esc_html_e( 'Δεν βρέθηκε σελίδα με το [author_portal]: τα email δεν έχουν σωστό link. Διάλεξε τη σελίδα στις ρυθμίσεις.', 'revenue-splitter' ); ?></p></div>
@@ -1318,13 +1474,13 @@ final class RS_Documents {
 					?>
 					<tr>
 						<td><?php echo esc_html( (string) $d['ben'] ); ?></td>
-						<td><a href="<?php echo esc_url( $view ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::title( $d ) ); ?></a> <span class="rs-muted"><?php echo esc_html( strtoupper( (string) $d['ext'] ) ); ?></span></td>
+						<td><a href="<?php echo esc_url( $view ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::title( $d ) ); ?></a> <span class="rs-muted"><?php echo esc_html( strtoupper( (string) $d['ext'] ) ); ?></span><?php if ( self::missing( $d ) ) : ?> <strong class="rs-docs-lost"><?php esc_html_e( 'λείπει το αρχείο', 'revenue-splitter' ); ?></strong><?php endif; ?></td>
 						<td><?php echo esc_html( self::dmy( (string) $d['date'] ) ); ?></td>
 						<td><?php echo esc_html( null === $d['amount'] ? '—' : RS_Statements::money( (float) $d['amount'] ) ); ?></td>
 						<td><?php echo esc_html( $st ); ?></td>
 						<td>
 							<a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&replace=' . rawurlencode( (string) $id ) ) ); ?>"><?php esc_html_e( 'Αντικατάσταση', 'revenue-splitter' ); ?></a>
-							<?php if ( '' === (string) $d['mailed'] && '' !== RS_Emails::get_email( (string) $d['ben'] ) ) : ?>
+							<?php if ( '' === (string) $d['mailed'] && '' !== RS_Emails::get_email( (string) $d['ben'] ) && ! self::missing( $d ) ) : ?>
 								<form method="post" class="rs-inline">
 									<?php $hid( 'notify', (string) $id ); ?>
 									<button type="submit" class="button button-small"><?php esc_html_e( 'Στείλε email', 'revenue-splitter' ); ?></button>
@@ -1379,7 +1535,7 @@ final class RS_Documents {
 					<tr>
 						<td><?php echo esc_html( wp_date( 'd/m/Y H:i', strtotime( (string) ( $l['at'] ?? '' ) ) ) ); ?></td>
 						<td><?php echo esc_html( (string) ( $l['ben'] ?? '' ) ); ?></td>
-						<td><?php echo esc_html( 'summary' === ( $l['kind'] ?? '' ) ? __( 'συγκεντρωτικό', 'revenue-splitter' ) : __( 'νέο έγγραφο', 'revenue-splitter' ) ); ?></td>
+						<td><?php echo esc_html( 'summary' === ( $l['kind'] ?? '' ) ? __( 'συγκεντρωτικό', 'revenue-splitter' ) : ( 'missing' === ( $l['kind'] ?? '' ) ? __( 'αρχεία που λείπουν', 'revenue-splitter' ) : __( 'νέο έγγραφο', 'revenue-splitter' ) ) ); ?></td>
 						<td><?php echo esc_html( (string) ( $l['to'] ?? '' ) ); ?></td>
 						<td><?php echo esc_html( self::result_text( (string) ( $l['result'] ?? '' ) ) ); ?></td>
 					</tr>

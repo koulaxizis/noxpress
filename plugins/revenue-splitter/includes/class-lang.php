@@ -1111,5 +1111,11 @@ class RS_Lang {
 		'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο από το «Ξέχασες το κλειδί;».' => 'The sign-in link has expired or was already used. Sign in with your key or ask for a new one under «Forgot your key?».',
 		'Διαγραφή' => 'Delete',
 		'Ρυθμίσεις' => 'Settings',
+		// 1.28.2: documents whose file is missing.
+		'Λείπει το αρχείο του εγγράφου: δεν στάλθηκε email.' => 'The document\'s file is missing: no e-mail was sent.',
+		'Το αρχείο δεν είναι διαθέσιμο αυτή τη στιγμή. Ο εκδότης ενημερώθηκε.' => 'The file is not available right now. The publisher has been told.',
+		'Λείπει το αρχείο σε %d έγγραφα (σημειώνονται παρακάτω): σβήστηκε ή άλλαξε στον server. Ανέβασέ τα ξανά με «Αντικατάσταση». Ο δικαιούχος βλέπει «δεν είναι διαθέσιμο» και δεν φεύγει email γι\' αυτά.' => 'The file is missing for %d documents (marked below): it was deleted or changed on the server. Upload them again with «Replace». The beneficiary sees «not available» and no e-mail goes out for them.',
+		'λείπει το αρχείο' => 'file missing',
+		'αρχεία που λείπουν' => 'missing files',
 	);
 }
