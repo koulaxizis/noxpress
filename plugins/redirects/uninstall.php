@@ -7,8 +7,9 @@
  *  - Options rdr_settings, rdr_db, rdr_patterns, rdr_state, rdr_pending,
  *    rdr_ignored.
  *  - The log folder uploads/noxpress-redirects-<12 hex>/: only files that
- *    match our patterns (404-YYYY-MM.log, rate.txt, probe-*.txt,
- *    index.php, .htaccess, web.config), then the folder if it is empty.
+ *    match our patterns (404-YYYY-MM.log and .log.php, rate.txt,
+ *    probe-*.txt and .txt.php, .nxp-*.tmp.php, index.php, .htaccess,
+ *    web.config), then the folder if it is empty.
  * Always deleted: transients rdr_aui_msg_{uid}, rdr_prev_{uid},
  * rdr_hits_{days}, and the daily cron rdr_daily.
  * Multisite: every site ONCE (the main site included in the loop).
@@ -50,7 +51,7 @@ function rdr_uninstall_site(): void {
 		$rdr_dir = rtrim( (string) $rdr_up['basedir'], '/\\' ) . '/' . $rdr_state['dir'];
 		if ( is_dir( $rdr_dir ) ) {
 			foreach ( (array) scandir( $rdr_dir ) as $rdr_f ) {
-				if ( is_string( $rdr_f ) && ( preg_match( '/^404-\d{4}-\d{2}\.log$/', $rdr_f ) || preg_match( '/^probe-[a-f0-9]{16}\.txt$/', $rdr_f ) || in_array( $rdr_f, array( 'rate.txt', 'index.php', '.htaccess', 'web.config' ), true ) ) ) {
+				if ( is_string( $rdr_f ) && ( preg_match( '/^404-\d{4}-\d{2}\.log(\.php)?$/', $rdr_f ) || preg_match( '/^probe-[a-f0-9]{16}\.txt(\.php)?$/', $rdr_f ) || preg_match( '/^\.nxp-[a-f0-9]{16}\.tmp\.php$/', $rdr_f ) || in_array( $rdr_f, array( 'rate.txt', 'index.php', '.htaccess', 'web.config' ), true ) ) ) {
 					@unlink( $rdr_dir . '/' . $rdr_f ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 				}
 			}

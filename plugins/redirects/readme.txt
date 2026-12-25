@@ -5,7 +5,7 @@ Tags: redirect, 301, 404, 410, broken links
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.18
+Stable tag: 1.0.19
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -29,7 +29,7 @@ Nothing a visitor sees changes after activation: the plugin starts in test mode,
 
 **404 log, in a file**
 
-* One JSON line per 404 that nobody redirected, in uploads/noxpress-redirects-<random>/404-YYYY-MM.log, with an empty index.php, a deny .htaccess and web.config, and an HTTP check that warns when the folder can be downloaded (nginx ignores .htaccess).
+* One JSON line per 404 that nobody redirected, in uploads/noxpress-redirects-<random>/404-YYYY-MM.log.php, with an empty index.php, a deny .htaccess and web.config. Each file starts with a PHP line that stops at once (Noxpress Core's private files), so no web server sends its lines; an HTTP check warns when a test file of the folder can be downloaded.
 * Only the path (never the query string, where emails and tokens live), the time, the host of the referrer (or «your own site», which means a broken internal link) and whether the visitor looked like a crawler. No IP address, no user agent, no cookie, nothing in the database.
 * Paths that vulnerability scanners probe (.env, wp-config, graphql, actuator, livewire, *.php and more; an editable list) are not written at all.
 * Limits: 60 lines a minute, 5 MB a month, 256 MB free disk; files older than 3 months are deleted by a daily job (all settings).
@@ -103,6 +103,9 @@ The rules table, the options and the log files are removed (only files that matc
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.0.19 =
+* Security hardening: the 404 log uses Noxpress Core 1.7.4's private file storage. Log files of older versions are converted on the next admin visit or by the daily clean-up, and lines written meanwhile are kept. The folder self-test uses a test file of the same kind.
 
 = 1.0.18 =
 * Noxpress Core 1.7.0: one mode (off, test, live) for every suite plugin, and a read-only «Suite status» panel in the hub for administrators (mode, latest PHP error from the plugin's folder, missing settings), also as the ability noxpress/suite-status.

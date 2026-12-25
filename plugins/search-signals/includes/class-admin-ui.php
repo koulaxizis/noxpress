@@ -532,6 +532,7 @@ final class SSG_Admin_UI {
 	private static function render_llms(): void {
 		$s = SSG_Settings::get();
 		require_once SSG_PATH . 'includes/class-static.php';
+		SSG_Static::migrate();
 		$found = SSG_Static::found();
 		?>
 		<h2 class="ssg-h2"><?php esc_html_e( 'Στατικά αρχεία στη ρίζα', 'search-signals' ); ?></h2>

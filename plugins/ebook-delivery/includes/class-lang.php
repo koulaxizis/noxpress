@@ -149,7 +149,7 @@ final class EBD_Lang {
 		'Ανοιχτός' => 'Open',
 		'Άγνωστο' => 'Unknown',
 		'Ο φάκελος δεν ανοίγει από τον browser (δοκιμή με HTTP)' => 'The folder does not open from a browser (HTTP test)',
-		'Ο server σου αγνοεί το .htaccess (π.χ. nginx). Τα ονόματα των αρχείων δεν μαντεύονται, αλλά πρόσθεσε έναν κανόνα «deny all» για τον φάκελο στη ρύθμιση του server ή ζήτα το από τον host.' => 'Your server ignores .htaccess (e.g. nginx). File names cannot be guessed, but add a «deny all» rule for the folder in the server\'s configuration or ask your host.',
+		'Ο server σου στέλνει τα αρχεία .php του φακέλου uploads ως κείμενο, αντί να τα δίνει στην PHP. Ζήτα από τον host να κλείσει τα αρχεία .php του uploads (κανόνας «deny») ή να τα περνά από την PHP.' => 'Your server sends the .php files of the uploads folder as text instead of passing them to PHP. Ask your host to close the .php files of uploads (a «deny» rule) or to pass them to PHP.',
 		'Δοκιμή φακέλου τώρα' => 'Test the folder now',
 		'Ελεύθερος χώρος στον δίσκο: %s.' => 'Free disk space: %s.',
 		'Ο ελεύθερος χώρος στον δίσκο δεν διαβάζεται σε αυτόν τον server.' => 'Free disk space cannot be read on this server.',

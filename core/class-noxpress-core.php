@@ -249,6 +249,9 @@ final class Noxpress_Core {
 		add_filter( 'ngettext_noxpress', array( __CLASS__, 'translate_plural' ), 10, 5 );
 
 		require_once NOXPRESS_CORE_PATH . '/class-noxpress-safe.php';
+		if ( ! class_exists( 'Noxpress_Private', false ) ) {
+			require_once NOXPRESS_CORE_PATH . '/class-noxpress-private.php';
+		}
 		require_once NOXPRESS_CORE_PATH . '/class-noxpress-updater.php';
 		Noxpress_Updater::init();
 		require_once NOXPRESS_CORE_PATH . '/class-noxpress-status.php';

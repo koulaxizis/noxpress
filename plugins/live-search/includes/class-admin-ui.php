@@ -424,7 +424,7 @@ final class LVS_Admin_UI {
 		$r    = LVS_Stats::report( $days );
 		$st   = LVS_Stats::state();
 		if ( isset( $st['web'] ) && 'exposed' === $st['web'] ) {
-			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Ο φάκελος των στατιστικών κατεβαίνει από τον browser (ο server αγνοεί το .htaccess, π.χ. nginx). Δεν έχει IP ή email, αλλά πρόσθεσε έναν κανόνα deny στον server ή κλείσε τα στατιστικά.', 'live-search' ) . '</p></div>';
+			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Τα στατιστικά κατεβαίνουν από τον browser: ο server σου στέλνει τα αρχεία .php του φακέλου uploads ως κείμενο, αντί να τα δίνει στην PHP. Δεν έχουν IP ή email, αλλά ζήτα από τον host να κλείσει τα αρχεία .php του uploads ή κλείσε τα στατιστικά.', 'live-search' ) . '</p></div>';
 		}
 		if ( ! LVS_Settings::get()['stats'] ) {
 			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Τα στατιστικά είναι κλειστά στις Ρυθμίσεις.', 'live-search' ) . '</p></div>';

@@ -72,7 +72,7 @@ final class EBD_Privacy {
 		$out = array();
 		foreach ( (array) scandir( $dir ) as $f ) {
 			$f = (string) $f;
-			if ( 1 !== preg_match( EBD_Store::FILE_RE, $f ) ) {
+			if ( 1 !== preg_match( EBD_Store::FILE_RE, $f ) && 1 !== preg_match( EBD_Store::OLD_RE, $f ) ) {
 				continue;
 			}
 			$pid = (int) strtok( $f, '-' );
@@ -101,7 +101,7 @@ final class EBD_Privacy {
 					),
 					array(
 						'name'  => __( 'Αρχείο', 'ebook-delivery' ),
-						'value' => strtoupper( pathinfo( $c['path'], PATHINFO_EXTENSION ) ),
+						'value' => strtoupper( EBD_Store::ext_of( $c['path'] ) ),
 					),
 					array(
 						'name'  => __( 'Δημιουργία', 'ebook-delivery' ),
@@ -120,7 +120,7 @@ final class EBD_Privacy {
 		$removed  = false;
 		$retained = false;
 		foreach ( self::copies( strtolower( trim( (string) $email ) ) ) as $c ) {
-			if ( EBD_Store::is_ours( $c['path'] ) && @unlink( $c['path'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
+			if ( ( EBD_Store::is_ours( $c['path'] ) || ( dirname( $c['path'] ) === EBD_Store::dir() && 1 === preg_match( EBD_Store::OLD_RE, basename( $c['path'] ) ) ) ) && @unlink( $c['path'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
 				$removed = true;
 			} else {
 				$retained = true;
