@@ -1,23 +1,35 @@
-# Promote to stable (Bible §13, 1.213): turns tested beta releases into
-# stable ones in one run, instead of unticking «Set as a pre-release» on each
-# release page by hand.
+# Promote to stable (Bible §13, 1.213, Approve since 1.237): turns tested
+# beta releases into stable ones in one run, instead of unticking «Set as a
+# pre-release» on each release page by hand.
 #
 # Only Chris runs it: Actions → «Promote to stable» → Run workflow, with the
 # tags he has said "stable" for, e.g. `nox-bf-1.15.0 nox-hc-1.1.10`
 # (spaces, commas or new lines between them). Any other actor is refused.
-# Claude never runs it.
+# Claude never runs it and never approves it.
 #
-# What it does:
-#  1. Checks every tag first (format nox-<code>-<version>, the release
-#     exists, it is not a draft). If one tag is wrong, nothing changes.
-#  2. Removes the pre-release flag from each release that still has it,
-#     without marking any of them «Latest». A tag that is already stable is
-#     skipped.
-#  3. Starts «Release plugin» once, so its manifest job rebuilds and signs
-#     updates.json (§16). A release edited with the workflow token fires no
-#     release event, so this step is what moves the sites' Stable channel.
+# Betas are not touched here: they still release automatically on merge
+# (release.yml). Only this stable step waits for an Approve.
 #
-# Dry run (default on): shows what would change and changes nothing.
+# Two jobs:
+#  check    No approval needed, changes nothing. Checks every tag (format
+#           nox-<code>-<version>, the release exists, it is not a draft) and
+#           lists which ones would become stable. If one tag is wrong, the
+#           run stops here. A dry run (default on) also ends here.
+#  promote  Runs only after Chris presses Approve on the run page (GitHub
+#           environment «stable»: Chris is the only reviewer, main only,
+#           no admin bypass). Approve from a browser: the GitHub mobile app
+#           shows no Approve button. Before changing anything it confirms
+#           that the Approve was given by the repo owner for this run, and
+#           reads every release again: if any tag is gone, became a draft or
+#           is already stable since the check, it stops and changes nothing.
+#           Then it removes the pre-release flag (never marking «Latest»)
+#           and starts «Release plugin» once, so its manifest job rebuilds
+#           and signs updates.json (§16). A release edited with the workflow
+#           token fires no release event, so that step is what moves the
+#           sites' Stable channel.
+#
+# No action from the marketplace runs here (only gh and shell), so there is
+# nothing to pin.
 name: Promote to stable
 
 on:
@@ -40,20 +52,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  promote:
+  check:
     if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
-      contents: write
-      actions: write
+      contents: read
+    outputs:
+      tags: ${{ steps.check.outputs.tags }}
     steps:
-      - name: Check, promote, rebuild updates.json
+      - name: Check the tags (changes nothing)
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAGS: ${{ inputs.tags }}
           DRY_RUN: ${{ inputs.dry_run }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
 
@@ -68,7 +83,6 @@ jobs:
             exit 1
           fi
 
-          # 1. Check every tag before changing anything.
           todo=""
           bad=0
           for tag in $list; do
@@ -77,47 +91,122 @@ jobs:
               bad=1
               continue
             fi
-            if ! info="$(gh api "repos/$REPO/releases/tags/$tag" --jq '[.id, .draft, .prerelease] | @tsv' 2>/dev/null)"; then
+            if ! info="$(gh api "repos/$REPO/releases/tags/$tag" --jq '[.draft, .prerelease] | @tsv' 2>/dev/null)"; then
               echo "::error::No release for $tag."
               bad=1
               continue
             fi
-            id="$(printf '%s' "$info" | cut -f1)"
-            draft="$(printf '%s' "$info" | cut -f2)"
-            pre="$(printf '%s' "$info" | cut -f3)"
+            draft="$(printf '%s' "$info" | cut -f1)"
+            pre="$(printf '%s' "$info" | cut -f2)"
             if [ "$draft" = "true" ]; then
               echo "::error::$tag is a draft; publish it first."
               bad=1
             elif [ "$pre" = "false" ]; then
               echo "$tag is already stable: skipped."
             else
-              todo="$todo $id:$tag"
+              todo="$todo $tag"
             fi
           done
           if [ "$bad" -ne 0 ]; then
             echo "::error::Nothing was changed. Fix the tags above and run again."
             exit 1
           fi
-          if [ -z "$todo" ]; then
-            echo "Every tag is already stable. Nothing to do."
-            exit 0
-          fi
 
+          todo="${todo# }"
           {
             echo "## Promote to stable"
             echo
-            [ "$DRY_RUN" = "true" ] && echo "**Dry run:** nothing was changed." && echo
+            if [ -z "$todo" ]; then
+              echo "Every tag is already stable. Nothing to do."
+            else
+              for tag in $todo; do echo "- $tag: would become stable"; done
+              echo
+              if [ "$DRY_RUN" = "true" ]; then
+                echo "**Dry run:** nothing was changed and no Approve is asked."
+              else
+                echo "**Waiting for Approve.** Open this run in a browser (the GitHub mobile app has no Approve button): $RUN_URL"
+                echo "Review deployments → tick «stable» → Approve and deploy. Reject changes nothing."
+              fi
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # 2. Remove the pre-release flag.
+          if [ -z "$todo" ]; then
+            echo "Every tag is already stable. Nothing to do."
+          elif [ "$DRY_RUN" = "true" ]; then
+            for tag in $todo; do echo "Would make $tag stable."; done
+            echo "Dry run: nothing changed."
+            todo=""
+          else
+            echo "Waiting for Approve on: $todo"
+          fi
+          echo "tags=$todo" >> "$GITHUB_OUTPUT"
+
+  promote:
+    needs: check
+    if: >-
+      github.actor == github.repository_owner
+      && github.ref == 'refs/heads/main'
+      && needs.check.outputs.tags != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: stable
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Confirm the Approve, check again, promote, rebuild updates.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_ID: ${{ github.run_id }}
+          TAGS: ${{ needs.check.outputs.tags }}
+        run: |
+          set -euo pipefail
+
+          # 1. The Approve: given for this run, for the «stable» environment,
+          #    by the repo owner, and nobody rejected it. Without it (for
+          #    example the environment has no reviewer yet) nothing changes.
+          approvals="$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals")"
+          ok="$(printf '%s' "$approvals" | jq --arg owner "$OWNER" \
+            '[.[] | select(.state == "approved" and .user.login == $owner and any(.environments[]; .name == "stable"))] | length')"
+          rejected="$(printf '%s' "$approvals" | jq '[.[] | select(.state == "rejected")] | length')"
+          if [ "$ok" -lt 1 ] || [ "$rejected" -ne 0 ]; then
+            echo "::error::No Approve from $OWNER for the «stable» environment on this run. Nothing was changed."
+            exit 1
+          fi
+          echo "Approve by $OWNER confirmed."
+
+          # 2. Read every release again: the state may have changed while the
+          #    run waited. Any change stops the run before anything changes.
+          todo=""
+          for tag in $TAGS; do
+            if ! printf '%s' "$tag" | grep -Eq '^nox-[a-z]{2}-[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::$tag is not a plugin release tag. Nothing was changed."
+              exit 1
+            fi
+            if ! info="$(gh api "repos/$REPO/releases/tags/$tag" --jq '[.id, .draft, .prerelease] | @tsv' 2>/dev/null)"; then
+              echo "::error::No release for $tag any more. Nothing was changed."
+              exit 1
+            fi
+            id="$(printf '%s' "$info" | cut -f1)"
+            draft="$(printf '%s' "$info" | cut -f2)"
+            pre="$(printf '%s' "$info" | cut -f3)"
+            if [ "$draft" = "true" ]; then
+              echo "::error::$tag became a draft. Nothing was changed."
+              exit 1
+            fi
+            if [ "$pre" != "true" ]; then
+              echo "::error::$tag is already stable (changed since the check). Nothing was changed; run again with the remaining tags."
+              exit 1
+            fi
+            todo="$todo $id:$tag"
+          done
+
+          # 3. Remove the pre-release flag, never marking «Latest».
           for item in $todo; do
             id="${item%%:*}"
             tag="${item#*:}"
-            if [ "$DRY_RUN" = "true" ]; then
-              echo "Would make $tag stable."
-              echo "- $tag: would become stable" >> "$GITHUB_STEP_SUMMARY"
-              continue
-            fi
             gh api -X PATCH "repos/$REPO/releases/$id" -F prerelease=false -f make_latest=false > /dev/null
             now="$(gh api "repos/$REPO/releases/$id" --jq '.prerelease')"
             if [ "$now" != "false" ]; then
@@ -128,10 +217,6 @@ jobs:
             echo "- $tag: stable" >> "$GITHUB_STEP_SUMMARY"
           done
 
-          # 3. Rebuild and sign updates.json once.
-          if [ "$DRY_RUN" = "true" ]; then
-            echo "Dry run: «Release plugin» not started."
-            exit 0
-          fi
+          # 4. Rebuild and sign updates.json once.
           gh workflow run release.yml --repo "$REPO" --ref main
           echo "Started «Release plugin»: its manifest job rebuilds updates.json." | tee -a "$GITHUB_STEP_SUMMARY"
