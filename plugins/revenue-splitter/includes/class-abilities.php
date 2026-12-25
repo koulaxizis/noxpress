@@ -43,6 +43,11 @@
  *  revenue-splitter/rate-override-set  set or remove one beneficiary's
  *                                    setting, validated as the Settings
  *                                    form, with a dry run (1.27.1)
+ *  revenue-splitter/documents        the beneficiaries' documents, without
+ *                                    the files (read, 1.28.0)
+ *  revenue-splitter/document-add     add one document from an https url or
+ *                                    base64, optional e-mail, with a dry
+ *                                    run (1.28.0, RS_Documents)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.
@@ -525,6 +530,55 @@ final class RS_Abilities {
 				'ann'         => array( false, false, true ),
 				'run'         => array( __CLASS__, 'rate_override_set' ),
 			),
+			'documents'         => array(
+				'label'       => 'Revenue Splitter: beneficiaries\' documents',
+				'description' => 'The documents uploaded for beneficiaries (RS Έγγραφα; shown to each one in «Τα έγγραφά σου» of the Author Portal): id, beneficiary, type (titlos = τίτλος κτήσης, apodeixi = payment receipt, other), date, amount, label, kind (pdf/jpg/png), size, sha256, added, notify, mailed (ISO time of the real e-mail, empty = none yet) and mailed_via (doc or summary). Optional beneficiary for one person. Also test_mode, pending (documents waiting for their real e-mail) and summaries (beneficiary → time of the summary e-mail). Never the files or their paths. Changes nothing.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array( 'beneficiary' => $name ),
+					'additionalProperties' => false,
+					'default'              => array(),
+				),
+				'ann'         => array( true, false, true ),
+				'run'         => array( __CLASS__, 'documents' ),
+			),
+			'document-add'      => array(
+				'label'       => 'Revenue Splitter: add a beneficiary\'s document',
+				'description' => 'Adds one document for a beneficiary, as the «RS Έγγραφα» form does: beneficiary (exact name as in the splits), type titlos (τίτλος κτήσης) | apodeixi (payment receipt) | other, date YYYY-MM-DD, optional amount (number, ≥ 0) and label (title the creator sees, at most 200 characters), and the file as exactly one of url (https only, a public address, e.g. a short-lived Dropbox link; the site fetches it, at most 10 MB) or content_base64 (at most 2 MB). PDF, JPG or PNG, recognised by their first bytes. The file goes to a private folder and is served only to that beneficiary in the portal. notify = true sends the beneficiary one e-mail with a one-time 72-hour login link (in test mode only to the test address; the real one stays pending); default false, as for past documents, which get one summary e-mail from the admin screen. The same file for the same beneficiary is refused as a duplicate (error data has its id). dry_run = true checks everything (also fetches the url) and writes and sends nothing.',
+				'input'       => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'beneficiary'    => $name,
+						'type'           => array(
+							'type' => 'string',
+							'enum' => array( 'titlos', 'apodeixi', 'other' ),
+						),
+						'date'           => $date,
+						'amount'         => array( 'type' => array( 'number', 'string', 'null' ) ),
+						'label'          => array(
+							'type'      => 'string',
+							'maxLength' => 200,
+						),
+						'url'            => array(
+							'type'      => 'string',
+							'maxLength' => 4000,
+						),
+						'content_base64' => array( 'type' => 'string' ),
+						'notify'         => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+						'dry_run'        => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+					),
+					'required'             => array( 'beneficiary', 'type', 'date' ),
+					'additionalProperties' => false,
+				),
+				'ann'         => array( false, false, true ),
+				'run'         => array( __CLASS__, 'document_add' ),
+			),
 		);
 		foreach ( $defs as $id => $d ) {
 			wp_register_ability(
@@ -919,6 +973,51 @@ final class RS_Abilities {
 			$out['dry_run'] = true;
 		}
 		return $out;
+	}
+
+	public static function documents( $in = null ) {
+		$in   = is_array( $in ) ? $in : array();
+		$only = isset( $in['beneficiary'] ) && is_string( $in['beneficiary'] ) ? trim( $in['beneficiary'] ) : '';
+		$rows = array();
+		foreach ( RS_Documents::all() as $d ) {
+			if ( '' === $only || (string) $d['ben'] === $only ) {
+				$rows[] = RS_Documents::public_row( $d );
+			}
+		}
+		$sums = array();
+		foreach ( array_unique( array_column( $rows, 'beneficiary' ) ) as $b ) {
+			$t = RS_Documents::summary_sent( (string) $b );
+			if ( '' !== $t ) {
+				$sums[ (string) $b ] = $t;
+			}
+		}
+		return array(
+			'documents' => $rows,
+			'test_mode' => RS_Documents::settings()['test'],
+			'pending'   => RS_Documents::pending(),
+			'summaries' => (object) $sums,
+		);
+	}
+
+	public static function document_add( $in = null ) {
+		$in    = is_array( $in ) ? $in : array();
+		$bytes = RS_Documents::bytes_from( $in );
+		if ( is_wp_error( $bytes ) ) {
+			return $bytes;
+		}
+		return RS_Documents::add(
+			array(
+				'beneficiary' => isset( $in['beneficiary'] ) ? sanitize_text_field( (string) $in['beneficiary'] ) : '',
+				'type'        => isset( $in['type'] ) ? (string) $in['type'] : '',
+				'date'        => isset( $in['date'] ) ? (string) $in['date'] : '',
+				'amount'      => $in['amount'] ?? null,
+				'label'       => isset( $in['label'] ) ? (string) $in['label'] : '',
+				'notify'      => ! empty( $in['notify'] ),
+			),
+			$bytes,
+			! empty( $in['dry_run'] ),
+			'ability:' . get_current_user_id()
+		);
 	}
 
 	public static function split_get( $in = null ) {

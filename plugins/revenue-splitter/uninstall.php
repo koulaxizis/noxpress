@@ -19,6 +19,12 @@
  *  - 1.16.0: the folder uploads/noxpress-rs-photos (photos sent with bio
  *    requests; only files this plugin wrote: index.php, .htaccess and
  *    32-hex-character image names).
+ *  - 1.28.0: the documents folder uploads/noxpress-rs-docs-<12 hex>
+ *    (τίτλοι κτήσης, receipts; only index.php, .htaccess, web.config,
+ *    probe files and 32-hex-character pdf/jpg/png names), the options
+ *    rs_docs, rs_docs_settings, rs_docs_log, rs_docs_summary, rs_docs_dir,
+ *    rs_docs_secret and the transients rs_ol_* (one-time login links),
+ *    rs_docs_msg_*, rs_docs_probe, rs_portal_page.
  *  - Order meta: _rs_free_reason, _rs_channel, 1.23.0 _rs_exclude,
  *    _rs_exclude_reason, _rs_exclude_note, _rs_exclude_ben (classic + HPOS).
  *  - Order item meta: _rs_reg_unit.
@@ -87,6 +93,12 @@ $rs_uninstall_options = array(
 	'rs_copies',             // 1.19.0: copies register («RS Αντίτυπα»).
 	'rs_exclude_log',        // 1.23.0: «Εκτός ποσοστών» log.
 	'rs_rate_overrides',     // 1.27.0: «Υπολογισμός με άλλο συντελεστή %».
+	'rs_docs',               // 1.28.0: documents of the beneficiaries.
+	'rs_docs_settings',
+	'rs_docs_log',
+	'rs_docs_summary',
+	'rs_docs_secret',
+	// rs_docs_dir is deleted after its folder, below.
 );
 
 // 1.15.0: one option per month of statements (rs_stmt_m_YYYY-MM), listed in rs_stmt_months.
@@ -101,6 +113,27 @@ $rs_uninstall_options[] = 'rs_stmt_months';
 foreach ( $rs_uninstall_options as $rs_opt ) {
 	delete_option( $rs_opt );
 }
+
+// ------------------------------------------------------------------------
+// 1.28.0: the documents folder. Only the files this plugin writes are
+// removed, then the folder if it is empty; nothing else is touched.
+// ------------------------------------------------------------------------
+
+$rs_docs_suffix = (string) get_option( 'rs_docs_dir', '' );
+$rs_docs_up     = wp_get_upload_dir();
+if ( preg_match( '/^[0-9a-f]{12}$/', $rs_docs_suffix ) && empty( $rs_docs_up['error'] ) && ! empty( $rs_docs_up['basedir'] ) ) {
+	$rs_docs_dir = rtrim( (string) $rs_docs_up['basedir'], '/\\' ) . '/noxpress-rs-docs-' . $rs_docs_suffix;
+	if ( is_dir( $rs_docs_dir ) && ! is_link( $rs_docs_dir ) ) {
+		foreach ( (array) scandir( $rs_docs_dir ) as $rs_f ) {
+			$rs_f = (string) $rs_f;
+			if ( ( in_array( $rs_f, array( 'index.php', '.htaccess', 'web.config' ), true ) || preg_match( '/^[0-9a-f]{32}\.(pdf|jpg|png)$/', $rs_f ) || preg_match( '/^probe-[0-9a-f]{8}\.txt$/', $rs_f ) ) && is_file( $rs_docs_dir . '/' . $rs_f ) ) {
+				wp_delete_file( $rs_docs_dir . '/' . $rs_f );
+			}
+		}
+		@rmdir( $rs_docs_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- left in place if not empty.
+	}
+}
+delete_option( 'rs_docs_dir' );
 
 // ------------------------------------------------------------------------
 // 1.16.0: photos of bio requests. Only the files this plugin writes are
@@ -191,6 +224,10 @@ $rs_transient_prefixes = array(
 	'rs_ct_newkey_',             // 1.14.1: one-shot plaintext contracts key.
 	'rs_stmt_msg_',              // 1.15.0: PRG notices (statements).
 	'rs_dl_',                    // 1.16.0: cached portal download counts.
+	'rs_ol_',                    // 1.28.0: one-time login links (document e-mails).
+	'rs_docs_msg_',              // 1.28.0: PRG notices (documents).
+	'rs_docs_probe',             // 1.28.0: documents folder check.
+	'rs_portal_page',            // 1.28.0: cached portal page id.
 	'rs_block_checkout_warned_', // Blocks-checkout warning suppression flags.
 );
 

@@ -45,7 +45,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 ## Money & reports
 
 - [Production Ledger](https://noxpress.tech/#production-ledger): Costs and net result per product: production by category, shipping, consumables and payment fees spread over the month's orders, creator payouts, general expenses, break-even, CSV and a feed for orOS Budget. (stable 1.4.0, beta 1.4.5)
-- [Revenue Splitter](https://noxpress.tech/#revenue-splitter): Revenue split per beneficiary, VAT, ledger and beneficiary portal. (stable 1.21.0, beta 1.27.2)
+- [Revenue Splitter](https://noxpress.tech/#revenue-splitter): Revenue split per beneficiary, VAT, ledger and beneficiary portal. (stable 1.21.0, beta 1.28.0)
 - [Store Pulse](https://noxpress.tech/#store-pulse): Your store at a glance: orders, refunds, stock and amounts owed. (stable 1.11.0, beta 1.11.5)
 
 ## Publishing & creators
