@@ -725,3 +725,10 @@ select.rs-prod-multi option:checked {
 .rs-wrap .rs-stmt-st-failed { color: #ff9a9a !important; }
 .rs-wrap .rs-stmt-st-skipped { color: #b7b2d6 !important; }
 .rs-wrap .rs-stmt-exclude label { display: inline-block; min-width: 240px; margin: 0 12px 6px 0; }
+
+/* 1.28.0: RS Έγγραφα. */
+.rs-wrap .rs-docs-form { margin: 0 0 14px; }
+.rs-wrap .rs-docs-form p > label { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 14px 8px 0; vertical-align: top; }
+.rs-wrap .rs-docs-form p > label br { display: none; }
+.rs-wrap .rs-docs-form p > label.rs-docs-check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+.rs-wrap form.rs-inline { display: inline-block; margin: 0 4px 0 0; }
