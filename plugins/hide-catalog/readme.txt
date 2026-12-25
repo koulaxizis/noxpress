@@ -22,7 +22,7 @@ Hide product categories and their products from the shop, other listings, search
   * search (product search and the WordPress search),
   * related products, upsells and cross-sells,
   * product shortcodes (`[products]` and friends) and blocks (Product Collection, the older product grid blocks, All Products).
-* A product that is also in a visible category is hidden too — or, if you prefer, only when all its categories are hidden.
+* A product that is also in a visible category is hidden too, or, if you prefer, only when all its categories are hidden.
 * A preview under each rule shows how many published products it covers and how many of them are also in another category.
 
 **The category itself**
@@ -34,7 +34,7 @@ Hide product categories and their products from the shop, other listings, search
 
 **Counts that agree**
 
-* The rules go through WooCommerce's own catalog query, so the price and attribute filter widgets and Shop Filters count exactly what visitors see — no extra setup.
+* The rules go through WooCommerce's own catalog query, so the price and attribute filter widgets and Shop Filters count exactly what visitors see, with no extra setup.
 
 **Safe by design**
 

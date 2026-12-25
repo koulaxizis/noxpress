@@ -29,15 +29,15 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 main{max-width:640px;width:100%}
 .mmd-logo{max-width:180px;max-height:120px;width:auto;height:auto;margin:0 auto 28px;display:block}
 h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:0 0 16px;font-weight:700;letter-spacing:-.01em}
-.mmd-text{opacity:.9;margin:0 auto 28px}
+.mmd-text{margin:0 auto 28px}
 .mmd-text p{margin:0 0 12px}
 a{color:var(--mmd-accent)}
 .mmd-bar{width:56px;height:3px;background:var(--mmd-accent);border-radius:2px;margin:0 auto 28px}
 .mmd-count{display:flex;gap:12px;justify-content:center;margin:0 0 28px;flex-wrap:wrap}
 .mmd-count div{min-width:72px;padding:10px 8px;border:1px solid color-mix(in srgb,var(--mmd-fg) 25%,transparent);border-radius:10px}
 .mmd-count b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.mmd-count span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
-.mmd-contact{font-size:15px;opacity:.9}
+.mmd-count span{font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.mmd-contact{font-size:15px}
 .mmd-contact a{margin:0 8px;white-space:nowrap}
 .mmd-preview{position:fixed;top:0;left:0;right:0;padding:6px 12px;background:#b32d2e;color:#fff;font-size:13px}
 </style>

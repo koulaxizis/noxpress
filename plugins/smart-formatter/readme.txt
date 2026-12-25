@@ -21,7 +21,7 @@ Smart Formatter applies formatting rules to WooCommerce product texts in bulk, s
 * **Clean on save (optional, off by default):** the short description becomes plain text whenever a product is saved from its edit screen.
 * **Rules:** strip inline formatting (b, strong, i, em, u, s, strike, del, ins, mark), normalize whitespace, quoted text bold / italic («», “”, ""), parentheses italic, numbers bold, all text bold / italic.
 * **Safe by design** (formatting rules): HTML tags and attributes, shortcodes, entities, HTML comments and the contents of `<pre>`, `<code>`, `<script>`, `<style>` and `<textarea>` are never touched. Any combination of rules produces well-formed HTML, and applying the same rules twice changes nothing the second time.
-* **Phrase exclusions:** global (Settings) and per run — excluded phrases are never altered.
+* **Phrase exclusions:** global (Settings) and per run. Excluded phrases are never altered.
 * **Preview, dry run and batched apply** with a progress bar, so large catalogues do not time out.
 * **Undo:** every apply run stores the previous values **before** it changes anything; restore a whole run or selected units from the history, or download a run's backup as JSON. A run whose backup would not fit in full does not start.
 * **Profiles:** save and reload rule / field combinations.

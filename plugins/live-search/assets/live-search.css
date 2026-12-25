@@ -40,12 +40,10 @@
 	font-weight: 600;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	opacity: 0.65;
 }
 
 .lvs-panel .lvs-note {
 	padding: 14px;
-	opacity: 0.8;
 }
 
 .lvs-panel .lvs-opt {
@@ -107,7 +105,6 @@
 
 .lvs-panel .lvs-by {
 	font-size: 13px;
-	opacity: 0.75;
 }
 
 .lvs-panel .lvs-meta {
@@ -119,7 +116,6 @@
 }
 
 .lvs-panel .lvs-price del {
-	opacity: 0.6;
 }
 
 .lvs-panel .lvs-price ins {
@@ -133,7 +129,6 @@
 	font-size: 11px;
 	line-height: 1.5;
 	border: 1px solid currentColor;
-	opacity: 0.8;
 }
 
 .lvs-panel .lvs-formats {
@@ -173,7 +168,6 @@
 .lvs-panel .lvs-count {
 	margin-left: 4px;
 	font-weight: 400;
-	opacity: 0.7;
 }
 
 .lvs-sr {

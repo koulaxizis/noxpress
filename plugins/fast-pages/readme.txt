@@ -5,7 +5,7 @@ Tags: cache, page cache, performance, minify, lazy load
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -79,6 +79,12 @@ The drop-in (only if it is ours), the `WP_CACHE` line (only if Fast Pages added 
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.1.8 =
+* Privacy fix: «YouTube in HD» loads YouTube's player before a click only when the visitor has given marketing consent (CookieYes, the WP Consent API, or a window.fpgConsent function). Without that consent, or without a consent plugin, the HD button waits for a click like the plain one.
+* Pages that are not cached (a visitor with a cart, a logged-in customer, an address with a query string) now get the YouTube button too, instead of the raw YouTube iframe.
+* The clicked player fills its container at 16:9, so YouTube picks its quality for the real size. Portrait videos keep their own ratio.
+* A page that was being made while the whole cache was purged (for example after a settings change) is sent but no longer stored, so it cannot keep the old settings for hours.
 
 = 1.1.7 =
 * Noxpress Core 1.7.0: one mode (off, test, live) for every suite plugin, and a read-only «Suite status» panel in the hub for administrators (mode, latest PHP error from the plugin's folder, missing settings), also as the ability noxpress/suite-status.

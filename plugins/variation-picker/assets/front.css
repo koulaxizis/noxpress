@@ -276,7 +276,7 @@
 
 .vpk-tip .vpk-tip__extra {
 	display: block !important;
-	opacity: .85 !important;
+	font-size: .9em !important;
 }
 
 /* ===== Size guide ===== */
@@ -382,7 +382,6 @@
 .vpk-dialog .vpk-dialog__note {
 	margin: 12px 0 0;
 	font-size: .9em;
-	opacity: .85;
 }
 
 /* ===== Shop cards ===== */
@@ -493,7 +492,6 @@
 .vpk-root.vpk-pf .vpk-pf-note {
 	margin: 4px 0 0 !important;
 	font-size: .875em;
-	opacity: .8;
 }
 
 .vpk-pf-on a[onclick*="onSizeGuideClick"] {

@@ -28,6 +28,16 @@
  *           start is the player's own, as with a plain embed, not a new
  *           autoplay iframe made on click (which starts at the lowest
  *           quality). A click before that loads it with autoplay.
+ *           1.1.8: the early load happens only when the visitor has
+ *           given Marketing consent (front.js reads CookieYes, the WP
+ *           Consent API and the filter-free hook window.fpgConsent);
+ *           without a consent plugin, or without that consent, the HD
+ *           button waits for a click like the plain one (Bible §14.31).
+ *  1.1.8    the clicked player fills its container at 16:9 (the oEmbed
+ *           width is no longer a max-width); portrait videos keep their
+ *           own ratio. privacy(): the YouTube button also on pages that
+ *           are not cached (cart, logged-in, query strings), so no view
+ *           of the site prints the raw YouTube iframe.
  *
  * <script>, <style>, <noscript>, <textarea>, <template> and comments are
  * set aside first, so nothing inside them changes.
@@ -46,8 +56,30 @@ final class FPG_Optimize {
 	/** What the page needs at the end: 'bg', 'yt'. */
 	private static $need = array();
 
-	public static function run( string $html ): string {
+	/**
+	 * Only the YouTube button (no minify, lazy load or dimensions), for a
+	 * page that is sent without being cached (FPG_Cache, 1.1.8). Needs a
+	 * whole page (</head> and </body>), else the button would have no
+	 * script: then the page goes out as it was.
+	 */
+	public static function privacy( string $html ): string {
 		$s = FPG_Settings::get();
+		if ( ! ( $s['youtube'] || $s['youtube_hd'] ) || false === stripos( $html, '<iframe' ) || false === stripos( $html, '</head>' ) || false === stripos( $html, '</body>' ) ) {
+			return $html;
+		}
+		$only = array(
+			'minify_css'  => false,
+			'minify_js'   => false,
+			'lazy_img'    => false,
+			'lazy_iframe' => false,
+			'lazy_bg'     => false,
+			'dims'        => false,
+		);
+		return self::run( $html, array_merge( $s, $only ) );
+	}
+
+	public static function run( string $html, ?array $settings = null ): string {
+		$s = null === $settings ? FPG_Settings::get() : $settings;
 		if ( ! ( $s['minify_css'] || $s['minify_js'] || $s['lazy_img'] || $s['lazy_iframe'] || $s['lazy_bg'] || $s['youtube'] || $s['youtube_hd'] || $s['dims'] ) ) {
 			return $html;
 		}
@@ -475,7 +507,10 @@ final class FPG_Optimize {
 		$w     = (int) self::attr( $tag, 'width' );
 		$h     = (int) self::attr( $tag, 'height' );
 		$style = '';
-		if ( $w > 0 && $h > 0 ) {
+		// 1.1.8: landscape players fill their container at 16:9 (CSS), so
+		// YouTube picks its quality for the real size. Only a portrait
+		// video (e.g. a Short) keeps its own ratio and width.
+		if ( $w > 0 && $h > $w ) {
 			$style = 'aspect-ratio:' . $w . '/' . $h . ';max-width:' . $w . 'px';
 		}
 		$class = trim( 'fpg-yt' . ( $hd ? ' fpg-yt-hd' : '' ) . ' ' . (string) self::attr( $tag, 'class' ) );

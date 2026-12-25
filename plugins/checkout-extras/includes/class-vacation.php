@@ -569,7 +569,7 @@ final class CKE_Vacation {
 		echo '<style id="cke-vacation-css">'
 			. '.cke-vacation-bar{margin:0;padding:.6em 1em;text-align:center;font-size:.95em;line-height:1.4;'
 			. 'background:var(--wp--preset--color--contrast,#1e1e1e);color:var(--wp--preset--color--base,#fff)}'
-			. '.cke-vacation-note{margin:1em 0;padding:.75em 1em;border-left:3px solid currentColor;opacity:.9}'
+			. '.cke-vacation-note{margin:1em 0;padding:.75em 1em;border-left:3px solid currentColor}'
 			. '</style>' . "\n";
 	}
 
