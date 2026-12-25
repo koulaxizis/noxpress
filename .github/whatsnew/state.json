@@ -870,24 +870,8 @@
    "videos": []
   },
   {
-   "categories": [
-    "updates"
-   ],
    "day": "2026-11-20",
-   "el": {
-    "description": "<p><strong>Ενημερώσεις</strong>: <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-vl-1.0.4\">Visitor Language 1.0.4</a>. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.</p><p>Δωρεάν για πάντα. Στήριξη: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
-    "link": "https://noxpress.tech/el/#visitor-language",
-    "summary": "Noxpress: νέα έκδοση Visitor Language 1.0.4 (μια αγγλική εκδοχή του site στο /en/ για επισκέπτες από το εξωτερικό: WordPress, WooCommerce, καλάθι και checkout στα αγγλικά, και αγγλικά κείμενα μόνο για όσα προϊόντα και σελίδες θέλεις). https://noxpress.tech/el/#visitor-language",
-    "title": "Noxpress: Visitor Language 1.0.4"
-   },
-   "en": {
-    "description": "<p><strong>Updates</strong>:</p><ul><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-vl-1.0.4\">Visitor Language 1.0.4</a></strong>: The short-texts list now also reaches texts other plugins write in Greek: gettext strings whose source is Greek (exact phrase) and the texts kept in known options (WooCommerce privacy texts, gateway settings, cart-abandonment note, gift checkbox, MailerLite checkout line). Filter vlg_phrase_options( $names ). An English buyer sent back to the Greek checkout by a payment page (e.g. Viva cancel) returns to the English checkout. The language is kept in the existing WooCommerce session only; the EL link of the switch on the checkout carries vlg=el.</li></ul><p>Free forever. Support: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
-    "link": "https://noxpress.tech/#visitor-language",
-    "summary": "Noxpress: new version Visitor Language 1.0.4. https://noxpress.tech/#visitor-language",
-    "title": "Noxpress: Visitor Language 1.0.4"
-   },
    "guid": "noxpress-whatsnew-2026-11-20",
-   "pubDate": "Fri, 20 Nov 2026 19:44:01 +0000",
    "stable": [],
    "tags": [
     "nox-vl-1.0.4"
@@ -1863,6 +1847,57 @@
     "gift-cards",
     "invoice-details",
     "live-search"
+   ]
+  },
+  {
+   "categories": [
+    "new-plugin",
+    "updates",
+    "video"
+   ],
+   "day": "2026-12-25",
+   "el": {
+    "description": "<p><strong>Νέο plugin</strong>: <a href=\"https://noxpress.tech/el/#site-alerts\">Site Alerts 1.0.0</a> (beta). Το ίδιο το site σού στέλνει email όταν κάτι δεν πάει καλά: καμία παραγγελία για μέρες, πτώση επισκεπτών, αποτυχημένες εργασίες, σφάλματα συγχρονισμού, παλιά αντίγραφα ασφαλείας. Ένα email ανά αλλαγή, όχι κάθε ώρα.</p><p><strong>Νέο plugin</strong>: <a href=\"https://noxpress.tech/el/#cookie-choices\">Cookie Choices 1.0.0</a> (beta). Banner συγκατάθεσης για cookies με τρία ίσα κουμπιά. Κρατά scripts, βίντεο και χάρτες τρίτων μέχρι την επιλογή του επισκέπτη, με Google Consent Mode v2, WP Consent API, αρχείο συγκατάθεσης χωρίς IP και λίστα cookies για τη σελίδα πολιτικής. Δουλεύει με page cache.</p><p><strong>Ενημερώσεις</strong>: <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-cr-1.5.0\">Featured Creators 1.5.0</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.28.0\">Revenue Splitter 1.28.0</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-sh-1.3.16\">Shop Filters 1.3.16</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pf-1.6.6\">Product Formats 1.6.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-sn-1.8.6\">Shipping Notes 1.8.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pk-1.2.15\">Store Pickup 1.2.15</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-vp-1.2.6\">Variation Picker 1.2.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pb-1.3.7\">Product Bundles 1.3.7</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ws-1.2.18\">Wish Shelf 1.2.18</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ce-1.5.6\">Checkout Extras 1.5.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-hs-1.5.6\">Home Sections 1.5.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-fp-1.1.8\">Fast Pages 1.1.8</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-iv-1.1.13\">Invoice Details 1.1.13</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-lv-1.0.13\">Live Search 1.0.13</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ev-1.1.13\">Events 1.1.13</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-gc-1.3.6\">Gift Cards 1.3.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ed-1.1.9\">Ebook Delivery 1.1.9</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-mm-1.0.13\">Maintenance Mode 1.0.13</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-vl-1.0.14\">Visitor Language 1.0.14</a>. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.</p><p><strong>Νέο βίντεο παρουσίασης</strong>: <a href=\"https://noxpress.tech/el/#site-alerts\">Site Alerts</a>, <a href=\"https://noxpress.tech/el/#cookie-choices\">Cookie Choices</a>.</p><p>Δωρεάν για πάντα. Στήριξη: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
+    "link": "https://noxpress.tech/el/#plugins",
+    "summary": "Noxpress: νέα plugins Site Alerts και Cookie Choices (beta). Ενημερώσεις σε 19 plugins, ανάμεσά τους Featured Creators 1.5.0, Revenue Splitter 1.28.0 και Shop Filters 1.3.16. Νέα βίντεο παρουσίασης: Site Alerts και Cookie Choices. https://noxpress.tech/el/#plugins",
+    "title": "Noxpress: νέα plugins Site Alerts και Cookie Choices (beta); ενημερώσεις σε 19 plugins; βίντεο: Site Alerts και Cookie Choices"
+   },
+   "en": {
+    "description": "<p><strong>New plugin</strong>: <a href=\"https://noxpress.tech/#site-alerts\">Site Alerts 1.0.0</a> (beta). The site itself emails you when something is wrong: no orders for days, a sharp drop in visitors, failed scheduled jobs, sync errors, old backups or new PHP errors. One email when a problem starts, not every hour, and one when it is back to normal.</p><ul><li>First release (beta): checks for orders, visitors (Koko Analytics), WP-Cron, Action Scheduler, Book Feed, backups (Data Migrator, UpdraftPlus) and PHP errors of the suite; one email per change, one reminder, one «back to normal», at most 5 a day; Test mode with the email that would have gone out; test email; read-only ability site-alerts/status; filter noxpress_alert_checks.</li></ul><p><strong>New plugin</strong>: <a href=\"https://noxpress.tech/#cookie-choices\">Cookie Choices 1.0.0</a> (beta). A cookie consent banner with three equal buttons. Holds back third-party scripts, videos and maps until the visitor chooses, with Google Consent Mode v2, WP Consent API, a consent log without IP addresses and a cookie list for the policy page. Works with page caches.</p><ul><li>First release (beta): banner with three equal buttons, settings with four categories and the cookie list, floating button, [ckc_settings] and [ckc_cookie_list]; client-side blocking of script handles, URL patterns, known trackers and embed iframes (click-to-load); code per category; Google Consent Mode v2 (basic / advanced); WP Consent API; consent log without IP with CSV export and search; import JSON / CSV / CookieYes and export; page check in the admin&#x27;s browser; one-step switch from…</li></ul><p><strong>Updates</strong>:</p><ul><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-cr-1.5.0\">Featured Creators 1.5.0</a></strong>: New: two abilities in the WordPress Abilities API (WP 6.9+), for remote tools such as Site Bridge: featured-creators/press-list (a creator&#x27;s press items, read only) and featured-creators/press-add (append up to 50 press items to one creator; items whose URL the page already has are skipped, nothing is changed or removed, same validation as the edit screen). Permission: edit_post on that creator. New: two abilities for the «Στοιχεία» fields of a creator (roles text, sort name, gender), for remote tools such as Site Bridge. featured-creators/details-list (read only) lists them for the creators the user may edit, with the fields that are still empty; featured-creators/details-set sets them on one creator with the same validation as the edit screen. A filled field is never replaced unless overwrite is true, and dry_run reports what would change without writing. Permission: edit_post on…</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.28.0\">Revenue Splitter 1.28.0</a></strong>: New «RS Έγγραφα» screen and «Τα έγγραφά σου» section in the Author Portal: the publisher uploads the documents it issues to each beneficiary (τίτλος κτήσης, payment receipt, other; PDF, JPG or PNG up to 10 MB, with date, optional amount and title) and the beneficiary sees only their own, grouped by year. Files live in a private folder (index.php, .htaccess and web.config deny, unguessable HMAC names) and are served only by PHP to the signed-in owner or to shop managers, never through a media… E-mail on upload: «a new document is in your portal», without the file, with a one-time login link (72 hours, used once, after a «Σύνδεση» press; the portal key does not change). A document is never e-mailed twice, and the same file for the same beneficiary is refused as a duplicate. Past documents: bulk import from a ZIP with manifest.csv (check first, no e-mails), then one summary e-mail per beneficiary, once, from a button. Test mode, on until turned off: every e-mail goes only to the test address (default the site&#x27;s admin address) and the real e-mail stays pending for «Στείλε τα εκκρεμή». Every attempt is logged with the address masked. New abilities `revenue-splitter/document-add` (url to a short-lived HTTPS link, or content_base64 up to 2 MB; dry run) and `revenue-splitter/documents` (read only). Fix: the «Ξέχασες το κλειδί;» e-mail linked to the home page instead of the portal page, because it is sent in the background. Links made outside the portal now find the portal page (or the page chosen in «RS Έγγραφα»). Privacy: the documents are listed in the personal data export and kept by the eraser as tax records. Uninstall removes them and their folder.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-sh-1.3.16\">Shop Filters 1.3.16</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast. Checkbox borders are drawn at full strength (3:1). WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pf-1.6.6\">Product Formats 1.6.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-sn-1.8.6\">Shipping Notes 1.8.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pk-1.2.15\">Store Pickup 1.2.15</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-vp-1.2.6\">Variation Picker 1.2.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pb-1.3.7\">Product Bundles 1.3.7</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ws-1.2.18\">Wish Shelf 1.2.18</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ce-1.5.6\">Checkout Extras 1.5.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-hs-1.5.6\">Home Sections 1.5.6</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-iv-1.1.13\">Invoice Details 1.1.13</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ed-1.1.9\">Ebook Delivery 1.1.9</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast. WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-fp-1.1.8\">Fast Pages 1.1.8</a></strong>: Privacy fix: «YouTube in HD» loads YouTube&#x27;s player before a click only when the visitor has given marketing consent (CookieYes, the WP Consent API, or a window.fpgConsent function). Without that consent, or without a consent plugin, the HD button waits for a click like the plain one. Pages that are not cached (a visitor with a cart, a logged-in customer, an address with a query string) now get the YouTube button too, instead of the raw YouTube iframe. The clicked player fills its container at 16:9, so YouTube picks its quality for the real size. Portrait videos keep their own ratio. A page that was being made while the whole cache was purged (for example after a settings change) is sent but no longer stored, so it cannot keep the old settings for hours.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-lv-1.0.13\">Live Search 1.0.13</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast. In the results panel: headings, notes, authors, old prices, badges and counts. WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ev-1.1.13\">Events 1.1.13</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-gc-1.3.6\">Gift Cards 1.3.6</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast. Also in the gift card email. WC tested up to 11.4 (tested with WooCommerce 11.4.1 on WordPress 7.2).</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-mm-1.0.13\">Maintenance Mode 1.0.13</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast. On the visitor page: the text, the countdown labels and the contact line.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-vl-1.0.14\">Visitor Language 1.0.14</a></strong>: Accessibility: secondary text that visitors see no longer fades with opacity. It keeps the theme&#x27;s text colour and stands out by size or weight, so it stays above 4.5:1 contrast. The language switch is drawn at full strength.</li></ul><p><strong>New presentation video</strong>: <a href=\"https://noxpress.tech/#site-alerts\">Site Alerts</a>, <a href=\"https://noxpress.tech/#cookie-choices\">Cookie Choices</a>.</p><p>Free forever. Support: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
+    "link": "https://noxpress.tech/#plugins",
+    "summary": "Noxpress: new plugins Site Alerts and Cookie Choices (beta). Updates to 19 plugins, among them Featured Creators 1.5.0, Revenue Splitter 1.28.0, Shop Filters 1.3.16 and Fast Pages 1.1.8. New presentation videos: Site Alerts and Cookie Choices. https://noxpress.tech/#plugins",
+    "title": "Noxpress: new plugins Site Alerts and Cookie Choices (beta); updates to 19 plugins; video: Site Alerts and Cookie Choices"
+   },
+   "guid": "noxpress-whatsnew-2026-12-25",
+   "pubDate": "Fri, 25 Dec 2026 16:49:36 +0000",
+   "stable": [],
+   "tags": [
+    "nox-sa-1.0.0",
+    "nox-cr-1.4.0",
+    "nox-rs-1.28.0",
+    "nox-sh-1.3.16",
+    "nox-pf-1.6.6",
+    "nox-sn-1.8.6",
+    "nox-cr-1.5.0",
+    "nox-pk-1.2.15",
+    "nox-vp-1.2.6",
+    "nox-pb-1.3.7",
+    "nox-ws-1.2.18",
+    "nox-ce-1.5.6",
+    "nox-hs-1.5.6",
+    "nox-fp-1.1.8",
+    "nox-iv-1.1.13",
+    "nox-lv-1.0.13",
+    "nox-ev-1.1.13",
+    "nox-gc-1.3.6",
+    "nox-ed-1.1.9",
+    "nox-mm-1.0.13",
+    "nox-vl-1.0.14",
+    "nox-cc-1.0.0"
+   ],
+   "videos": [
+    "site-alerts",
+    "cookie-choices"
    ]
   }
  ],

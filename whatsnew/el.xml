@@ -5,13 +5,24 @@
     <link>https://noxpress.tech/el/</link>
     <description>Νέες εκδόσεις του Noxpress, της δωρεάν σουίτας plugins για WordPress και WooCommerce: νέα plugins, ενημερώσεις, σταθερές εκδόσεις και βίντεο παρουσίασης, ένα θέμα τη μέρα.</description>
     <language>el</language>
-    <lastBuildDate>Thu, 24 Dec 2026 17:37:27 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 16:49:36 +0000</lastBuildDate>
     <atom:link href="https://noxpress.tech/whatsnew/el.xml" rel="self" type="application/rss+xml"/>
     <image>
       <url>https://noxpress.tech/media/og-image.png</url>
       <title>Noxpress: Τι νέο υπάρχει</title>
       <link>https://noxpress.tech/el/</link>
     </image>
+    <item>
+      <title>Noxpress: νέα plugins Site Alerts και Cookie Choices (beta); ενημερώσεις σε 19 plugins; βίντεο: Site Alerts και Cookie Choices</title>
+      <link>https://noxpress.tech/el/#plugins</link>
+      <guid isPermaLink="false">noxpress-whatsnew-2026-12-25</guid>
+      <pubDate>Fri, 25 Dec 2026 16:49:36 +0000</pubDate>
+      <description>&lt;p&gt;&lt;strong&gt;Νέο plugin&lt;/strong&gt;: &lt;a href=&quot;https://noxpress.tech/el/#site-alerts&quot;&gt;Site Alerts 1.0.0&lt;/a&gt; (beta). Το ίδιο το site σού στέλνει email όταν κάτι δεν πάει καλά: καμία παραγγελία για μέρες, πτώση επισκεπτών, αποτυχημένες εργασίες, σφάλματα συγχρονισμού, παλιά αντίγραφα ασφαλείας. Ένα email ανά αλλαγή, όχι κάθε ώρα.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Νέο plugin&lt;/strong&gt;: &lt;a href=&quot;https://noxpress.tech/el/#cookie-choices&quot;&gt;Cookie Choices 1.0.0&lt;/a&gt; (beta). Banner συγκατάθεσης για cookies με τρία ίσα κουμπιά. Κρατά scripts, βίντεο και χάρτες τρίτων μέχρι την επιλογή του επισκέπτη, με Google Consent Mode v2, WP Consent API, αρχείο συγκατάθεσης χωρίς IP και λίστα cookies για τη σελίδα πολιτικής. Δουλεύει με page cache.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Ενημερώσεις&lt;/strong&gt;: &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-cr-1.5.0&quot;&gt;Featured Creators 1.5.0&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.28.0&quot;&gt;Revenue Splitter 1.28.0&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-sh-1.3.16&quot;&gt;Shop Filters 1.3.16&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-pf-1.6.6&quot;&gt;Product Formats 1.6.6&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-sn-1.8.6&quot;&gt;Shipping Notes 1.8.6&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-pk-1.2.15&quot;&gt;Store Pickup 1.2.15&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-vp-1.2.6&quot;&gt;Variation Picker 1.2.6&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-pb-1.3.7&quot;&gt;Product Bundles 1.3.7&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-ws-1.2.18&quot;&gt;Wish Shelf 1.2.18&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-ce-1.5.6&quot;&gt;Checkout Extras 1.5.6&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-hs-1.5.6&quot;&gt;Home Sections 1.5.6&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-fp-1.1.8&quot;&gt;Fast Pages 1.1.8&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-iv-1.1.13&quot;&gt;Invoice Details 1.1.13&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-lv-1.0.13&quot;&gt;Live Search 1.0.13&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-ev-1.1.13&quot;&gt;Events 1.1.13&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-gc-1.3.6&quot;&gt;Gift Cards 1.3.6&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-ed-1.1.9&quot;&gt;Ebook Delivery 1.1.9&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-mm-1.0.13&quot;&gt;Maintenance Mode 1.0.13&lt;/a&gt;, &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-vl-1.0.14&quot;&gt;Visitor Language 1.0.14&lt;/a&gt;. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Νέο βίντεο παρουσίασης&lt;/strong&gt;: &lt;a href=&quot;https://noxpress.tech/el/#site-alerts&quot;&gt;Site Alerts&lt;/a&gt;, &lt;a href=&quot;https://noxpress.tech/el/#cookie-choices&quot;&gt;Cookie Choices&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;Δωρεάν για πάντα. Στήριξη: &lt;a href=&quot;https://noxpress.tech/support/&quot;&gt;https://noxpress.tech/support/&lt;/a&gt;&lt;/p&gt;</description>
+      <category>new-plugin</category>
+      <category>updates</category>
+      <category>video</category>
+      <kx:summary>Noxpress: νέα plugins Site Alerts και Cookie Choices (beta). Ενημερώσεις σε 19 plugins, ανάμεσά τους Featured Creators 1.5.0, Revenue Splitter 1.28.0 και Shop Filters 1.3.16. Νέα βίντεο παρουσίασης: Site Alerts και Cookie Choices. https://noxpress.tech/el/#plugins</kx:summary>
+    </item>
     <item>
       <title>Noxpress: ενημερώσεις σε 49 plugins; 17 νέα βίντεο</title>
       <link>https://noxpress.tech/el/#plugins</link>
@@ -184,15 +195,6 @@
       <description>&lt;p&gt;&lt;strong&gt;Ενημερώσεις&lt;/strong&gt;: &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.21.0&quot;&gt;Revenue Splitter 1.21.0&lt;/a&gt;. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.&lt;/p&gt;&lt;p&gt;Δωρεάν για πάντα. Στήριξη: &lt;a href=&quot;https://noxpress.tech/support/&quot;&gt;https://noxpress.tech/support/&lt;/a&gt;&lt;/p&gt;</description>
       <category>updates</category>
       <kx:summary>Noxpress: νέα έκδοση Revenue Splitter 1.21.0 (καταμερισμός εσόδων ανά δικαιούχο, ΦΠΑ, ledger και portal δικαιούχων). https://noxpress.tech/el/#revenue-splitter</kx:summary>
-    </item>
-    <item>
-      <title>Noxpress: Visitor Language 1.0.4</title>
-      <link>https://noxpress.tech/el/#visitor-language</link>
-      <guid isPermaLink="false">noxpress-whatsnew-2026-11-20</guid>
-      <pubDate>Fri, 20 Nov 2026 19:44:01 +0000</pubDate>
-      <description>&lt;p&gt;&lt;strong&gt;Ενημερώσεις&lt;/strong&gt;: &lt;a href=&quot;https://github.com/koulaxizis/noxpress/releases/tag/nox-vl-1.0.4&quot;&gt;Visitor Language 1.0.4&lt;/a&gt;. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.&lt;/p&gt;&lt;p&gt;Δωρεάν για πάντα. Στήριξη: &lt;a href=&quot;https://noxpress.tech/support/&quot;&gt;https://noxpress.tech/support/&lt;/a&gt;&lt;/p&gt;</description>
-      <category>updates</category>
-      <kx:summary>Noxpress: νέα έκδοση Visitor Language 1.0.4 (μια αγγλική εκδοχή του site στο /en/ για επισκέπτες από το εξωτερικό: WordPress, WooCommerce, καλάθι και checkout στα αγγλικά, και αγγλικά κείμενα μόνο για όσα προϊόντα και σελίδες θέλεις). https://noxpress.tech/el/#visitor-language</kx:summary>
     </item>
   </channel>
 </rss>
