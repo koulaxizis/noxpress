@@ -79,6 +79,7 @@ Requirements: WordPress 6.0+, PHP 7.4+, and WooCommerce 7.1+ for the shop plugin
 ### Security & system
 
 - [Activity Log](https://noxpress.tech/#activity-log): Who changed what and when: products, prices, orders, coupons, pages, users, plugins and settings, with the source of every change (admin, REST, WP-CLI, Site Bridge). No secrets and no customer details, masked IPs, e-mail for critical changes.
+- [Cookie Choices](https://noxpress.tech/#cookie-choices): A cookie consent banner with three equal buttons. Holds back third-party scripts, videos and maps until the visitor chooses, with Google Consent Mode v2, WP Consent API, a consent log without IP addresses and a cookie list for the policy page. Works with page caches.
 - [Data Migrator](https://noxpress.tech/#data-migrator): Full backup and restore of the site, here or on another server, with a domain change and no manual fixes.
 - [Login Guard](https://noxpress.tech/#login-guard): Limits on failed logins per IP and per account, with lockouts and an unlock link by e-mail, XML-RPC logins switched off, protection against user enumeration and an e-mail when an administrator logs in from a new device.
 - [Magic Login](https://noxpress.tech/#magic-login): Passwordless login for customers: a one-time link by email from the login form and the checkout, with expiry, rate limits and a confirmation page.
