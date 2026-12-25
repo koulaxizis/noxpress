@@ -131,6 +131,7 @@ name_of() {
     dr) echo "Discount Rules" ;;
     vl) echo "Visitor Language" ;;
     sa) echo "Site Alerts" ;;
+    cc) echo "Cookie Choices" ;;
   esac
 }
 header_field() {

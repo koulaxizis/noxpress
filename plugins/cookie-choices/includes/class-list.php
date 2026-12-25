@@ -485,7 +485,7 @@ final class CKC_List {
 		$first = (string) fgets( $fh );
 		$sep   = substr_count( $first, ';' ) > substr_count( $first, ',' ) ? ';' : ',';
 		rewind( $fh );
-		$head = fgetcsv( $fh, 0, $sep, '"', '\\' );
+		$head = fgetcsv( $fh, 0, $sep, '"', '' );
 		if ( ! is_array( $head ) || ! in_array( 'name', array_map( 'trim', $head ), true ) ) {
 			fclose( $fh );
 			return array(
@@ -496,7 +496,7 @@ final class CKC_List {
 		$head = array_map( 'trim', $head );
 		$rows = array();
 		$n    = 0;
-		while ( ( $line = fgetcsv( $fh, 0, $sep, '"', '\\' ) ) !== false && $n < self::MAX_COOKIES ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+		while ( ( $line = fgetcsv( $fh, 0, $sep, '"', '' ) ) !== false && $n < self::MAX_COOKIES ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 			++$n;
 			if ( ! is_array( $line ) || array( null ) === $line ) {
 				continue;

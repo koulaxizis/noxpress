@@ -285,7 +285,7 @@ final class CKC_Log {
 			exit;
 		}
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- UTF-8 BOM for spreadsheets.
-		fputcsv( $out, array( 'consent_code', 'time_utc', 'preferences', 'statistics', 'marketing', 'policy_version', 'banner_text_hash', 'language' ), ',', '"', '\\' );
+		fputcsv( $out, array( 'consent_code', 'time_utc', 'preferences', 'statistics', 'marketing', 'policy_version', 'banner_text_hash', 'language' ), ',', '"', '' );
 		$last = 0;
 		do {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
@@ -306,7 +306,7 @@ final class CKC_Log {
 					),
 					',',
 					'"',
-					'\\'
+					''
 				);
 			}
 		} while ( is_array( $rows ) && 2000 === count( $rows ) );
