@@ -99,6 +99,7 @@ $rs_uninstall_options = array(
 	'rs_docs_summary',
 	'rs_docs_secret',
 	'rs_docs_vault',         // 1.28.1: files of 1.28.0 wrapped (RS_Vault).
+	'rs_docs_alerted',       // 1.28.2: missing-file alerts already sent.
 	'rs_profile_vault',      // 1.28.1: photos wrapped (RS_Vault).
 	// rs_docs_dir is deleted after its folder, below.
 );
