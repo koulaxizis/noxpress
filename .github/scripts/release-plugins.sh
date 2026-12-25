@@ -211,7 +211,14 @@ publish_one() {
     --title "$name $version (beta)" \
     --notes-file notes.md \
     --prerelease
-  id="$(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id" | head -n1)"
+  # The release list can lag a few seconds behind a new draft: look again
+  # before giving up (2026-12-25, nox-pf-1.6.6 was not listed at once).
+  id=""
+  for wait in 0 2 4 8 16; do
+    sleep "$wait"
+    id="$(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id" | head -n1)"
+    [ -n "$id" ] && break
+  done
   if [ -z "$id" ]; then
     echo "::error::The draft of $tag was not found after it was made."
     exit 1
