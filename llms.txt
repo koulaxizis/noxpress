@@ -1,6 +1,6 @@
 # Noxpress
 
-> 50 free WordPress and WooCommerce plugins, one hub to install and update them.
+> 51 free WordPress and WooCommerce plugins, one hub to install and update them.
 
 Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or tracking. Every plugin works on its own on any WordPress theme; together they share one "Noxpress" menu in WP admin, with a hub that installs, updates and removes them from signed releases (Stable or Beta channel). Every plugin speaks English and Greek. New releases ship as beta until they are tested on a live shop.
 

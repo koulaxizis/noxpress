@@ -7,7 +7,7 @@
 .ckc-title{font-weight:700;font-size:17px;margin:0 0 6px;color:#1d1d1f}
 .ckc-text,.ckc-dialog p{margin:0 0 12px;color:#1d1d1f}
 .ckc-btns{display:flex;flex-wrap:wrap;gap:8px}
-.ckc-btns .ckc-btn{flex:1 1 150px;margin:0;min-height:44px;padding:10px 14px;border:2px solid #1d1d1f;border-radius:6px;background:#1d1d1f;color:#fff;font:600 15px/1.2 inherit;cursor:pointer;text-transform:none;letter-spacing:0;box-shadow:none}
+.ckc-btns .ckc-btn{flex:1 1 150px;margin:0;min-height:44px;padding:10px 14px;border:2px solid #1d1d1f;border-radius:6px;background:#1d1d1f;color:#fff;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;text-transform:none;letter-spacing:0;box-shadow:none}
 .ckc-btns .ckc-btn:hover{background:#3a3a40;border-color:#3a3a40;color:#fff}
 .ckc-banner button:focus-visible,.ckc-dialog button:focus-visible,.ckc-dialog input:focus-visible,.ckc-icon:focus-visible,.ckc-embed button:focus-visible{outline:3px solid #1a4fd6;outline-offset:2px}
 .ckc-cat{border-top:1px solid #c7c7cc;padding:10px 0}
@@ -29,6 +29,6 @@
 .ckc-embed.ckc-on .ckc-ph{display:none}
 .ckc-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .ckc-ph p{margin:0;color:#fff}
-.ckc-ph button{min-height:44px;padding:8px 14px;border:2px solid #fff;border-radius:6px;background:#fff;color:#1d1d1f;font:600 15px/1.2 inherit;cursor:pointer;margin:0 4px}
+.ckc-ph button{min-height:44px;padding:8px 14px;border:2px solid #fff;border-radius:6px;background:#fff;color:#1d1d1f;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;margin:0 4px}
 .ckc-ph .ckc-ph-set{background:#1d1d1f;color:#fff}
 @media (prefers-reduced-motion:no-preference){.ckc-banner,.ckc-dialog{transition:opacity .15s}}
