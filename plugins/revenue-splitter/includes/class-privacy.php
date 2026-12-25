@@ -197,6 +197,25 @@ final class RS_Privacy {
 			}
 		}
 
+		// 1.28.0: the documents (their details; the files stay in the portal).
+		if ( class_exists( 'RS_Documents' ) ) {
+			foreach ( RS_Documents::of( $ben ) as $d ) {
+				$items[] = self::item(
+					'documents',
+					__( 'Έγγραφα', 'revenue-splitter' ),
+					(string) $d['id'],
+					array(
+						__( 'Τύπος', 'revenue-splitter' )      => RS_Documents::type_label( (string) $d['type'] ),
+						__( 'Τίτλος', 'revenue-splitter' )     => (string) $d['label'],
+						__( 'Ημερομηνία', 'revenue-splitter' ) => (string) $d['date'],
+						__( 'Ποσό', 'revenue-splitter' )       => null === $d['amount'] ? '' : (string) $d['amount'],
+						__( 'Προστέθηκε', 'revenue-splitter' ) => (string) $d['added'],
+						__( 'Email', 'revenue-splitter' )      => (string) $d['mailed'],
+					)
+				);
+			}
+		}
+
 		return array(
 			'data' => $items,
 			'done' => true,
@@ -226,7 +245,7 @@ final class RS_Privacy {
 
 		// Contracts, ledger, statements and the e-mail behind them stay.
 		$out['items_retained'] = true;
-		$out['messages'][]     = __( 'Revenue Splitter: τα συμβόλαια, οι εγγραφές καθολικού, οι μηνιαίες καταστάσεις και το email του δικαιούχου κρατήθηκαν ως συμβατικά και λογιστικά αρχεία (ΓΚΠΔ άρθρο 17 παρ. 3 β και ε, φορολογική διατήρηση). Τα κλειστά αιτήματα προφίλ και ανανέωσης σβήστηκαν· τα ανοιχτά μένουν μέχρι να κλείσουν.', 'revenue-splitter' );
+		$out['messages'][]     = __( 'Revenue Splitter: τα συμβόλαια, οι εγγραφές καθολικού, οι μηνιαίες καταστάσεις, τα έγγραφα (τίτλοι κτήσης, αποδείξεις) και το email του δικαιούχου κρατήθηκαν ως συμβατικά και λογιστικά αρχεία (ΓΚΠΔ άρθρο 17 παρ. 3 β και ε, φορολογική διατήρηση). Τα κλειστά αιτήματα προφίλ και ανανέωσης σβήστηκαν· τα ανοιχτά μένουν μέχρι να κλείσουν.', 'revenue-splitter' );
 		return $out;
 	}
 
