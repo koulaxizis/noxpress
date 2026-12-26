@@ -904,7 +904,7 @@ final class CKC_Admin_UI {
 	 */
 	private static function purge(): void {
 		try {
-			if ( class_exists( 'FPG_Purge', false ) && is_callable( array( 'FPG_Purge', 'all' ) ) ) {
+			if ( class_exists( 'FPG_Purge', false ) ) {
 				FPG_Purge::all();
 			}
 			if ( class_exists( 'Noxpress_Core' ) ) {
