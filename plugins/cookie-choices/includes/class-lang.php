@@ -47,7 +47,7 @@ final class CKC_Lang {
 		'Άγνωστη ενέργεια.' => 'Unknown action.',
 		'Άδειασμα λίστας' => 'Empty the list',
 		'Άνοιγμα' => 'Open',
-		'Έγινε: το Cookie Choices δείχνει το banner σε όλους, το CookieYes απενεργοποιήθηκε και η page cache καθάρισε. Άνοιξε το site σε ιδιωτικό παράθυρο για να το δεις.' => 'Done: Cookie Choices shows the banner to everyone, CookieYes was deactivated and the page cache was purged. Open the site in a private window to see it.',
+		'Έγινε: το Cookie Choices δείχνει το banner σε όλους, το CookieYes απενεργοποιήθηκε και η page cache άδειασε. Αν ο host σου έχει δική του cache στον server (π.χ. nginx), άδειασέ την κι αυτή από τον πίνακά του. Άνοιξε το site σε ιδιωτικό παράθυρο για να το δεις.' => 'Done: Cookie Choices shows the banner to everyone, CookieYes was deactivated and the page cache was emptied. If your host has its own server cache (for example nginx), empty it too from the host\'s panel. Open the site in a private window to see it.',
 		'Έκδοση πολιτικής' => 'Policy version',
 		'Έκδοση πολιτικής: %d' => 'Policy version: %d',
 		'Έλεγχος' => 'Check',

@@ -856,7 +856,7 @@ final class CKC_Admin_UI {
 			deactivate_plugins( $files, false, false ); // This site only, never network-wide.
 		}
 		self::purge();
-		self::redirect( 'status', array( self::msg( 'success', __( 'Έγινε: το Cookie Choices δείχνει το banner σε όλους, το CookieYes απενεργοποιήθηκε και η page cache καθάρισε. Άνοιξε το site σε ιδιωτικό παράθυρο για να το δεις.', 'cookie-choices' ) ) ) );
+		self::redirect( 'status', array( self::msg( 'success', __( 'Έγινε: το Cookie Choices δείχνει το banner σε όλους, το CookieYes απενεργοποιήθηκε και η page cache άδειασε. Αν ο host σου έχει δική του cache στον server (π.χ. nginx), άδειασέ την κι αυτή από τον πίνακά του. Άνοιξε το site σε ιδιωτικό παράθυρο για να το δεις.', 'cookie-choices' ) ) ) );
 	}
 
 	private static function do_import( string $tab ): void {
@@ -897,8 +897,16 @@ final class CKC_Admin_UI {
 	}
 
 	/** Purges the page cache after a change visitors see. */
+	/**
+	 * 1.0.4: every change here alters the markup of every page (banner,
+	 * blocking, texts), so the copies are deleted, not refreshed: a soft
+	 * refresh kept serving the old banner until the preload reached a page.
+	 */
 	private static function purge(): void {
 		try {
+			if ( class_exists( 'FPG_Purge', false ) ) {
+				FPG_Purge::all();
+			}
 			if ( class_exists( 'Noxpress_Core' ) ) {
 				Noxpress_Core::purge_page_cache();
 			}

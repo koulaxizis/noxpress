@@ -5,7 +5,7 @@ Tags: cookies, consent, gdpr, cookie banner, consent mode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -86,6 +86,9 @@ Only what reaches the page HTML (script handles, script tags, iframes) can be he
 Not in 1.0.0: the banner is shown to every visitor.
 
 == Changelog ==
+
+= 1.0.4 =
+* Fix: «Switch now», saving the settings, a new policy version and a list import now empty the Fast Pages cache at once. Before, the cache was refreshed page by page, so visitors kept seeing the old cookie banner for a while. A server cache of the host (for example nginx FastCGI) is outside the plugin: the message after «Switch now» now says to empty it too.
 
 = 1.0.3 =
 * Fix: the floating «cookie settings» button no longer sits on top of the theme's back-to-top button. With Astra's back-to-top button on the same side, it moves just above it; with the Visitor Language switch on the same side, it moves above that too. Other themes keep the corner position.
