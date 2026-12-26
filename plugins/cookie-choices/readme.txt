@@ -5,7 +5,7 @@ Tags: cookies, consent, gdpr, cookie banner, consent mode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -86,6 +86,9 @@ Only what reaches the page HTML (script handles, script tags, iframes) can be he
 Not in 1.0.0: the banner is shown to every visitor.
 
 == Changelog ==
+
+= 1.0.3 =
+* Fix: the floating «cookie settings» button no longer sits on top of the theme's back-to-top button. With Astra's back-to-top button on the same side, it moves just above it; with the Visitor Language switch on the same side, it moves above that too. Other themes keep the corner position.
 
 = 1.0.2 =
 * Fix: a script handle in the cookie list now follows the list's category also when Theme Patcher's consent gate has already held it back with its own categories. Before, such a script (for example MailerLite's universal.js gated as «functional analytics») loaded on Preferences consent although the list put it under Marketing. Handles that are not in the list stay as Theme Patcher left them.
