@@ -15,7 +15,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 - [Back in Stock](https://noxpress.tech/#back-in-stock): A “Notify me when it is back” form on out-of-stock products and variations: email confirmation for guests, one email when the product is back in stock, background sending in batches and demand per product, no newsletter. (beta 1.0.11)
 - [Hide Catalog](https://noxpress.tech/#hide-catalog): Hide categories and their products from the shop, search and blocks, without changing the products. (stable 1.1.10, beta 1.1.15)
 - [Home Sections](https://noxpress.tech/#home-sections): Product sections with the [products] shortcode: marker classes that leave out products, categories or pre-orders and filter by a word in the title. (stable 1.5.0, beta 1.5.6)
-- [Live Search](https://noxpress.tech/#live-search): Product search with suggestions as the visitor types: title, ISBN, authors, without accents, with greeklish and tolerant of small typos. The theme's forms stay the same, an exact ISBN opens the product directly, and an import from FiboSearch. (beta 1.0.13)
+- [Live Search](https://noxpress.tech/#live-search): Product search with suggestions as the visitor types: title, ISBN, authors, without accents, with greeklish and tolerant of small typos. The theme's forms stay the same, an exact ISBN opens the product directly, and an import from FiboSearch. (beta 1.0.14)
 - [Product Bundles](https://noxpress.tech/#product-bundles): Product bundles: every product with its own stock and VAT, a bundle discount and correct sales reports. (stable 1.3.1, beta 1.3.7)
 - [Product Feed](https://noxpress.tech/#product-feed): Product feeds for Google Merchant Center, Skroutz, BestPrice, the Meta catalog and CSV: one static file per feed with a fixed URL, background refresh, GTIN / ISBN, publisher, pre-orders, a check before publishing and an import from CTX Feed. (beta 1.0.12)
 - [Product Formats](https://noxpress.tech/#product-formats): Links the formats of a work (print, e-book, audiobook, film) with an "Available formats" block. (stable 1.6.0, beta 1.6.6)
@@ -32,7 +32,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 - [Checkout Extras](https://noxpress.tech/#checkout-extras): A gift option with a message at checkout, a message and products on the thank-you page, and a thank-you coupon for the next order. (beta 1.5.6)
 - [Discount Rules](https://noxpress.tech/#discount-rules): Dated discount rules: sales on products and categories, quantity tiers, “3 for 2” and a cart discount, with an order cap, a test cart and the lowest price of 30 days (Omnibus). (beta 1.3.6)
 - [Easy Withdrawal](https://noxpress.tech/#easy-withdrawal): Withdrawal form for customers and guests, with a receipt and a request list. (stable 1.3.4, beta 1.3.9)
-- [Ebook Delivery](https://noxpress.tech/#ebook-delivery): Buyer watermarks in the PDF and EPUB files you sell, a “My library” page in the customer's account and a tool that finds which order a leaked file came from. (beta 1.1.9)
+- [Ebook Delivery](https://noxpress.tech/#ebook-delivery): Buyer watermarks in the PDF and EPUB files you sell, a “My library” page in the customer's account and a tool that finds which order a leaked file came from. (beta 1.1.10)
 - [Events](https://noxpress.tech/#events): Events (book presentations, evenings, signings, concerts, workshops, online) with a date, venue, status and entry, linked to products and creators: an upcoming list, an archive, “Add to calendar” and Event schema. (beta 1.1.13)
 - [Gift Cards](https://noxpress.tech/#gift-cards): Digital gift cards as a product, delivered on a date by email with a printable PDF, redeemed as a payment in the classic and block checkout, with the balance kept for the next order and a ledger of every movement. (beta 1.3.6)
 - [Invoice Details](https://noxpress.tech/#invoice-details): Receipt or invoice at checkout (classic and block): company name, VAT number, tax office and activity, a check-digit test for Greek numbers and a VIES check for EU ones, the details on the order and in the emails, and an invoice list with CSV for the accountant. (beta 1.1.13)
@@ -45,7 +45,7 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 ## Money & reports
 
 - [Production Ledger](https://noxpress.tech/#production-ledger): Costs and net result per product: production by category, shipping, consumables and payment fees spread over the month's orders, creator payouts, general expenses, break-even, CSV and a feed for orOS Budget. (stable 1.4.0, beta 1.4.5)
-- [Revenue Splitter](https://noxpress.tech/#revenue-splitter): Revenue split per beneficiary, VAT, ledger and beneficiary portal. (stable 1.21.0, beta 1.28.0)
+- [Revenue Splitter](https://noxpress.tech/#revenue-splitter): Revenue split per beneficiary, VAT, ledger and beneficiary portal. (stable 1.28.2)
 - [Store Pulse](https://noxpress.tech/#store-pulse): Your store at a glance: orders, refunds, stock and amounts owed. (stable 1.11.0, beta 1.11.5)
 
 ## Publishing & creators
@@ -60,21 +60,21 @@ Free and open source (MIT), made by Christos Koulaxizis. No licence keys, ads or
 - [Fast Pages](https://noxpress.tech/#fast-pages): A page cache for visitors with smart purging and preload, CSS / JS minify, lazy load and click-to-play YouTube. Replaces WP Rocket; Claude runs it through Site Bridge. (stable 1.1.2, beta 1.1.8)
 - [Greeklish Permalinks](https://noxpress.tech/#greeklish-permalinks): Greek to Latin in slugs and file names, with bulk conversion of existing ones. (stable 1.3.7, beta 1.3.12)
 - [Lean Images](https://noxpress.tech/#lean-images): JPEG and PNG images become WebP (and optionally AVIF) on your own server, in small background batches. The originals never change; no account, quota or external service. (stable 1.0.9, beta 1.0.14)
-- [Redirects](https://noxpress.tech/#redirects): 301 / 410 redirects for old addresses, only where the site answers 404, and a 404 log in a private file without IPs or bots, with suggested targets and import from Rank Math, Redirection, Yoast and CSV. (stable 1.0.13, beta 1.0.18)
-- [Search Signals](https://noxpress.tech/#search-signals): Titles and descriptions from templates, robots, canonical, one JSON-LD graph, Open Graph, XML sitemaps and an llms.txt without personal data. Import from Rank Math with a dry run, a comparison before the switch and a one-click switch-over. (beta 1.1.11)
+- [Redirects](https://noxpress.tech/#redirects): 301 / 410 redirects for old addresses, only where the site answers 404, and a 404 log in a private file without IPs or bots, with suggested targets and import from Rank Math, Redirection, Yoast and CSV. (stable 1.0.13, beta 1.0.19)
+- [Search Signals](https://noxpress.tech/#search-signals): Titles and descriptions from templates, robots, canonical, one JSON-LD graph, Open Graph, XML sitemaps and an llms.txt without personal data. Import from Rank Math with a dry run, a comparison before the switch and a one-click switch-over. (beta 1.1.12)
 
 ## Communication
 
 - [Broadcast](https://noxpress.tech/#broadcast): Announces your site's events on a Viber Channel: new products, a newsletter that went out, new YouTube videos, new Instagram posts and posts you prepare. A queue with approval, one template per source, no duplicates, a full history. (stable 1.4.9, beta 1.4.14)
 - [Forms](https://noxpress.tech/#forms): Contact forms with a block and a shortcode, e-mail notifications and spam protection without third-party services. No message is lost when the e-mail fails, and an import from Contact Form 7 that keeps its shortcode. (beta 1.0.12)
-- [Live Operator](https://noxpress.tech/#live-operator): The live chat of PurioChat Pro on your phone: an online / offline switch kept on the server, a notification for every request and message, and replies from an app. (stable 1.6.0, beta 1.6.10)
+- [Live Operator](https://noxpress.tech/#live-operator): The live chat of PurioChat Pro on your phone: an online / offline switch kept on the server, a notification for every request and message, and replies from an app. (stable 1.6.10)
 - [Mail Relay](https://noxpress.tech/#mail-relay): Every email of the site over SMTP (with a ready setup for Proton Mail) or through Brevo, Mailgun, SendGrid, Postmark and Amazon SES, with a backup connection, a sent log, a test email and sending paused on copies of the site. (beta 1.0.13)
 - [orOS Connect](https://noxpress.tech/#oros-connect): Connects the site to orOS in modules: sign-up form and checkout checkbox for your list in orOS Newsletter. (beta 1.10.7)
 
 ## Security & system
 
 - [Activity Log](https://noxpress.tech/#activity-log): Who changed what and when: products, prices, orders, coupons, pages, users, plugins and settings, with the source of every change (admin, REST, WP-CLI, Site Bridge). No secrets and no customer details, masked IPs, e-mail for critical changes. (stable 1.0.6, beta 1.0.11)
-- [Cookie Choices](https://noxpress.tech/#cookie-choices): A cookie consent banner with three equal buttons. Holds back third-party scripts, videos and maps until the visitor chooses, with Google Consent Mode v2, WP Consent API, a consent log without IP addresses and a cookie list for the policy page. Works with page caches. (beta 1.0.0)
+- [Cookie Choices](https://noxpress.tech/#cookie-choices): A cookie consent banner with three equal buttons. Holds back third-party scripts, videos and maps until the visitor chooses, with Google Consent Mode v2, WP Consent API, a consent log without IP addresses and a cookie list for the policy page. Works with page caches. (beta 1.0.2)
 - [Data Migrator](https://noxpress.tech/#data-migrator): Full backup and restore of the site, here or on another server, with a domain change and no manual fixes. (beta 1.7.0)
 - [Login Guard](https://noxpress.tech/#login-guard): Limits on failed logins per IP and per account, with lockouts and an unlock link by e-mail, XML-RPC logins switched off, protection against user enumeration and an e-mail when an administrator logs in from a new device. (beta 1.2.8)
 - [Magic Login](https://noxpress.tech/#magic-login): Passwordless login for customers: a one-time link by email from the login form and the checkout, with expiry, rate limits and a confirmation page. (beta 1.1.9)
