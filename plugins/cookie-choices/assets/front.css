@@ -24,6 +24,12 @@
 .ckc-small{font-size:13px}
 .ckc-icon{position:fixed;z-index:2147482999;left:14px;bottom:14px;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#1d1d1f;color:#fff;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .ckc-icon.ckc-icon-r{left:auto;right:14px}
+/* 1.0.3: stack above the theme's back-to-top button (Astra, 30px from the corner) and the
+ * Visitor Language switch on the same side, never on top of them. Browsers without :has() keep the corner. */
+body:has(.vlg-float:not([hidden])) .ckc-icon:not(.ckc-icon-r){bottom:54px}
+body:has(#ast-scroll-top.ast-scroll-to-top-left) .ckc-icon:not(.ckc-icon-r){left:24px;bottom:70px}
+body:has(#ast-scroll-top.ast-scroll-to-top-right) .ckc-icon.ckc-icon-r{right:24px;bottom:70px}
+body:has(#ast-scroll-top.ast-scroll-to-top-left):has(.vlg-float:not([hidden])) .ckc-icon:not(.ckc-icon-r){bottom:122px}
 .ckc-icon svg{width:24px;height:24px;fill:currentColor}
 .ckc-link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
 .ckc-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
