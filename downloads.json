@@ -1,6 +1,6 @@
 {
-  "display": 3344,
-  "total": 3344,
+  "display": 3347,
+  "total": 3347,
   "offset": 5,
   "updated": "2026-12-26",
   "assets": {
@@ -4434,7 +4434,7 @@
     },
     "945464126": {
       "file": "nox-cc-1.0.3/cookie-choices.zip",
-      "count": 0
+      "count": 3
     }
   },
   "android": {
