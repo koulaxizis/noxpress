@@ -1346,6 +1346,8 @@ final class RS_Portal {
 			// else: the work in production (the stops come from the orOS
 			// Kanban) and a small table with copies sold, stock and the
 			// balance to receive. The analyses follow as before.
+			// 1.28.3: a button to «Τα έγγραφά σου», which sits far down.
+			RS_Documents::render_jump( $who );
 			RS_Production::render_portal( $who );
 			self::render_glance( $who, $remain, $today );
 			// 1.24.0: «Γρήγορες ερωτήσεις» (RS_Quick_Answers), right under it.
@@ -1768,6 +1770,18 @@ final class RS_Portal {
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
 .rs-portal *, .rs-portal *::before, .rs-portal *::after { box-sizing: border-box; }
 .rs-portal .rs-docs-year { margin: 0.9em 0 0.2em; color: #c9c3ec; font-size: 0.95em; }
+.rs-portal .rs-docs-jump { margin: 0 0 1em; }
+.rs-portal .rs-docs-jump-btn { display: inline-block; padding: 8px 14px; border-radius: 6px; background: #6c4cf1; color: #fff; text-decoration: none; font-weight: 600; }
+.rs-portal .rs-docs-jump-btn:hover, .rs-portal .rs-docs-jump-btn:focus { background: #5a3be0; color: #fff; }
+.rs-portal ul.rs-docs, .rs-portal ul.rs-docs-sub { list-style: none; margin: 0 0 0.6em; padding: 0; }
+.rs-portal ul.rs-docs > li { padding: 8px 0; border-bottom: 1px solid #2b2e36; line-height: 1.5; }
+.rs-portal ul.rs-docs-sub { margin: 6px 0 0 14px; padding-left: 10px; border-left: 2px solid #3a3550; }
+.rs-portal ul.rs-docs-sub > li { padding: 4px 0; }
+.rs-portal .rs-docs-tag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 4px; font-size: 0.78em; font-weight: 600; vertical-align: 1px; }
+.rs-portal .rs-docs-tag-titlos { background: #2e2560; color: #d9d0ff; }
+.rs-portal .rs-docs-tag-apodeixi { background: #18402f; color: #bfeed7; }
+.rs-portal .rs-docs-tag-other { background: #2b2e36; color: #d6d4e6; }
+.rs-portal ul.rs-docs small { display: block; }
 .rs-pt-ol { margin-bottom: 1.2em; }
 .rs-pt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1em; }
 .rs-portal h3 { color: #f6f4ff; }
