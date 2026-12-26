@@ -855,43 +855,165 @@ final class RS_Documents {
 	 * Portal: «Τα έγγραφά σου»
 	 * =================================================================== */
 
+	/**
+	 * 1.28.3: the button at the top of the portal that jumps to «Τα έγγραφά
+	 * σου», with the count. Nothing when the creator has no documents.
+	 */
+	public static function render_jump( string $who ): void {
+		$n = count( self::of( $who ) );
+		if ( 0 === $n ) {
+			return;
+		}
+		/* translators: %d: number of documents */
+		$txt = sprintf( __( 'Τα έγγραφά σου (%d)', 'revenue-splitter' ), $n );
+		echo '<p class="rs-docs-jump"><a class="rs-docs-jump-btn" href="#rs-docs">' . esc_html( $txt ) . '</a></p>';
+	}
+
+	/**
+	 * Codes such as «ΤΚΤ0057» or «INV-12» in a label, normalised (upper case,
+	 * no dash, no leading zeros), so «ΤΚΤ57» and «ΤΚΤ0057» match. A word
+	 * and a number with a space between («κτήσης 2021») is not a code.
+	 *
+	 * @return string[]
+	 */
+	public static function codes( string $label ): array {
+		$out = array();
+		if ( preg_match_all( '/(?<![\p{L}\d])(\p{L}{1,6})-?(\d{2,})(?!\d)/u', $label, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $x ) {
+				$num   = ltrim( $x[2], '0' );
+				$out[] = mb_strtoupper( $x[1], 'UTF-8' ) . ( '' === $num ? '0' : $num );
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * The portal list: each receipt goes under the title it pays, so a
+	 * January receipt is not split from last year's title. A receipt
+	 * belongs to the latest title that shares a code with its label
+	 * (one receipt can name two titles); failing that, to the nearest
+	 * earlier title of the same amount that has no receipt yet. The rest
+	 * stand on their own. Grouped by the year of the item's own date
+	 * (for a title: the title's date), newest first.
+	 *
+	 * @param array[] $docs One beneficiary's documents, newest first.
+	 * @return array<string,array[]> year → list of {doc, subs}.
+	 */
+	public static function portal_groups( array $docs ): array {
+		$titles = array();
+		foreach ( $docs as $d ) {
+			if ( 'titlos' === (string) $d['type'] ) {
+				$titles[ (string) $d['id'] ] = array(
+					'doc'   => $d,
+					'subs'  => array(),
+					'codes' => self::codes( (string) $d['label'] ),
+				);
+			}
+		}
+		$alone = array();
+		foreach ( $docs as $d ) {
+			if ( 'apodeixi' !== (string) $d['type'] ) {
+				if ( 'titlos' !== (string) $d['type'] ) {
+					$alone[] = array( 'doc' => $d, 'subs' => array() );
+				}
+				continue;
+			}
+			$to    = '';
+			$codes = self::codes( (string) $d['label'] );
+			if ( ! empty( $codes ) ) {
+				foreach ( $titles as $tid => $t ) { // Newest first: the first hit is the latest title.
+					if ( array_intersect( $codes, $t['codes'] ) ) {
+						$to = $tid;
+						break;
+					}
+				}
+			}
+			if ( '' === $to && null !== $d['amount'] ) {
+				foreach ( $titles as $tid => $t ) {
+					$td = $t['doc'];
+					if ( empty( $t['subs'] ) && null !== $td['amount']
+						&& (int) round( (float) $td['amount'] * 100 ) === (int) round( (float) $d['amount'] * 100 )
+						&& strcmp( (string) $td['date'], (string) $d['date'] ) <= 0 ) {
+						$to = $tid;
+						break;
+					}
+				}
+			}
+			if ( '' !== $to ) {
+				$titles[ $to ]['subs'][] = $d;
+			} else {
+				$alone[] = array( 'doc' => $d, 'subs' => array() );
+			}
+		}
+		$items = $alone;
+		foreach ( $titles as $t ) {
+			$items[] = array( 'doc' => $t['doc'], 'subs' => array_reverse( $t['subs'] ) );
+		}
+		usort(
+			$items,
+			static function ( $a, $b ) {
+				return strcmp( (string) $b['doc']['date'] . (string) $b['doc']['added'], (string) $a['doc']['date'] . (string) $a['doc']['added'] );
+			}
+		);
+		$by_year = array();
+		foreach ( $items as $it ) {
+			$by_year[ substr( (string) $it['doc']['date'], 0, 4 ) ][] = $it;
+		}
+		krsort( $by_year );
+		return $by_year;
+	}
+
+	/** One portal row: tag, link (or «not available»), date and amount. */
+	private static function portal_row( array $d, array &$lost ): void {
+		$gone = self::missing( $d );
+		if ( $gone ) {
+			$lost[] = (string) $d['id'];
+		}
+		$cur  = RS_Portal::currency_fmt();
+		$type = isset( self::TYPES[ (string) $d['type'] ] ) ? (string) $d['type'] : 'other';
+		$tags = array(
+			'titlos'   => __( 'Τίτλος', 'revenue-splitter' ),
+			'apodeixi' => __( 'Απόδειξη', 'revenue-splitter' ),
+			'other'    => __( 'Έγγραφο', 'revenue-splitter' ),
+		);
+		$meta = self::dmy( (string) $d['date'] );
+		if ( null !== $d['amount'] ) {
+			$meta .= ' · ' . $cur( (float) $d['amount'] );
+		}
+		$url = wp_nonce_url( add_query_arg( 'rs_doc', rawurlencode( (string) $d['id'] ), RS_Portal::page_url() ), self::DL_NONCE );
+		?>
+		<span class="rs-docs-tag rs-docs-tag-<?php echo esc_attr( $type ); ?>"><?php echo esc_html( $tags[ $type ] ); ?></span>
+		<?php if ( $gone ) : ?>
+			<span><?php echo esc_html( self::title( $d ) ); ?></span>
+			<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?> · <?php esc_html_e( 'Το αρχείο δεν είναι διαθέσιμο αυτή τη στιγμή. Ο εκδότης ενημερώθηκε.', 'revenue-splitter' ); ?></small>
+		<?php else : ?>
+			<a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::title( $d ) ); ?></a>
+			<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?></small>
+		<?php endif; ?>
+		<?php
+	}
+
 	public static function render_portal( string $who ): void {
 		$docs = self::of( $who );
 		if ( empty( $docs ) ) {
 			return;
 		}
-		$by_year = array();
-		foreach ( $docs as $d ) {
-			$by_year[ substr( (string) $d['date'], 0, 4 ) ][] = $d;
-		}
-		krsort( $by_year );
-		$cur  = RS_Portal::currency_fmt();
 		$lost = array();
 		?>
 		<h3 id="rs-docs"><?php esc_html_e( 'Τα έγγραφά σου', 'revenue-splitter' ); ?></h3>
 		<p class="rs-pt-note"><?php esc_html_e( 'Τίτλοι κτήσης, αποδείξεις πληρωμών και άλλα έγγραφα του εκδότη για εσένα. Ανοίγουν μόνο από εδώ.', 'revenue-splitter' ); ?></p>
-		<?php foreach ( $by_year as $year => $rows ) : ?>
+		<?php foreach ( self::portal_groups( $docs ) as $year => $rows ) : ?>
 			<h4 class="rs-docs-year"><?php echo esc_html( (string) $year ); ?></h4>
-			<ul class="rs-pf-stmts rs-docs">
-			<?php foreach ( $rows as $d ) : ?>
-				<?php
-				$gone = self::missing( $d );
-				if ( $gone ) {
-					$lost[] = (string) $d['id'];
-				}
-				$url  = wp_nonce_url( add_query_arg( 'rs_doc', rawurlencode( (string) $d['id'] ), RS_Portal::page_url() ), self::DL_NONCE );
-				$meta = self::type_label( (string) $d['type'] ) . ' · ' . self::dmy( (string) $d['date'] );
-				if ( null !== $d['amount'] ) {
-					$meta .= ' · ' . $cur( (float) $d['amount'] );
-				}
-				?>
+			<ul class="rs-docs">
+			<?php foreach ( $rows as $it ) : ?>
 				<li>
-					<?php if ( $gone ) : ?>
-						<span><?php echo esc_html( self::title( $d ) ); ?></span>
-						<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?> · <?php esc_html_e( 'Το αρχείο δεν είναι διαθέσιμο αυτή τη στιγμή. Ο εκδότης ενημερώθηκε.', 'revenue-splitter' ); ?></small>
-					<?php else : ?>
-						<a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::title( $d ) ); ?></a>
-						<small class="rs-pt-muted"><?php echo esc_html( $meta ); ?></small>
+					<?php self::portal_row( $it['doc'], $lost ); ?>
+					<?php if ( ! empty( $it['subs'] ) ) : ?>
+					<ul class="rs-docs-sub">
+						<?php foreach ( $it['subs'] as $sub ) : ?>
+						<li><?php self::portal_row( $sub, $lost ); ?></li>
+						<?php endforeach; ?>
+					</ul>
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>

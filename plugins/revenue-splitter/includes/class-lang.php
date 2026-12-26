@@ -1019,6 +1019,8 @@ class RS_Lang {
 		'Revenue Splitter — Έγγραφα' => 'Revenue Splitter — Documents',
 		'RS Έγγραφα' => 'RS Documents',
 		'Τα έγγραφά σου' => 'Your documents',
+		'Τα έγγραφά σου (%d)' => 'Your documents (%d)',
+		'Απόδειξη' => 'Receipt',
 		'Τίτλοι κτήσης, αποδείξεις πληρωμών και άλλα έγγραφα του εκδότη για εσένα. Ανοίγουν μόνο από εδώ.' => 'Acquisition titles, payment receipts and other documents from the publisher for you. They open only from here.',
 		'Τίτλος κτήσης' => 'Acquisition title (τίτλος κτήσης)',
 		'Απόδειξη πληρωμής' => 'Payment receipt',
