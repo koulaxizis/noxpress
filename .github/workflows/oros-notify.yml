@@ -10,6 +10,8 @@
 #     the tags it put on stable cards, i.e. the betas that passed its three
 #     criteria (E2E smoke, security scan, 14 days live on glarolykoi.net).
 #     A workflow cannot see «14 days live», so no new beta notifies by itself.
+#  Test: Run workflow with «webhook_test» ticked sends one message that starts
+#     «[Noxpress] Απέτυχε έλεγχος: ΔΟΚΙΜΗ» (tags are ignored), to check the address.
 #
 # Contract with orOS: POST JSON {"text": "..."}, at most 4 KB, the text starts
 # with «[Noxpress] » and says in Greek what happened, with a link. The two
@@ -49,7 +51,12 @@ on:
       tags:
         description: 'Betas ready for stable: release tags, e.g. nox-sb-1.17.0 nox-rs-1.27.1 (at most 8)'
         type: string
-        required: true
+        required: false
+        default: ''
+      webhook_test:
+        description: 'Send one test message only (ΔΟΚΙΜΗ), ignoring tags'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,6 +87,7 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           TAGS: ${{ inputs.tags }}
+          WEBHOOK_TEST: ${{ inputs.webhook_test }}
         run: |
           python3 -I - <<'PY'
           import json, os, re, sys, urllib.error, urllib.request
@@ -120,6 +128,11 @@ jobs:
               again = " (επανάληψη %s)" % attempt if attempt.isdigit() and int(attempt) > 1 else ""
               text = "[Noxpress] Απέτυχε έλεγχος: «%s» στο %s, %s%s. Δες: %s" % (
                   name, branch or "main", where, again, url)
+          elif kind == "workflow_dispatch" and env("WEBHOOK_TEST") == "true":
+              # Test of the address: failure wording, so the orOS rule reacts,
+              # but clearly marked ΔΟΚΙΜΗ; nothing failed and nothing is stable.
+              text = ("[Noxpress] Απέτυχε έλεγχος: ΔΟΚΙΜΗ, δεν απέτυχε τίποτα. Δοκιμαστικό μήνυμα "
+                      "του «orOS notify». Δες: %s/%s/actions/workflows/oros-notify.yml") % (server, repo)
           elif kind == "workflow_dispatch":
               raw = env("TAGS")
               tags = [t for t in re.split(r"[\s,]+", raw) if t]
