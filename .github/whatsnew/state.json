@@ -879,24 +879,8 @@
    "videos": []
   },
   {
-   "categories": [
-    "updates"
-   ],
    "day": "2026-11-21",
-   "el": {
-    "description": "<p><strong>Ενημερώσεις</strong>: <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.21.0\">Revenue Splitter 1.21.0</a>. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.</p><p>Δωρεάν για πάντα. Στήριξη: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
-    "link": "https://noxpress.tech/el/#revenue-splitter",
-    "summary": "Noxpress: νέα έκδοση Revenue Splitter 1.21.0 (καταμερισμός εσόδων ανά δικαιούχο, ΦΠΑ, ledger και portal δικαιούχων). https://noxpress.tech/el/#revenue-splitter",
-    "title": "Noxpress: Revenue Splitter 1.21.0"
-   },
-   "en": {
-    "description": "<p><strong>Updates</strong>:</p><ul><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.21.0\">Revenue Splitter 1.21.0</a></strong>: New: the production flow in the Author Portal can use the publisher&#x27;s own steps. In the orOS Kanban the publisher marks which columns of a board are steps for the creator, with a name and an explanation (Greek, optional English); orOS sends them with the works (POST rs/v1/production with v 2: flows with their steps in the order of the columns, and each work&#x27;s flow, step and shop products). The portal shows the steps in order with the current one marked, each step&#x27;s explanation on hover… The v1 format (seven fixed phases) still works; the last push is the list. Noxpress → RS Production lists the steps orOS sent. Author Portal, at a glance before everything else: the creator&#x27;s works still in production, as a horizontal bar with stops (a vertical list on phones), then a small table with copies sold (all time, not free copies), the current stock of their titles and the balance to receive. The analyses follow as before. A work at its last step (released) is no longer shown in production.</li></ul><p>Free forever. Support: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
-    "link": "https://noxpress.tech/#revenue-splitter",
-    "summary": "Noxpress: new version Revenue Splitter 1.21.0: The production flow in the Author Portal can use the publisher's own steps. https://noxpress.tech/#revenue-splitter",
-    "title": "Noxpress: Revenue Splitter 1.21.0"
-   },
    "guid": "noxpress-whatsnew-2026-11-21",
-   "pubDate": "Sat, 21 Nov 2026 19:48:09 +0000",
    "stable": [],
    "tags": [
     "nox-rs-1.21.0"
@@ -1899,6 +1883,43 @@
     "site-alerts",
     "cookie-choices"
    ]
+  },
+  {
+   "categories": [
+    "updates",
+    "stable"
+   ],
+   "day": "2026-12-26",
+   "el": {
+    "description": "<p><strong>Ενημερώσεις</strong>: <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.28.3\">Revenue Splitter 1.28.3</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rd-1.0.19\">Redirects 1.0.19</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ss-1.1.12\">Search Signals 1.1.12</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-lv-1.0.14\">Live Search 1.0.14</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ed-1.1.10\">Ebook Delivery 1.1.10</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-cc-1.0.4\">Cookie Choices 1.0.4</a>. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.</p><p><strong>Σταθερές πλέον</strong>, μετά από δοκιμές: <a href=\"https://noxpress.tech/el/#live-operator\">Live Operator 1.6.10</a>, <a href=\"https://noxpress.tech/el/#revenue-splitter\">Revenue Splitter 1.28.2</a>.</p><p>Δωρεάν για πάντα. Στήριξη: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
+    "link": "https://noxpress.tech/el/#plugins",
+    "summary": "Noxpress: ενημερώσεις σε 6 plugins: Revenue Splitter 1.28.3, Redirects 1.0.19, Search Signals 1.1.12, Live Search 1.0.14, Ebook Delivery 1.1.10 και Cookie Choices 1.0.4. Σταθερά πλέον: Live Operator 1.6.10 και Revenue Splitter 1.28.2. https://noxpress.tech/el/#plugins",
+    "title": "Noxpress: ενημερώσεις σε 6 plugins; σταθερά τα Live Operator 1.6.10 και Revenue Splitter 1.28.2"
+   },
+   "en": {
+    "description": "<p><strong>Updates</strong>:</p><ul><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.28.3\">Revenue Splitter 1.28.3</a></strong>: Documents whose file has disappeared from the server (for example removed by a host&#x27;s virus scanner) are now noticed. «RS Έγγραφα» marks them and counts them at the top, and the documents ability returns `missing: true`. The portal shows «not available right now» instead of a dead link. No e-mail goes out for them, alone or in the summary. A daily check, which also verifies each file&#x27;s sha256, sends the admin one e-mail that lists the documents gone wrong since the last check (in test mode, to… «Your documents» is easier to find: a «Your documents (N)» button at the top of the portal jumps to the section, which sits below the sales and the history. Each document carries a small tag (Title, Receipt or Document), so titles and receipts are told apart at a glance. A payment receipt now sits under the title it pays, also when it is dated in the next year. It goes to the title that shares a code with its label (such as «ΤΚΤ0057»; one receipt can name two titles), or else to the earlier title of the same amount that has no receipt yet. Receipts that match no title stay in their own year.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rd-1.0.19\">Redirects 1.0.19</a></strong>: Security hardening: the 404 log uses Noxpress Core 1.7.4&#x27;s private file storage. Log files of older versions are converted on the next admin visit or by the daily clean-up, and lines written meanwhile are kept. The folder self-test uses a test file of the same kind.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ss-1.1.12\">Search Signals 1.1.12</a></strong>: Security hardening: backups of static llms.txt / llms-full.txt files use Noxpress Core 1.7.4&#x27;s private file storage; backups made by older versions are converted on the next admin visit and restore as before.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-lv-1.0.14\">Live Search 1.0.14</a></strong>: Security hardening: the search statistics use Noxpress Core 1.7.4&#x27;s private file storage. Files of older versions are converted on the next admin visit or by the daily clean-up, and lines written meanwhile are kept. The folder self-test uses a test file of the same kind.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-ed-1.1.10\">Ebook Delivery 1.1.10</a></strong>: Security hardening: the stamped copies use Noxpress Core 1.7.4&#x27;s private file storage and are sent by the plugin itself, with byte ranges (resumed and iOS downloads), whatever the store&#x27;s download method. Copies made by older versions are deleted once and made again on the next download. The folder self-test uses a test file of the same kind.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-cc-1.0.4\">Cookie Choices 1.0.4</a></strong>: Fix: a script handle in the cookie list now follows the list&#x27;s category also when Theme Patcher&#x27;s consent gate has already held it back with its own categories. Before, such a script (for example MailerLite&#x27;s universal.js gated as «functional analytics») loaded on Preferences consent although the list put it under Marketing. Handles that are not in the list stay as Theme Patcher left them. Cookie settings: the services of a category are listed one per line. Fix: an embed with width=&quot;100%&quot; (Spotify, SoundCloud) was read as 100 px, so its placeholder and the player after consent were cut to a narrow column. A width in percent now keeps the full width and the iframe&#x27;s own height. New: the «Cookie settings» button can sit bottom right, for themes with a scroll-to-top button bottom left. Fix: the floating «cookie settings» button no longer sits on top of the theme&#x27;s back-to-top button. With Astra&#x27;s back-to-top button on the same side, it moves just above it; with the Visitor Language switch on the same side, it moves above that too. Other themes keep the corner position. Fix: «Switch now», saving the settings, a new policy version and a list import now empty the Fast Pages cache at once. Before, the cache was refreshed page by page, so visitors kept seeing the old cookie banner for a while. A server cache of the host (for example nginx FastCGI) is outside the plugin: the message after «Switch now» now says to empty it too.</li></ul><p><strong>Now stable</strong>, after testing: <a href=\"https://noxpress.tech/#live-operator\">Live Operator 1.6.10</a>, <a href=\"https://noxpress.tech/#revenue-splitter\">Revenue Splitter 1.28.2</a>.</p><p>Free forever. Support: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
+    "link": "https://noxpress.tech/#plugins",
+    "summary": "Noxpress: updates to 6 plugins: Revenue Splitter 1.28.3, Redirects 1.0.19, Search Signals 1.1.12, Live Search 1.0.14, Ebook Delivery 1.1.10 and Cookie Choices 1.0.4. Now stable: Live Operator 1.6.10 and Revenue Splitter 1.28.2. https://noxpress.tech/#plugins",
+    "title": "Noxpress: updates to 6 plugins; Live Operator 1.6.10 and Revenue Splitter 1.28.2 are stable"
+   },
+   "guid": "noxpress-whatsnew-2026-12-26",
+   "pubDate": "Sat, 26 Dec 2026 10:41:21 +0000",
+   "stable": [
+    "live-operator@1.6.10",
+    "revenue-splitter@1.28.2"
+   ],
+   "tags": [
+    "nox-rs-1.28.2",
+    "nox-rd-1.0.19",
+    "nox-ss-1.1.12",
+    "nox-lv-1.0.14",
+    "nox-ed-1.1.10",
+    "nox-cc-1.0.2",
+    "nox-cc-1.0.3",
+    "nox-rs-1.28.3",
+    "nox-cc-1.0.4"
+   ],
+   "videos": []
   }
  ],
  "stable": {
