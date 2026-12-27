@@ -53,6 +53,10 @@
  *                                    file, a key, the monthly report, and
  *                                    the names without an address (read,
  *                                    1.29.0)
+ *  revenue-splitter/mailout-*        «RS Αποστολή»: preview, status (read),
+ *                                    draft, test, schedule, control (1.30.0,
+ *                                    registered by RS_Mailout)
+ *  revenue-splitter/guide-get|set    the portal guide PDF (1.30.0, RS_Mailout)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.

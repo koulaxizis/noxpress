@@ -101,6 +101,10 @@ $rs_uninstall_options = array(
 	'rs_docs_vault',         // 1.28.1: files of 1.28.0 wrapped (RS_Vault).
 	'rs_docs_alerted',       // 1.28.2: missing-file alerts already sent.
 	'rs_profile_vault',      // 1.28.1: photos wrapped (RS_Vault).
+	'rs_mailout',            // 1.30.0: «RS Αποστολή» draft and state.
+	'rs_mailout_db',
+	'rs_mailout_lock',
+	'rs_portal_guide',       // 1.30.0: the portal guide PDF (the file stays in the Media Library).
 	// rs_docs_dir is deleted after its folder, below.
 );
 
@@ -137,6 +141,11 @@ if ( preg_match( '/^[0-9a-f]{12}$/', $rs_docs_suffix ) && empty( $rs_docs_up['er
 	}
 }
 delete_option( 'rs_docs_dir' );
+
+// 1.30.0: the «RS Αποστολή» log table and its cron.
+global $wpdb;
+$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'rs_mailout' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- own table, on uninstall.
+wp_clear_scheduled_hook( 'rs_mailout_tick' );
 
 // ------------------------------------------------------------------------
 // 1.16.0: photos of bio requests. Only the files this plugin writes are

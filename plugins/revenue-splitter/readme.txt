@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.29.0
+Stable tag: 1.30.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,14 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.30.0 =
+* New screen «RS Αποστολή» (Noxpress → RS Αποστολή): one e-mail to every beneficiary with an address on file, through the site's own mail. Subject and HTML text with {όνομα} (the beneficiary's name) and {portal} (the Author Portal address), one optional PDF from the Media Library (up to 5 MB), an optional reply address, and names you leave out (for example the one you test with). Each e-mail has a single recipient, so nobody sees another address; two beneficiaries with the same address get one e-mail.
+* Before sending: a dry run with the recipient list, who has no address, the PDF size, the time it will take and a preview, plus a test e-mail with «[ΔΟΚΙΜΗ]» in the subject to one beneficiary or the admin address. Scheduling freezes the list you saw, for «now» or a set time in the site's time zone.
+* Each person gets it exactly once: every recipient is a row in the send's log and is claimed before the e-mail goes, so a second cron run or a double click sends nothing more. An e-mail interrupted half way is marked «Άγνωστο» and is never sent again on its own. Only a refused e-mail is tried again, three times at most. If an address changes after scheduling, that person is skipped.
+* A steady pace (1 e-mail a minute by default, up to 20), «Παύση», «Συνέχεια» and «Ακύρωση». A send whose start was missed by more than 12 hours (WP-Cron did not run) pauses instead of going out late. The log keeps name, masked address, state, time and error per person for 90 days.
+* Portal guide: choose one PDF as «Οδηγός portal». It has a fixed address that stays the same when you replace the file, a «Οδηγός χρήσης (PDF)» link below the sign-in form and inside the portal, and «Στείλε μου τον οδηγό» on the sign-in page, which e-mails it only to an address on file, with the same limits and the same answer as the other sign-in e-mails.
+* New abilities: `revenue-splitter/mailout-preview`, `mailout-status`, `guide-get` (read only) and `mailout-draft`, `mailout-test`, `mailout-schedule`, `mailout-control`, `guide-set`. Addresses are always masked.
 
 = 1.29.0 =
 * New on the Author Portal login screen: «Σύνδεση με link στο email». A beneficiary who does not want to use a key enters the e-mail on file and receives a one-time sign-in link (one hour, used once, after a «Σύνδεση» press; the key does not change). The answer is the same whether the address is known or not, the e-mail is sent in the background, and the same per-IP limit and a per-beneficiary limit (3 per hour) apply as for the key e-mail.

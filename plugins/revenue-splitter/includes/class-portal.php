@@ -911,12 +911,12 @@ final class RS_Portal {
 		return $prefix . substr( hash( 'sha256', wp_salt( 'nonce' ) . '|' . self::client_ip() ), 0, 40 );
 	}
 
-	private static function too_many_attempts( string $action ): bool {
+	public static function too_many_attempts( string $action ): bool {
 		$n = (int) get_transient( self::rl_key( $action ) );
 		return $n >= self::RL_MAX;
 	}
 
-	private static function record_attempt( string $action ): void {
+	public static function record_attempt( string $action ): void {
 		$k = self::rl_key( $action );
 		$n = (int) get_transient( $k );
 		set_transient( $k, $n + 1, self::RL_WIN );
@@ -1169,6 +1169,8 @@ final class RS_Portal {
 					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Αν το email υπάρχει στα αρχεία μας, θα λάβεις σε λίγα λεπτά ένα link για νέο κλειδί.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'lq' === $err ) : ?>
 					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Αν το email υπάρχει στα αρχεία μας, θα λάβεις σε λίγα λεπτά ένα link σύνδεσης. Ισχύει μία ώρα και μία φορά.', 'revenue-splitter' ); ?></p>
+				<?php elseif ( 'gq' === $err ) : ?>
+					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Αν το email υπάρχει στα αρχεία μας, θα λάβεις σε λίγα λεπτά τον οδηγό χρήσης του portal.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'rk' === $err ) : ?>
 					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Το κλειδί σου στάλθηκε στο email σου.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'ox' === $err ) : ?>
@@ -1220,6 +1222,13 @@ final class RS_Portal {
 						<button type="submit" name="rs_portal_reset" value="1"><?php esc_html_e( 'Στείλε μου κλειδί', 'revenue-splitter' ); ?></button>
 					</form>
 				</details>
+
+				<?php
+				// 1.30.0: the portal guide (link and «Στείλε μου τον οδηγό»).
+				if ( class_exists( 'RS_Guide' ) ) {
+					RS_Guide::render_login();
+				}
+				?>
 			</div>
 		</div>
 		<?php
@@ -1721,6 +1730,13 @@ final class RS_Portal {
 				<?php endif; ?>
 			<?php endif; ?>
 
+			<?php
+			// 1.30.0: the portal guide.
+			if ( class_exists( 'RS_Guide' ) ) {
+				RS_Guide::render_dashboard();
+			}
+			?>
+
 			<?php self::footer(); ?>
 		</div>
 		<?php
@@ -1959,6 +1975,8 @@ select.rs-pt-multi option:checked { background: #6d4aff; color: #fff; }
 .rs-pt-msg-ok { color: #8fe6ab; font-weight: 600; margin: 0; text-align: center; }
 .rs-pt-forgot { margin-top: 1em; border-top: 1px solid #2b2e36; padding-top: 0.8em; }
 .rs-pt-forgot summary { cursor: pointer; font-size: 0.85em; color: #b7b2d6; }
+.rs-pt-guide { margin-top: 1em; font-size: 0.9em; }
+.rs-pt-guide a { color: #b9a8ff; }
 .rs-pt-reset { max-width: 320px; margin: 0 auto; display: grid; gap: 8px; padding-top: 0.8em; }
 .rs-pt-reset label { font-weight: 600; font-size: 0.85em; color: #eae8fa; }
 .rs-pt-reset input { padding: 9px 11px; border: 1px solid #3a3f52; border-radius: 3px; width: 100%; background: #1a1d26; color: #f0eefc; }
