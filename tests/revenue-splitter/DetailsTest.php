@@ -83,6 +83,8 @@ class RS_DetailsTest extends Nox_TestCase {
 		$this->assertFalse( RS_Details::check( 'iris', '2101234567' )[0], 'a landline is not IRIS' );
 		$this->assertSame( array( true, '05/03/1970' ), RS_Details::check( 'birth_date', '5/3/1970' ) );
 		$this->assertFalse( RS_Details::check( 'birth_date', '31/02/1970' )[0] );
+		$this->assertSame( array( true, '05/03/1970' ), RS_Details::check( 'birth_date', '1970-03-05' ), 'ISO input' );
+		$this->assertFalse( RS_Details::check( 'birth_date', '1970-02-31' )[0] );
 		$this->assertSame( array( true, '12345' ), RS_Details::check( 'postcode', '123 45' ) );
 		$this->assertFalse( RS_Details::check( 'postcode', '1234' )[0] );
 		$this->assertFalse( RS_Details::check( 'occupation', 'king' )[0] );

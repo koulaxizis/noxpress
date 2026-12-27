@@ -599,6 +599,10 @@ final class RS_Details {
 				}
 				return array( (bool) preg_match( '/^[A-Za-z0-9 \-]{2,10}$/', $v ), $v );
 			case 'date':
+				// ISO input (YYYY-MM-DD, e.g. from orOS) is stored as DD/MM/YYYY too.
+				if ( preg_match( '/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $v, $iso ) ) {
+					$v = $iso[3] . '/' . $iso[2] . '/' . $iso[1];
+				}
 				if ( ! preg_match( '/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/', $v, $m ) || ! checkdate( (int) $m[2], (int) $m[1], (int) $m[3] ) || (int) $m[3] < 1900 || (int) $m[3] > (int) gmdate( 'Y' ) ) {
 					return array( false, '' );
 				}
