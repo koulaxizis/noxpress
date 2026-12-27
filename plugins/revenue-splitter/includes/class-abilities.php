@@ -48,6 +48,11 @@
  *  revenue-splitter/document-add     add one document from an https url or
  *                                    base64, optional e-mail, with a dry
  *                                    run (1.28.0, RS_Documents)
+ *  revenue-splitter/portal-access    who can reach the Author Portal: how
+ *                                    many beneficiaries have an address on
+ *                                    file, a key, the monthly report, and
+ *                                    the names without an address (read,
+ *                                    1.29.0)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.
@@ -542,6 +547,13 @@ final class RS_Abilities {
 				'ann'         => array( true, false, true ),
 				'run'         => array( __CLASS__, 'documents' ),
 			),
+			'portal-access'     => array(
+				'label'       => 'Revenue Splitter: who can reach the Author Portal',
+				'description' => 'For the Author Portal sign-in (1.29.0): the number of beneficiaries, how many have an e-mail address on file (only they can ask for a key or a one-time login link, and only they get document e-mails), how many already have a portal key and how many get the monthly report, plus the names of those without an address (an address must be added in Revenue Splitter → Settings before they can sign in on their own). Never an address or a key. Changes nothing.',
+				'input'       => $none,
+				'ann'         => array( true, false, true ),
+				'run'         => array( __CLASS__, 'portal_access' ),
+			),
 			'document-add'      => array(
 				'label'       => 'Revenue Splitter: add a beneficiary\'s document',
 				'description' => 'Adds one document for a beneficiary, as the «RS Έγγραφα» form does: beneficiary (exact name as in the splits), type titlos (τίτλος κτήσης) | apodeixi (payment receipt) | other, date YYYY-MM-DD, optional amount (number, ≥ 0) and label (title the creator sees, at most 200 characters), and the file as exactly one of url (https only, a public address, e.g. a short-lived Dropbox link; the site fetches it, at most 10 MB) or content_base64 (at most 2 MB). PDF, JPG or PNG, recognised by their first bytes. The file goes to a private folder and is served only to that beneficiary in the portal. notify = true sends the beneficiary one e-mail with a one-time 72-hour login link (in test mode only to the test address; the real one stays pending); default false, as for past documents, which get one summary e-mail from the admin screen. The same file for the same beneficiary is refused as a duplicate (error data has its id). dry_run = true checks everything (also fetches the url) and writes and sends nothing.',
@@ -707,6 +719,40 @@ final class RS_Abilities {
 			'last_sent'  => $last,
 			'next_check' => $next ? gmdate( 'c', (int) $next ) : null,
 			'recipients' => $recipients,
+		);
+	}
+
+	/**
+	 * 1.29.0: counts for the portal sign-in. Field names avoid the word
+	 * «email», which remote tools may mask as a secret.
+	 */
+	public static function portal_access( $in = null ): array {
+		$names      = class_exists( 'RS_Beneficiaries' ) ? RS_Beneficiaries::collect_names() : array();
+		$reachable  = 0;
+		$with_key   = 0;
+		$monthly    = 0;
+		$no_address = array();
+		foreach ( $names as $n ) {
+			$n = (string) $n;
+			if ( '' !== RS_Emails::get_email( $n ) ) {
+				++$reachable;
+			} else {
+				$no_address[] = $n;
+			}
+			if ( RS_Portal::has_key( $n ) ) {
+				++$with_key;
+			}
+			if ( RS_Emails::is_opted_in( $n ) ) {
+				++$monthly;
+			}
+		}
+		return array(
+			'beneficiaries'         => count( $names ),
+			'with_address'          => $reachable,
+			'without_address'       => count( $no_address ),
+			'with_key'              => $with_key,
+			'monthly_report'        => $monthly,
+			'names_without_address' => $no_address,
 		);
 	}
 

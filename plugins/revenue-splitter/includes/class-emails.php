@@ -541,25 +541,36 @@ final class RS_Emails {
 	 *
 	 * @return bool Επιτυχία αποστολής (wp_mail).
 	 */
-	public static function send_key( string $who, string $plain, string $to_email ): bool {
+	public static function send_key( string $who, string $plain, string $to_email, bool $first = false ): bool {
 
 		if ( '' === $to_email || false === is_email( $to_email ) ) {
 			return false;
 		}
 
-		$inner  = '<h2 style="margin:0 0 14px;color:#f6f4ff;">' . esc_html__( 'Νέο κλειδί portal', 'revenue-splitter' ) . '</h2>';
+		$inner  = '<h2 style="margin:0 0 14px;color:#f6f4ff;">' . ( $first ? esc_html__( 'Το κλειδί σου για το portal', 'revenue-splitter' ) : esc_html__( 'Νέο κλειδί portal', 'revenue-splitter' ) ) . '</h2>';
 		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Γεια σου', 'revenue-splitter' ) . ' <strong>' . esc_html( $who ) . '</strong>,</p>';
-		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Ζητήθηκε επαναφορά του κλειδιού σου για το Author Portal. Το νέο σου κλειδί είναι:', 'revenue-splitter' ) . '</p>';
+		// 1.29.0: a first key (the person never had one) is worded as such.
+		$inner .= '<p style="margin:0 0 10px;">' . ( $first
+			? esc_html__( 'Δημιουργήθηκε το κλειδί σου για το Author Portal. Το κλειδί σου είναι:', 'revenue-splitter' )
+			: esc_html__( 'Ζητήθηκε επαναφορά του κλειδιού σου για το Author Portal. Το νέο σου κλειδί είναι:', 'revenue-splitter' ) ) . '</p>';
 		$inner .= '<p style="background:#1a1d26;border:1px solid #3a3f52;border-radius:4px;padding:12px 14px;font-family:monospace;font-size:1.05em;word-break:break-all;margin:0 0 10px;color:#f0eefc;"><strong>' . esc_html( $plain ) . '</strong></p>';
-		$inner .= '<p style="margin:0 0 0;color:#ff9a9a;font-weight:600;">' . esc_html__( 'Το παλιό σου κλειδί ακυρώθηκε. Αν ΔΕΝ ζήτησες εσύ την επαναφορά, ενημέρωσε τον εκδότη.', 'revenue-splitter' ) . '</p>';
+		if ( $first ) {
+			$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Κράτησέ το κάπου ασφαλές, π.χ. σε έναν password manager. Αν το χάσεις, ζητάς νέο από το «Δημιουργία ή επαναφορά κλειδιού» ή μπαίνεις με link από το «Σύνδεση με link στο email».', 'revenue-splitter' ) . '</p>';
+			$inner .= '<p style="margin:0 0 0;color:#ff9a9a;font-weight:600;">' . esc_html__( 'Αν ΔΕΝ το ζήτησες εσύ, ενημέρωσε τον εκδότη.', 'revenue-splitter' ) . '</p>';
+		} else {
+			$inner .= '<p style="margin:0 0 0;color:#ff9a9a;font-weight:600;">' . esc_html__( 'Το παλιό σου κλειδί ακυρώθηκε. Αν ΔΕΝ ζήτησες εσύ την επαναφορά, ενημέρωσε τον εκδότη.', 'revenue-splitter' ) . '</p>';
+		}
 
 		$html = self::wrap( $inner );
 
 		return self::send(
 			$to_email,
 			sprintf(
-				/* translators: %s: όνομα δικαιούχου */
-				__( 'Νέο κλειδί portal — %s', 'revenue-splitter' ),
+				$first
+					/* translators: %s: όνομα δικαιούχου */
+					? __( 'Το κλειδί σου για το portal — %s', 'revenue-splitter' )
+					/* translators: %s: όνομα δικαιούχου */
+					: __( 'Νέο κλειδί portal — %s', 'revenue-splitter' ),
 				$who
 			),
 			$html
@@ -567,26 +578,63 @@ final class RS_Emails {
 	}
 
 	/**
-	 * «Ξέχασες το κλειδί;» link (1.19.2): the key changes only after the
-	 * mailbox owner opens this link and confirms.
+	 * «Δημιουργία ή επαναφορά κλειδιού» link (1.19.2): the key changes only
+	 * after the mailbox owner opens this link and confirms. 1.29.0: worded
+	 * for a first key when the person has none ($has_key false).
 	 */
-	public static function send_reset_link( string $who, string $url, string $to_email ): bool {
+	public static function send_reset_link( string $who, string $url, string $to_email, bool $has_key = true ): bool {
 
 		if ( '' === $to_email || false === is_email( $to_email ) ) {
 			return false;
 		}
 
-		$inner  = '<h2 style="margin:0 0 14px;color:#f6f4ff;">' . esc_html__( 'Νέο κλειδί portal', 'revenue-splitter' ) . '</h2>';
+		$inner  = '<h2 style="margin:0 0 14px;color:#f6f4ff;">' . ( $has_key ? esc_html__( 'Νέο κλειδί portal', 'revenue-splitter' ) : esc_html__( 'Το κλειδί σου για το portal', 'revenue-splitter' ) ) . '</h2>';
 		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Γεια σου', 'revenue-splitter' ) . ' <strong>' . esc_html( $who ) . '</strong>,</p>';
-		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Ζητήθηκε νέο κλειδί για το Author Portal. Άνοιξε το link μέσα σε μία ώρα και πάτησε «Νέο κλειδί»:', 'revenue-splitter' ) . '</p>';
+		$inner .= '<p style="margin:0 0 10px;">' . ( $has_key
+			? esc_html__( 'Ζητήθηκε νέο κλειδί για το Author Portal. Άνοιξε το link μέσα σε μία ώρα και πάτησε «Νέο κλειδί»:', 'revenue-splitter' )
+			: esc_html__( 'Ζητήθηκε κλειδί για το Author Portal. Άνοιξε το link μέσα σε μία ώρα και πάτησε «Δημιουργία κλειδιού»:', 'revenue-splitter' ) ) . '</p>';
 		$inner .= '<p style="margin:0 0 10px;"><a href="' . esc_url( $url ) . '" style="color:#b9a8ff;word-break:break-all;">' . esc_html( $url ) . '</a></p>';
-		$inner .= '<p style="margin:0 0 0;">' . esc_html__( 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email: το κλειδί σου δεν άλλαξε.', 'revenue-splitter' ) . '</p>';
+		$inner .= '<p style="margin:0 0 0;">' . ( $has_key
+			? esc_html__( 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email: το κλειδί σου δεν άλλαξε.', 'revenue-splitter' )
+			: esc_html__( 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email: δεν δημιουργείται κλειδί.', 'revenue-splitter' ) ) . '</p>';
+
+		return self::send(
+			$to_email,
+			sprintf(
+				$has_key
+					/* translators: %s: όνομα δικαιούχου */
+					? __( 'Νέο κλειδί portal — %s', 'revenue-splitter' )
+					/* translators: %s: όνομα δικαιούχου */
+					: __( 'Το κλειδί σου για το portal — %s', 'revenue-splitter' ),
+				$who
+			),
+			self::wrap( $inner )
+		);
+	}
+
+	/**
+	 * 1.29.0: the one-time login link a beneficiary asked for on the login
+	 * screen («Σύνδεση με link στο email»). One hour, once, after a
+	 * «Σύνδεση» press; the key does not change.
+	 */
+	public static function send_login_link( string $who, string $url, string $to_email ): bool {
+
+		if ( '' === $to_email || false === is_email( $to_email ) ) {
+			return false;
+		}
+
+		$inner  = '<h2 style="margin:0 0 14px;color:#f6f4ff;">' . esc_html__( 'Σύνδεση στο Author Portal', 'revenue-splitter' ) . '</h2>';
+		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Γεια σου', 'revenue-splitter' ) . ' <strong>' . esc_html( $who ) . '</strong>,</p>';
+		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Ζήτησες link σύνδεσης για το Author Portal. Άνοιξέ το μέσα σε μία ώρα και πάτησε «Σύνδεση». Ισχύει μία φορά.', 'revenue-splitter' ) . '</p>';
+		$inner .= '<p style="margin:0 0 14px;"><a href="' . esc_url( $url ) . '" style="display:inline-block;background:#6d4aff;color:#ffffff;padding:10px 18px;border-radius:4px;text-decoration:none;font-weight:600;">' . esc_html__( 'Άνοιγμα του portal', 'revenue-splitter' ) . '</a></p>';
+		$inner .= '<p style="margin:0 0 10px;font-size:12px;color:#b7b2d6;word-break:break-all;">' . esc_html( $url ) . '</p>';
+		$inner .= '<p style="margin:0 0 0;">' . esc_html__( 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email. Το κλειδί σου δεν άλλαξε.', 'revenue-splitter' ) . '</p>';
 
 		return self::send(
 			$to_email,
 			sprintf(
 				/* translators: %s: όνομα δικαιούχου */
-				__( 'Νέο κλειδί portal — %s', 'revenue-splitter' ),
+				__( 'Σύνδεση στο Author Portal — %s', 'revenue-splitter' ),
 				$who
 			),
 			self::wrap( $inner )

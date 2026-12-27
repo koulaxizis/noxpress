@@ -46,7 +46,15 @@
  * not use it up). It opens a session for that beneficiary; the key does not
  * change. The link stops working when the beneficiary's e-mail changes.
  * page_url() finds the portal page for links made outside it (background
- * jobs, admin screens, abilities), also for «Ξέχασες το κλειδί;».
+ * jobs, admin screens, abilities), also for «Δημιουργία ή επαναφορά κλειδιού».
+ *
+ * 1.29.0: «Σύνδεση με link στο email»: on the login screen a beneficiary
+ * asks for a one-time login link to the e-mail on file (1 hour, used once,
+ * after a «Σύνδεση» press, the key does not change). Same rules as the key
+ * e-mail: the lookup runs in the background, the answer is the same whether
+ * the address is known or not, per-IP and per-beneficiary limits.
+ * «Ξέχασες το κλειδί;» became «Δημιουργία ή επαναφορά κλειδιού», since it
+ * also gives a first key to someone who never had one.
  *
  * v1.3.8 (#1–#5): default Τρέχον έτος, multi-select προϊόντων με αναζήτηση, d/m/Y στα el (ήδη μέσω fmt_date), custom χρώμα ονόματος στο head.
  */
@@ -65,6 +73,7 @@ final class RS_Portal {
 	const RL_WIN = 900;      // …ανά 15 λεπτά.
 
 	const OL_TTL = 3 * DAY_IN_SECONDS;   // 1.28.0: one-time login links of document e-mails.
+	const OL_SELF_TTL = HOUR_IN_SECONDS; // 1.29.0: links the beneficiary asks for on the login screen.
 
 	const RESET_MAX = 3;                 // v1.7.0: resets ανά δικαιούχο…
 	const RESET_WIN = HOUR_IN_SECONDS;   // …ανά ώρα.
@@ -101,6 +110,8 @@ final class RS_Portal {
 		add_action( 'init', array( __CLASS__, 'route' ) );
 		// 1.18.1: the forgot-key lookup and e-mail run in the background.
 		add_action( 'rs_portal_reset_send', array( __CLASS__, 'reset_send' ) );
+		// 1.29.0: «Σύνδεση με link στο email», also in the background.
+		add_action( 'rs_portal_link_send', array( __CLASS__, 'link_send' ) );
 		// v1.12.1: the portal is personal, never in a page cache.
 		add_action( 'template_redirect', array( __CLASS__, 'no_page_cache' ), 1 );
 		add_filter( 'noxpress_private_cookies', array( __CLASS__, 'private_cookie' ) );
@@ -430,7 +441,37 @@ final class RS_Portal {
 		);
 		// 1.28.0: page_url(), since this runs in the background, where
 		// portal_url() has no page and gave the home page.
-		RS_Emails::send_reset_link( $who, add_query_arg( 'rs_rk', $tok, self::page_url() ), $email );
+		RS_Emails::send_reset_link( $who, add_query_arg( 'rs_rk', $tok, self::page_url() ), $email, self::has_key( $who ) );
+	}
+
+	/**
+	 * Background half of «Σύνδεση με link στο email» (1.29.0). Same rules
+	 * as reset_send(): reverse lookup only here, own per-beneficiary limit
+	 * (3/hour, never reset by success). The link goes only to the e-mail on
+	 * file, works once, for an hour, and does not change the key.
+	 */
+	public static function link_send( $email ): void {
+		$email = is_string( $email ) ? trim( $email ) : '';
+		$who   = '' !== $email ? RS_Emails::name_for_email( $email ) : '';
+		if ( '' === $who || ! self::link_allowed( $who ) ) {
+			return;
+		}
+		$real = RS_Emails::get_email( $who );
+		if ( '' === $real ) {
+			return;
+		}
+		RS_Emails::send_login_link( $who, self::login_link( $who, $real, self::OL_SELF_TTL ), $real );
+	}
+
+	/** Per-beneficiary limit of self-requested login links (3 per hour). */
+	private static function link_allowed( string $who ): bool {
+		$k = 'rs_rl_o_' . md5( $who );
+		$n = (int) get_transient( $k );
+		if ( $n >= self::RESET_MAX ) {
+			return false;
+		}
+		set_transient( $k, $n + 1, self::RESET_WIN );
+		return true;
 	}
 
 	/* =====================================================================
@@ -440,16 +481,18 @@ final class RS_Portal {
 	/**
 	 * A one-time login link for a beneficiary (72 hours). $bind is the
 	 * beneficiary's e-mail on file: when it changes, the link stops working.
+	 * 1.29.0: $ttl, shorter for links asked for on the login screen.
 	 */
-	public static function login_link( string $who, string $bind ): string {
+	public static function login_link( string $who, string $bind, int $ttl = self::OL_TTL ): string {
 		$tok = wp_generate_password( 40, false, false );
 		set_transient(
 			self::ol_slot( $tok ),
 			array(
 				'who'   => $who,
 				'email' => strtolower( $bind ),
+				'self'  => self::OL_SELF_TTL === $ttl,
 			),
-			self::OL_TTL
+			$ttl > 0 ? $ttl : self::OL_TTL
 		);
 		return add_query_arg( 'rs_ol', $tok, self::page_url() );
 	}
@@ -650,9 +693,10 @@ final class RS_Portal {
 			}
 			delete_transient( self::reset_slot( $tok ) );
 
+			$first = ! self::has_key( (string) $req['who'] );
 			$plain = self::rotate_key( (string) $req['who'] );
 			if ( '' !== $plain ) {
-				RS_Emails::send_key( (string) $req['who'], $plain, (string) $req['email'] );
+				RS_Emails::send_key( (string) $req['who'], $plain, (string) $req['email'], $first );
 				RS_Emails::notify_admin_rotation( (string) $req['who'] );
 			}
 			wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'rk', $back ) );
@@ -683,7 +727,43 @@ final class RS_Portal {
 			// Once: the link is gone before the session starts.
 			delete_transient( self::ol_slot( $tok ) );
 			self::start_session( (string) $req['who'] );
-			wp_safe_redirect( $back . '#rs-docs' );
+			// Links of document e-mails open at «Τα έγγραφά σου»; links the
+			// person asked for (1.29.0) open at the top.
+			wp_safe_redirect( empty( $req['self'] ) ? $back . '#rs-docs' : $back );
+			exit;
+		}
+
+		// ---------- 1.29.0: ask for a one-time login link (email → link) ----------
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce ελέγχεται αμέσως παρακάτω.
+		if ( isset( $_POST['rs_portal_link'] ) ) {
+
+			if ( ! isset( $_POST['rs_portal_link_nonce'] )
+				|| ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['rs_portal_link_nonce'] ) ), 'rs_portal_link' )
+				|| ! self::same_origin_post() ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- frontline input, checked with is_email() and compared only.
+			$email = isset( $_POST['rs_link_email'] ) ? trim( (string) wp_unslash( $_POST['rs_link_email'] ) ) : '';
+			$back  = self::portal_url();
+
+			// Shares the per-IP limit of the key e-mail: every request
+			// counts, known address or not (no enumeration).
+			if ( self::too_many_attempts( 'reset' ) ) {
+				wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'rl', $back ) );
+				exit;
+			}
+			self::record_attempt( 'reset' );
+
+			if ( is_email( $email ) ) {
+				if ( function_exists( 'as_enqueue_async_action' ) ) {
+					as_enqueue_async_action( 'rs_portal_link_send', array( $email ), 'revenue-splitter' );
+				} else {
+					wp_schedule_single_event( time(), 'rs_portal_link_send', array( $email ) );
+				}
+			}
+
+			wp_safe_redirect( add_query_arg( 'rs_pt_msg', 'lq', $back ) );
 			exit;
 		}
 
@@ -1067,7 +1147,7 @@ final class RS_Portal {
 						<button type="submit" name="rs_portal_ol_confirm" value="1"><?php esc_html_e( 'Σύνδεση', 'revenue-splitter' ); ?></button>
 					</form>
 				<?php elseif ( '' !== $ol ) : ?>
-					<p class="rs-pt-error"><?php esc_html_e( 'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο από το «Ξέχασες το κλειδί;».', 'revenue-splitter' ); ?></p>
+					<p class="rs-pt-error"><?php esc_html_e( 'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο link παρακάτω.', 'revenue-splitter' ); ?></p>
 				<?php endif; ?>
 				<form method="post" class="rs-pt-login">
 					<?php wp_nonce_field( 'rs_portal_login', 'rs_portal_nonce' ); ?>
@@ -1087,34 +1167,57 @@ final class RS_Portal {
 
 				<?php if ( 'rq' === $err ) : ?>
 					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Αν το email υπάρχει στα αρχεία μας, θα λάβεις σε λίγα λεπτά ένα link για νέο κλειδί.', 'revenue-splitter' ); ?></p>
+				<?php elseif ( 'lq' === $err ) : ?>
+					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Αν το email υπάρχει στα αρχεία μας, θα λάβεις σε λίγα λεπτά ένα link σύνδεσης. Ισχύει μία ώρα και μία φορά.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'rk' === $err ) : ?>
-					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Το νέο σου κλειδί στάλθηκε στο email σου.', 'revenue-splitter' ); ?></p>
+					<p class="rs-pt-msg-ok"><?php esc_html_e( 'Το κλειδί σου στάλθηκε στο email σου.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'ox' === $err ) : ?>
-					<p class="rs-pt-error"><?php esc_html_e( 'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο από το «Ξέχασες το κλειδί;».', 'revenue-splitter' ); ?></p>
+					<p class="rs-pt-error"><?php esc_html_e( 'Το link σύνδεσης έληξε ή χρησιμοποιήθηκε ήδη. Μπες με το κλειδί σου ή ζήτησε νέο link παρακάτω.', 'revenue-splitter' ); ?></p>
 				<?php elseif ( 'rx' === $err ) : ?>
-					<p class="rs-pt-error"><?php esc_html_e( 'Το link έληξε ή χρησιμοποιήθηκε ήδη. Ζήτησε νέο από το «Ξέχασες το κλειδί;».', 'revenue-splitter' ); ?></p>
+					<p class="rs-pt-error"><?php esc_html_e( 'Το link έληξε ή χρησιμοποιήθηκε ήδη. Ζήτησε νέο από το «Δημιουργία ή επαναφορά κλειδιού».', 'revenue-splitter' ); ?></p>
 				<?php endif; ?>
 
 				<?php $rk = self::reset_token(); ?>
-				<?php if ( '' !== $rk && null !== self::reset_request( $rk ) ) : ?>
+				<?php $rq = '' !== $rk ? self::reset_request( $rk ) : null; ?>
+				<?php if ( null !== $rq ) : ?>
 					<form method="post" class="rs-pt-reset">
 						<?php wp_nonce_field( 'rs_portal_rk', 'rs_portal_rk_nonce' ); ?>
 						<input type="hidden" name="rs_rk" value="<?php echo esc_attr( $rk ); ?>" />
-						<p><?php esc_html_e( 'Πάτησε για να πάρεις νέο κλειδί. Το παλιό κλειδί θα ακυρωθεί και θα σου σταλεί το νέο με email.', 'revenue-splitter' ); ?></p>
-						<button type="submit" name="rs_portal_reset_confirm" value="1"><?php esc_html_e( 'Νέο κλειδί', 'revenue-splitter' ); ?></button>
+						<?php if ( self::has_key( (string) $rq['who'] ) ) : ?>
+							<p><?php esc_html_e( 'Πάτησε για να πάρεις νέο κλειδί. Το παλιό κλειδί θα ακυρωθεί και θα σου σταλεί το νέο με email.', 'revenue-splitter' ); ?></p>
+							<button type="submit" name="rs_portal_reset_confirm" value="1"><?php esc_html_e( 'Νέο κλειδί', 'revenue-splitter' ); ?></button>
+						<?php else : ?>
+							<p><?php esc_html_e( 'Πάτησε για να δημιουργηθεί το κλειδί σου. Θα σου σταλεί με email.', 'revenue-splitter' ); ?></p>
+							<button type="submit" name="rs_portal_reset_confirm" value="1"><?php esc_html_e( 'Δημιουργία κλειδιού', 'revenue-splitter' ); ?></button>
+						<?php endif; ?>
 					</form>
 				<?php endif; ?>
 
 				<details class="rs-pt-forgot">
-					<summary><?php esc_html_e( 'Ξέχασες το κλειδί;', 'revenue-splitter' ); ?></summary>
+					<summary><?php esc_html_e( 'Σύνδεση με link στο email', 'revenue-splitter' ); ?></summary>
+					<form method="post" class="rs-pt-reset">
+						<?php wp_nonce_field( 'rs_portal_link', 'rs_portal_link_nonce' ); ?>
+						<p><?php esc_html_e( 'Χωρίς κλειδί: γράψε το email που έχεις δώσει στον εκδότη και θα λάβεις ένα link που σε συνδέει με ένα κλικ.', 'revenue-splitter' ); ?></p>
+
+						<label for="rs-link-email"><?php esc_html_e( 'Email', 'revenue-splitter' ); ?></label>
+						<input type="email" id="rs-link-email" name="rs_link_email" required
+							autocomplete="email" />
+
+						<button type="submit" name="rs_portal_link" value="1"><?php esc_html_e( 'Στείλε μου link σύνδεσης', 'revenue-splitter' ); ?></button>
+					</form>
+				</details>
+
+				<details class="rs-pt-forgot">
+					<summary><?php esc_html_e( 'Δημιουργία ή επαναφορά κλειδιού', 'revenue-splitter' ); ?></summary>
 					<form method="post" class="rs-pt-reset">
 						<?php wp_nonce_field( 'rs_portal_reset', 'rs_portal_reset_nonce' ); ?>
+						<p><?php esc_html_e( 'Πρώτη φορά εδώ ή έχασες το κλειδί σου; Γράψε το email που έχεις δώσει στον εκδότη και θα λάβεις ένα link για να πάρεις το κλειδί σου.', 'revenue-splitter' ); ?></p>
 
 						<label for="rs-reset-email"><?php esc_html_e( 'Email', 'revenue-splitter' ); ?></label>
 						<input type="email" id="rs-reset-email" name="rs_reset_email" required
 							autocomplete="email" />
 
-						<button type="submit" name="rs_portal_reset" value="1"><?php esc_html_e( 'Στείλε νέο κλειδί', 'revenue-splitter' ); ?></button>
+						<button type="submit" name="rs_portal_reset" value="1"><?php esc_html_e( 'Στείλε μου κλειδί', 'revenue-splitter' ); ?></button>
 					</form>
 				</details>
 			</div>

@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.28.3
+Stable tag: 1.29.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -22,7 +22,7 @@ Revenue Splitter is built for publishers and shops that owe a share of each sale
 * **Refunds** – refunds are netted out per line item; amount-only refunds (without line items) are distributed proportionally across the order's product lines.
 * **Ledger** – non-sales income (positive or negative corrections) and payouts per beneficiary, each with a mandatory reason; "settle all" for a date range.
 * **Sales channels & free copies** – when a configured free-copy coupon is applied at the classic checkout, the customer must pick a sales channel (or give a reason when no channels are configured). The WooCommerce Checkout block is not supported for this field; a warning is shown to admins.
-* **Author portal** – shortcode `[rs_portal]` (alias `[author_portal]`). Beneficiaries sign in with a personal key (stored as sha256), see their own sales, shares, balance and history, download a CSV, toggle the monthly report and request a new key by email.
+* **Author portal** – shortcode `[rs_portal]` (alias `[author_portal]`). Beneficiaries sign in with a personal key (stored as sha256), see their own sales, shares, balance and history, download a CSV, toggle the monthly report, create or reset their key by email, or sign in with a one-time link sent to their email (1.29.0).
 * **Monthly email report** – opt-in per beneficiary, sent in the first days of each month for the previous month (WP-Cron).
 * **Backup & restore** – export/import the full plugin state as JSON.
 * **WP-CLI** – `wp rs report`, `wp rs ledger-add`, `wp rs ledger-list`, `wp rs ledger-delete`, `wp rs balance`, `wp rs backup`.
@@ -45,7 +45,7 @@ HPOS (custom order tables) compatible.
 2. Upload the `revenue-splitter` folder to `/wp-content/plugins/` and activate the plugin.
 3. Go to **Noxpress → RS Settings** and set the default VAT rate and the global beneficiaries (`Name|Percent`, one per line).
 4. Optionally override the split and VAT rate per product in the "Revenue Splitter — Beneficiaries" box on the product edit screen.
-5. To give beneficiaries access, add `[rs_portal]` to a page and create their keys under **Noxpress → RS Portal**.
+5. To give beneficiaries access, add `[rs_portal]` to a page and add their e-mail addresses in the settings. They then create their own key, or sign in with an e-mailed link, from the portal page; you can also create keys under **Noxpress → RS Portal**.
 
 == Frequently Asked Questions ==
 
@@ -66,6 +66,11 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.29.0 =
+* New on the Author Portal login screen: «Σύνδεση με link στο email». A beneficiary who does not want to use a key enters the e-mail on file and receives a one-time sign-in link (one hour, used once, after a «Σύνδεση» press; the key does not change). The answer is the same whether the address is known or not, the e-mail is sent in the background, and the same per-IP limit and a per-beneficiary limit (3 per hour) apply as for the key e-mail.
+* «Ξέχασες το κλειδί;» is now «Δημιουργία ή επαναφορά κλειδιού», since it also gives a first key to a beneficiary who never had one. For someone without a key, the e-mail, the confirm button («Δημιουργία κλειδιού») and the key e-mail are worded as a first key. Nothing changes in how a key is made or checked.
+* New ability `revenue-splitter/portal-access` (read only): how many beneficiaries have an e-mail address on file, a portal key and the monthly report, and the names of those without an address, who cannot sign in on their own until one is added. Never an address or a key.
 
 = 1.28.3 =
 * «Your documents» is easier to find: a «Your documents (N)» button at the top of the portal jumps to the section, which sits below the sales and the history.
