@@ -101,6 +101,10 @@ $rs_uninstall_options = array(
 	'rs_docs_vault',         // 1.28.1: files of 1.28.0 wrapped (RS_Vault).
 	'rs_docs_alerted',       // 1.28.2: missing-file alerts already sent.
 	'rs_profile_vault',      // 1.28.1: photos wrapped (RS_Vault).
+	'rs_details',            // 1.31.0: creator details (sealed), RS_Details.
+	'rs_details_requests',
+	'rs_details_settings',
+	'rs_details_log',
 	'rs_mailout',            // 1.30.0: «RS Αποστολή» draft and state.
 	'rs_mailout_db',
 	'rs_mailout_lock',

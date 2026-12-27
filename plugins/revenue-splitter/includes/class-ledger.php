@@ -1133,9 +1133,22 @@ final class RS_Ledger {
 			<?php // 1.17.0: data-balance = payable balance today, for the deduction warning (admin.js). ?>
 			<select name="rs_ledger_ben" id="rs-ledger-ben">
 				<?php foreach ( $names as $name ) : ?>
-					<option value="<?php echo esc_attr( $name ); ?>" data-balance="<?php echo esc_attr( number_format( self::payable( $name ), 2, '.', '' ) ); ?>"><?php echo esc_html( $name ); ?></option>
+					<option value="<?php echo esc_attr( $name ); ?>" data-balance="<?php echo esc_attr( number_format( self::payable( $name ), 2, '.', '' ) ); ?>" data-pay="<?php echo esc_attr( class_exists( 'RS_Details' ) ? RS_Details::pay_summary( $name ) : '' ); ?>"><?php echo esc_html( $name ); ?></option>
 				<?php endforeach; ?>
 			</select>
+			<?php // 1.31.0: the beneficiary's payment method, masked (RS_Details), shown for «Πληρωμή». ?>
+			<span id="rs-ledger-pay" class="description" style="display:none"></span>
+			<script>
+			(function () {
+				var t = document.getElementById('rs-ledger-type'), b = document.getElementById('rs-ledger-ben'), o = document.getElementById('rs-ledger-pay');
+				if (!t || !b || !o) { return; }
+				var show = function () {
+					var p = b.options[b.selectedIndex] ? b.options[b.selectedIndex].getAttribute('data-pay') : '';
+					if (t.value === 'payment' && p) { o.textContent = p; o.style.display = ''; } else { o.style.display = 'none'; }
+				};
+				t.addEventListener('change', show); b.addEventListener('change', show); show();
+			}());
+			</script>
 
 			<?php // 1.17.0: product a deduction is for (shown only for «Κράτηση», admin.js). ?>
 			<select name="rs_ledger_product" id="rs-ledger-product" class="rs-ledger-product" hidden

@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.30.0
+Stable tag: 1.31.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,15 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.31.0 =
+* New in the Author Portal: «Τα στοιχεία σου». Each beneficiary fills in or changes the details of the creator form (birth date, name, father's name, address, phones, Viber, occupation, ΑΦΜ, ΔΟΥ, bibliographic registries, social networks, newsletter consent) and picks how to be paid: bank transfer (IBAN, checked with mod 97, bank filled in from a Greek IBAN), IRIS (mobile number or ΑΦΜ) or another way. The short bio and photo still go through «Η σελίδα σου».
+* Nothing changes at once: every submission is a request that applies only when the publisher presses «Εφαρμογή» in the new screen «RS Στοιχεία» (or orOS marks it applied). A new submission replaces the one still waiting.
+* Every submission e-mails the site's admin address with the names of the fields that changed, never their values. A change of the payment details also e-mails the beneficiary («if this was not you, reply»), without the number; in test mode (on until you turn it off) that e-mail goes to the admin address.
+* The values are stored encrypted (AES-256-GCM) with the constant RS_DETAILS_KEY in wp-config.php when it is set (32 characters or more), else with the wp-config salts. The portal shows ΑΦΜ, IBAN, phones and birth date masked and leaves them empty in the form (empty = keep). «RS Στοιχεία» shows values only after «Εμφάνιση», lets you correct them, and logs every view and change.
+* orOS: GET rs/v1/details-requests, POST rs/v1/details-requests/<id> (oros, applied, declined), GET rs/v1/details and POST rs/v1/details (fill empty fields, or overwrite; dry run), with the narrow contracts key and over HTTPS only.
+* The Ledger shows the beneficiary's payment method, masked, when you record a «Πληρωμή».
+* New ability `revenue-splitter/details-status` (read only): who has details on file and which payment method, never a value. Privacy: the details are in the personal data export and stay on erase as accounting records; values of a closed request go after 30 days, the request after 12 months.
 
 = 1.30.0 =
 * New screen «RS Αποστολή» (Noxpress → RS Αποστολή): one e-mail to every beneficiary with an address on file, through the site's own mail. Subject and HTML text with {όνομα} (the beneficiary's name) and {portal} (the Author Portal address), one optional PDF from the Media Library (up to 5 MB), an optional reply address, and names you leave out (for example the one you test with). Each e-mail has a single recipient, so nobody sees another address; two beneficiaries with the same address get one e-mail.

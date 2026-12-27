@@ -1704,6 +1704,8 @@ final class RS_Portal {
 			RS_Profile::render_statements( $who );
 			// 1.28.0: the documents the publisher uploaded (RS_Documents).
 			RS_Documents::render_portal( $who );
+			// 1.31.0: «Τα στοιχεία σου» (creator form and payment method, RS_Details).
+			RS_Details::render_portal( $who );
 			?>
 
 			<hr class="rs-pt-sep" />
