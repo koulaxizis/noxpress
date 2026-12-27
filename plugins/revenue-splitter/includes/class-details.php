@@ -209,15 +209,25 @@ final class RS_Details {
 			if ( ! is_string( $k ) || ! preg_match( '/^[a-z][a-z0-9_]{0,30}$/', $k ) || ! is_array( $d ) || empty( $d['label'] ) ) {
 				continue;
 			}
+			// Clamp without nested min()/max(): PHPStan 2.4 recursed on that
+			// over the 35-shape field array.
+			$len = isset( $d['max'] ) ? (int) $d['max'] : 120;
+			$len = $len < 1 ? 1 : ( $len > 500 ? 500 : $len );
 			$out[ $k ] = array(
 				'label'  => (string) $d['label'],
 				'group'  => isset( self::groups()[ (string) ( $d['group'] ?? '' ) ] ) ? (string) $d['group'] : 'person',
-				'max'    => max( 1, min( 500, (int) ( $d['max'] ?? 120 ) ) ),
+				'max'    => $len,
 				'secret' => ! empty( $d['secret'] ),
 				'check'  => (string) ( $d['check'] ?? 'text' ),
 			) + array_intersect_key( $d, array_flip( array( 'options', 'help' ) ) );
 		}
 		return $out;
+	}
+
+	/** Longest accepted input: the field's max, at least 42 (room for spaces). */
+	private static function input_len( array $d ): int {
+		$m = (int) ( $d['max'] ?? 0 );
+		return $m > 42 ? $m : 42;
 	}
 
 	public static function groups(): array {
@@ -558,7 +568,7 @@ final class RS_Details {
 		if ( '' === $v ) {
 			return array( true, '' );
 		}
-		if ( mb_strlen( $v, 'UTF-8' ) > max( $d['max'], 42 ) ) {
+		if ( mb_strlen( $v, 'UTF-8' ) > self::input_len( $d ) ) {
 			return array( false, '' );
 		}
 		switch ( $d['check'] ) {
@@ -830,7 +840,7 @@ final class RS_Details {
 	/**
 	 * Values for one beneficiary set by the publisher or orOS (no request).
 	 *
-	 * @param array<string,string> $in
+	 * @param array<string,mixed> $in Raw values (the REST body may hold anything).
 	 * @return array{set:string[],skipped:string[],errors:array<string,string>,ok:bool}
 	 */
 	public static function set_values( string $ben, array $in, bool $overwrite, string $by, bool $dry = false ): array {
@@ -999,7 +1009,7 @@ final class RS_Details {
 
 	private static function who(): string {
 		$u = wp_get_current_user();
-		return $u && $u->exists() ? 'user:' . (string) $u->user_login : 'oros';
+		return $u->exists() ? 'user:' . (string) $u->user_login : 'oros';
 	}
 
 	/** Daily: values of closed requests after 30 days, closed requests after a year. */
@@ -1227,7 +1237,7 @@ final class RS_Details {
 										<?php endforeach; ?>
 									</select>
 								<?php elseif ( $d['secret'] ) : ?>
-									<input type="text" id="<?php echo esc_attr( $id ); ?>" name="rs_dt[<?php echo esc_attr( $k ); ?>]" value="" maxlength="<?php echo esc_attr( (string) max( $d['max'], 42 ) ); ?>" placeholder="<?php echo esc_attr( '' !== $val ? self::mask( $k, $val ) : '' ); ?>" autocomplete="off" spellcheck="false"<?php echo $cls; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed markup. ?> />
+									<input type="text" id="<?php echo esc_attr( $id ); ?>" name="rs_dt[<?php echo esc_attr( $k ); ?>]" value="" maxlength="<?php echo esc_attr( (string) self::input_len( $d ) ); ?>" placeholder="<?php echo esc_attr( '' !== $val ? self::mask( $k, $val ) : '' ); ?>" autocomplete="off" spellcheck="false"<?php echo $cls; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed markup. ?> />
 									<?php if ( '' !== $val ) : ?>
 										<label class="rs-dt-clear"><input type="checkbox" name="rs_dt_clear[]" value="<?php echo esc_attr( $k ); ?>" /> <?php esc_html_e( 'Διαγραφή', 'revenue-splitter' ); ?></label>
 									<?php endif; ?>
@@ -1592,7 +1602,7 @@ final class RS_Details {
 										<?php endforeach; ?>
 									</select>
 								<?php else : ?>
-									<input type="text" class="regular-text" id="rs-dta-<?php echo esc_attr( $k ); ?>" name="rs_dt[<?php echo esc_attr( $k ); ?>]" value="<?php echo esc_attr( $v ); ?>" maxlength="<?php echo esc_attr( (string) max( $d['max'], 42 ) ); ?>" />
+									<input type="text" class="regular-text" id="rs-dta-<?php echo esc_attr( $k ); ?>" name="rs_dt[<?php echo esc_attr( $k ); ?>]" value="<?php echo esc_attr( $v ); ?>" maxlength="<?php echo esc_attr( (string) self::input_len( $d ) ); ?>" />
 									<?php if ( 'iban' === $k && '' !== self::bank_of( $v ) ) : ?>
 										<span class="description"><?php echo esc_html( self::bank_of( $v ) ); ?></span>
 									<?php endif; ?>
