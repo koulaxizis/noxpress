@@ -642,6 +642,34 @@ final class RS_Emails {
 	}
 
 	/**
+	 * 1.30.0: the portal guide a beneficiary asked for («Στείλε μου τον
+	 * οδηγό»), as an attachment, with the guide's fixed address too.
+	 */
+	public static function send_guide( string $who, string $to_email, string $path, string $url ): bool {
+
+		if ( '' === $to_email || false === is_email( $to_email ) || '' === $path ) {
+			return false;
+		}
+
+		$inner  = '<h2 style="margin:0 0 14px;color:#f6f4ff;">' . esc_html__( 'Ο οδηγός του Author Portal', 'revenue-splitter' ) . '</h2>';
+		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Γεια σου', 'revenue-splitter' ) . ' <strong>' . esc_html( $who ) . '</strong>,</p>';
+		$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Ζήτησες τον οδηγό χρήσης του Author Portal. Τον βρίσκεις συνημμένο σε αυτό το email.', 'revenue-splitter' ) . '</p>';
+		if ( '' !== $url ) {
+			$inner .= '<p style="margin:0 0 10px;">' . esc_html__( 'Η πιο πρόσφατη έκδοσή του είναι πάντα εδώ:', 'revenue-splitter' ) . ' <a href="' . esc_url( $url ) . '" style="color:#b9a8ff;">' . esc_html__( 'Οδηγός χρήσης (PDF)', 'revenue-splitter' ) . '</a></p>';
+		}
+		$inner .= '<p style="margin:0 0 0;">' . esc_html__( 'Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email.', 'revenue-splitter' ) . '</p>';
+
+		return (bool) wp_mail(
+			$to_email,
+			/* translators: %s: όνομα δικαιούχου */
+			sprintf( __( 'Ο οδηγός του Author Portal — %s', 'revenue-splitter' ), $who ),
+			self::wrap( $inner ),
+			array( 'Content-Type: text/html; charset=UTF-8' ),
+			array( $path )
+		);
+	}
+
+	/**
 	 * Ειδοποίηση στον admin για frontend key-rotation (anti-abuse:
 	 * ο κυβερνώτας admin πρέπει να βλέπει rotations που ΔΕΝ έκανε ο ίδιος).
 	 */
