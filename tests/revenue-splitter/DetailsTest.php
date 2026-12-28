@@ -257,6 +257,20 @@ class RS_DetailsTest extends Nox_TestCase {
 		$get->set_param( 'ben', 'Βασίλης' );
 		$this->assertSame( 'Λάρισα', rest_get_server()->dispatch( $get )->get_data()['details'][0]['fields']->city );
 		$this->assertNotEmpty( get_option( RS_Details::OPT_LOG ), 'reads are logged' );
+
+		// keys=1: filled keys only, no values, no read logged.
+		$logged = count( (array) get_option( RS_Details::OPT_LOG ) );
+		$k      = new WP_REST_Request( 'GET', '/rs/v1/details' );
+		$k->set_param( 'keys', '1' );
+		$kd  = rest_get_server()->dispatch( $k )->get_data();
+		$raw = (string) wp_json_encode( $kd['details'] );
+		$this->assertStringNotContainsString( self::AFM, $raw );
+		$this->assertStringNotContainsString( 'Λάρισα', $raw );
+		$rows = array_column( $kd['details'], 'filled', 'ben' );
+		$this->assertContains( 'afm', $rows['Άννα'] );
+		$this->assertSame( array( 'city' ), $rows['Βασίλης'] );
+		$this->assertArrayNotHasKey( 'fields', $kd['details'][0] );
+		$this->assertCount( $logged, (array) get_option( RS_Details::OPT_LOG ), 'keys-only is not a read of values' );
 	}
 
 	public function test_status_ability_never_returns_values() {

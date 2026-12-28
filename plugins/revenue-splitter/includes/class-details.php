@@ -1673,10 +1673,14 @@ final class RS_Details {
 					'callback'            => array( __CLASS__, 'api_details_get' ),
 					'permission_callback' => array( __CLASS__, 'api_allowed' ),
 					'args'                => array(
-						'ben' => array(
+						'ben'  => array(
 							'type'      => 'string',
 							'default'   => '',
 							'maxLength' => 200,
+						),
+						'keys' => array(
+							'type'    => 'boolean',
+							'default' => false,
 						),
 					),
 				),
@@ -1781,6 +1785,7 @@ final class RS_Details {
 
 	public static function api_details_get( WP_REST_Request $req ) {
 		$one   = trim( (string) $req->get_param( 'ben' ) );
+		$keys  = rest_sanitize_boolean( $req->get_param( 'keys' ) );
 		$names = RS_Beneficiaries::collect_names();
 		if ( '' !== $one && ! in_array( $one, $names, true ) ) {
 			return new WP_Error( 'rs_details_ben', 'Unknown beneficiary.', array( 'status' => 404 ) );
@@ -1799,11 +1804,16 @@ final class RS_Details {
 			);
 			if ( null === $v ) {
 				$row['unreadable'] = true;
+			} elseif ( $keys ) {
+				// keys=1: which fields are filled, never their values (not logged as a read).
+				$row['filled'] = array_keys( array_filter( $v, static function ( $x ) { return '' !== (string) $x; } ) );
 			} else {
 				$row['fields'] = (object) $v;
 			}
 			$out[] = $row;
-			self::log( 'api_get', $ben, 'oros' );
+			if ( ! $keys ) {
+				self::log( 'api_get', $ben, 'oros' );
+			}
 		}
 		return rest_ensure_response(
 			array(
