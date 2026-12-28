@@ -318,9 +318,10 @@ class RS_FeedbackTest extends Nox_TestCase {
 	}
 
 	public function test_csv_cells_cannot_start_a_formula() {
-		$this->assertSame( "'=1+1", self::call( 'RS_Feedback', 'cell', array( '=1+1' ) ) );
-		$this->assertSame( "'@x", self::call( 'RS_Feedback', 'cell', array( '@x' ) ) );
-		$this->assertSame( 'Καλό', self::call( 'RS_Feedback', 'cell', array( 'Καλό' ) ) );
+		// csv() writes every row through Core's Noxpress_Safe::csv_row().
+		$this->assertSame( "'=1+1", Noxpress_Safe::csv_cell( '=1+1' ) );
+		$this->assertSame( "'@x", Noxpress_Safe::csv_cell( '@x' ) );
+		$this->assertSame( 'Καλό', Noxpress_Safe::csv_cell( 'Καλό' ) );
 	}
 
 	public function test_privacy_export_and_erase() {

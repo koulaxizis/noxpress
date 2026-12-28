@@ -220,7 +220,7 @@ final class RS_Feedback {
 	public static function answer( string $who, bool $test = false ): ?array {
 		$d   = self::data();
 		$set = $test ? $d['tests'] : $d['answers'];
-		return isset( $set[ $who ] ) && is_array( $set[ $who ] ) ? self::clean( $set[ $who ] ) : null;
+		return isset( $set[ $who ] ) ? self::clean( (array) $set[ $who ] ) : null;
 	}
 
 	private static function clean( array $r ): array {
@@ -256,7 +256,7 @@ final class RS_Feedback {
 		$comment = trim( mb_substr( $comment, 0, self::MAX_COMMENT ) );
 		$key     = $test ? 'tests' : 'answers';
 		$d       = self::data();
-		$old     = isset( $d[ $key ][ $who ] ) && is_array( $d[ $key ][ $who ] ) ? self::clean( $d[ $key ][ $who ] ) : null;
+		$old     = isset( $d[ $key ][ $who ] ) ? self::clean( (array) $d[ $key ][ $who ] ) : null;
 		$now     = current_time( 'mysql' );
 		$rec     = array(
 			's'       => $s,
@@ -645,11 +645,6 @@ final class RS_Feedback {
 			return array( 'removed' => self::clear_tests() );
 		}
 		return null;
-	}
-
-	/** A CSV cell safe from spreadsheet formulas (Core's guard, as csv() writes it). */
-	private static function cell( string $v ): string {
-		return (string) Noxpress_Safe::csv_cell( $v );
 	}
 
 	public static function csv(): void {
