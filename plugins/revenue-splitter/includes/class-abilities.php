@@ -57,6 +57,8 @@
  *                                    draft, test, schedule, control (1.30.0,
  *                                    registered by RS_Mailout)
  *  revenue-splitter/guide-get|set    the portal guide PDF (1.30.0, RS_Mailout)
+ *  revenue-splitter/feedback-list    the portal ratings: summary and answers
+ *                                    with names (read, 1.32.0, RS_Feedback)
  *  revenue-splitter/details-status   who has creator details and which
  *                                    payment method, never a value (read,
  *                                    1.31.0, registered by RS_Details)

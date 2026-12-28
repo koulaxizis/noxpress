@@ -3,7 +3,7 @@
  * RS_Mailout — «Αποστολή σε δικαιούχους» (1.30.0).
  *
  * One e-mail per beneficiary with an address on file: subject and HTML
- * body with {όνομα} and {portal}, one optional PDF from the Media Library,
+ * body with {όνομα}, {portal} and (1.32.0) {αστέρια}, one optional PDF from the Media Library,
  * a dry run, a test send, a schedule or «now», a throttle, pause, cancel
  * and a log per recipient. Through the site's own wp_mail(), like every
  * other Revenue Splitter e-mail, so it leaves from whatever the site's
@@ -25,6 +25,11 @@
  * sending, so a dead WP-Cron never fires an old announcement days later.
  *
  * Nothing here returns an address unmasked, except to the admin screen.
+ *
+ * 1.32.0: {αστέρια} becomes five star links with a personal rating token
+ * (RS_Feedback), made when each e-mail leaves; a test e-mail's token marks
+ * its answers as test answers. The preview shows the stars with «#» links.
+ * The «Αξιολογήσεις portal» section of this screen is RS_Feedback's.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -300,7 +305,7 @@ final class RS_Mailout {
 	 *
 	 * @return array{subject:string,html:string}
 	 */
-	public static function message( array $c, string $who, bool $test = false ): array {
+	public static function message( array $c, string $who, bool $test = false, string $stars = '' ): array {
 		$portal  = class_exists( 'RS_Portal' ) ? RS_Portal::page_url() : home_url( '/' );
 		$subject = str_replace( self::PH_NAME, $who, (string) $c['subject'] );
 		$subject = wp_specialchars_decode( $subject, ENT_QUOTES );
@@ -314,6 +319,10 @@ final class RS_Mailout {
 			$body
 		);
 		$body = wpautop( $body );
+		// 1.32.0: {αστέρια} after wpautop, so the star table stays whole.
+		if ( class_exists( 'RS_Feedback' ) ) {
+			$body = RS_Feedback::fill( $body, '' !== $stars ? $stars : RS_Feedback::stars_html( '' ) );
+		}
 		if ( 'rs' === $c['frame'] ) {
 			$html = RS_Emails::wrap( $body );
 		} else {
@@ -327,7 +336,16 @@ final class RS_Mailout {
 
 	/** Sends one e-mail. To: that one address only, never CC or BCC. */
 	private static function deliver( array $c, string $who, string $to, bool $test = false ): bool {
-		$m       = self::message( $c, $who, $test );
+		$stars = '';
+		if ( class_exists( 'RS_Feedback' ) && false !== strpos( (string) $c['body'], RS_Feedback::PH ) ) {
+			$tok = RS_Feedback::token( $who, $test );
+			if ( '' === $tok ) {
+				self::$last_error = __( 'Δεν έγινε το link αξιολόγησης (λείπει το email του δικαιούχου).', 'revenue-splitter' );
+				return false;
+			}
+			$stars = RS_Feedback::stars_html( $tok );
+		}
+		$m       = self::message( $c, $who, $test, $stars );
 		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 		if ( '' !== $c['reply_to'] && is_email( $c['reply_to'] ) ) {
 			$headers[] = 'Reply-To: ' . $c['reply_to'];
@@ -342,7 +360,17 @@ final class RS_Mailout {
 			$files[] = $a['path'];
 		}
 		self::$last_error = '';
-		return (bool) wp_mail( $to, $m['subject'], $m['html'], $headers, $files );
+		// 1.32.0: an e-mail with rating tokens is sensitive (Bible §12
+		// «Email της σουίτας»): a mail log keeps no content of it.
+		$sensitive = '' !== $stars;
+		if ( $sensitive ) {
+			add_filter( 'noxpress_mail_sensitive', '__return_true', 99 );
+		}
+		$ok = (bool) wp_mail( $to, $m['subject'], $m['html'], $headers, $files );
+		if ( $sensitive ) {
+			remove_filter( 'noxpress_mail_sensitive', '__return_true', 99 );
+		}
+		return $ok;
 	}
 
 	public static function mail_failed( $err ): void {
@@ -375,6 +403,11 @@ final class RS_Mailout {
 			if ( is_wp_error( $a ) ) {
 				return $a;
 			}
+		}
+		// 1.32.0: the star links need the portal page.
+		if ( class_exists( 'RS_Feedback' ) && false !== strpos( (string) $c['body'], RS_Feedback::PH )
+			&& '' === RS_Portal::page_url( false ) ) {
+			return new WP_Error( 'rs_mailout_stars', __( 'Το {αστέρια} χρειάζεται τη σελίδα του Author Portal: δεν βρέθηκε δημοσιευμένη σελίδα με το shortcode.', 'revenue-splitter' ) );
 		}
 		return null;
 	}
@@ -832,6 +865,10 @@ final class RS_Mailout {
 			case 'cancel':
 				$r = self::control( $do );
 				break;
+			case 'feedback':
+			case 'feedback_clear':
+				$r = RS_Feedback::handle_admin( $do );
+				break;
 			case 'guide':
 				$r = RS_Guide::save(
 					isset( $_POST['rs_guide'] ) ? absint( $_POST['rs_guide'] ) : 0,
@@ -1006,7 +1043,7 @@ final class RS_Mailout {
 									)
 								);
 								?>
-								<p class="description"><?php esc_html_e( 'Μεταβλητές: {όνομα} (όνομα δικαιούχου), {portal} (διεύθυνση του Author Portal, π.χ. ως link κουμπιού). Εικόνες από τη Βιβλιοθήκη πολυμέσων.', 'revenue-splitter' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Μεταβλητές: {όνομα} (όνομα δικαιούχου), {portal} (διεύθυνση του Author Portal, π.χ. ως link κουμπιού), {αστέρια} (5 αστέρια αξιολόγησης του portal, σε δική του γραμμή). Εικόνες από τη Βιβλιοθήκη πολυμέσων.', 'revenue-splitter' ); ?></p>
 							</td>
 						</tr>
 						<tr>
@@ -1133,6 +1170,13 @@ final class RS_Mailout {
 				<?php endif; ?>
 			<?php endif; ?>
 
+			<?php
+			// 1.32.0: the ratings of the portal.
+			if ( class_exists( 'RS_Feedback' ) ) {
+				RS_Feedback::render_admin();
+			}
+			?>
+
 			<h2 id="rs-guide"><?php esc_html_e( 'Οδηγός portal (PDF)', 'revenue-splitter' ); ?></h2>
 			<p><?php esc_html_e( 'Ένα PDF για όλους. Οι δικαιούχοι το ζητούν με email από τη σελίδα σύνδεσης του portal και το βρίσκουν μέσα στο portal. Αλλάζεις το αρχείο εδώ όποτε θέλεις.', 'revenue-splitter' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -1188,7 +1232,7 @@ final class RS_Mailout {
 			),
 			'mailout-draft'   => array(
 				'label'       => 'Revenue Splitter: write the send to beneficiaries',
-				'description' => 'Saves the draft of «RS Αποστολή», only while nothing is scheduled or sending (after a finished or cancelled send it starts a new draft). Any of: subject (at most 200, {όνομα} = the beneficiary\'s name), body_html (kept through wp_kses_post; {όνομα}, {portal} = the Author Portal address; images by their Media Library URL), attachment_id (a PDF of the Media Library, at most 5 MB; 0 = none; the portal guide\'s id is in mailout-preview of guide-get), reply_to (an address or ""), frame (none | rs), rate (e-mails per minute, 1–20, default 1), exclude (names that do not get it). Sends nothing. Then check mailout-preview.',
+				'description' => 'Saves the draft of «RS Αποστολή», only while nothing is scheduled or sending (after a finished or cancelled send it starts a new draft). Any of: subject (at most 200, {όνομα} = the beneficiary\'s name), body_html (kept through wp_kses_post; {όνομα}, {portal} = the Author Portal address, {αστέρια} = five star links to rate the portal (1.32.0, best on a line of its own; answers in feedback-list); images by their Media Library URL), attachment_id (a PDF of the Media Library, at most 5 MB; 0 = none; the portal guide\'s id is in mailout-preview of guide-get), reply_to (an address or ""), frame (none | rs), rate (e-mails per minute, 1–20, default 1), exclude (names that do not get it). Sends nothing. Then check mailout-preview.',
 				'input'       => array(
 					'type'                 => 'object',
 					'properties'           => array(

@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.31.0
+Stable tag: 1.32.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,14 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.32.0 =
+* Beneficiaries can rate the Author Portal: 1 to 5 stars overall, three optional sub-ratings (by default «Ταχύτητα», «Χρησιμότητα», «Ευκολία»; the labels can be changed) and an optional comment of up to 1,000 characters. One answer per beneficiary; sending again replaces the earlier answer.
+* New variable {αστέρια} in «RS Αποστολή»: five star links in the e-mail, with a personal link per recipient that works for 30 days and can be used again to change the answer. The link opens no portal session and shows no data; it stops working when the beneficiary's e-mail changes.
+* A click on a star only opens the form with that star chosen. Nothing is stored before «Αποστολή», so mail scanners and link previews that open every link of an e-mail never count as votes.
+* «Βαθμολόγησε το portal» at the end of the portal, for a signed-in beneficiary, with the same form.
+* New section «Αξιολογήσεις portal» in «RS Αποστολή»: answers out of beneficiaries, average, distribution, the average of each sub-rating, every answer with name, date and where it came from, CSV export. Answers from test e-mails are marked «Δοκιμή», stay out of every average and can be deleted with one button. Optional e-mail to the site's admin address for every new or changed comment (on by default). Nothing is shown in public.
+* New read-only ability `revenue-splitter/feedback-list`. The ratings are part of the personal data export and erasure and of the privacy policy text.
 
 = 1.31.0 =
 * New in the Author Portal: «Τα στοιχεία σου». Each beneficiary fills in or changes the details of the creator form (birth date, name, father's name, address, phones, Viber, occupation, ΑΦΜ, ΔΟΥ, bibliographic registries, social networks, newsletter consent) and picks how to be paid: bank transfer (IBAN, checked with mod 97, bank filled in from a Greek IBAN), IRIS (mobile number or ΑΦΜ) or another way. The short bio and photo still go through «Η σελίδα σου».
