@@ -647,12 +647,9 @@ final class RS_Feedback {
 		return null;
 	}
 
-	/** A CSV cell safe from spreadsheet formulas. */
+	/** A CSV cell safe from spreadsheet formulas (Core's guard, as csv() writes it). */
 	private static function cell( string $v ): string {
-		if ( '' !== $v && in_array( $v[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
-			$v = "'" . $v;
-		}
-		return $v;
+		return (string) Noxpress_Safe::csv_cell( $v );
 	}
 
 	public static function csv(): void {
@@ -671,17 +668,17 @@ final class RS_Feedback {
 			exit;
 		}
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		fputcsv( $out, array( __( 'Δικαιούχος', 'revenue-splitter' ), __( 'Συνολικά', 'revenue-splitter' ), $l['speed'], $l['useful'], $l['ease'], __( 'Σχόλιο', 'revenue-splitter' ), __( 'Από', 'revenue-splitter' ), __( 'Ημερομηνία', 'revenue-splitter' ), __( 'Δοκιμή', 'revenue-splitter' ) ) );
+		Noxpress_Safe::csv_row( $out, array( __( 'Δικαιούχος', 'revenue-splitter' ), __( 'Συνολικά', 'revenue-splitter' ), $l['speed'], $l['useful'], $l['ease'], __( 'Σχόλιο', 'revenue-splitter' ), __( 'Από', 'revenue-splitter' ), __( 'Ημερομηνία', 'revenue-splitter' ), __( 'Δοκιμή', 'revenue-splitter' ) ) );
 		foreach ( $sum['answers'] as $r ) {
-			fputcsv(
+			Noxpress_Safe::csv_row(
 				$out,
 				array(
-					self::cell( (string) $r['name'] ),
+					(string) $r['name'],
 					(string) $r['s'],
 					$r['speed'] ? (string) $r['speed'] : '',
 					$r['useful'] ? (string) $r['useful'] : '',
 					$r['ease'] ? (string) $r['ease'] : '',
-					self::cell( (string) $r['comment'] ),
+					(string) $r['comment'],
 					'portal' === $r['source'] ? 'portal' : 'email',
 					(string) $r['at'],
 					$r['test'] ? __( 'Ναι', 'revenue-splitter' ) : '',
