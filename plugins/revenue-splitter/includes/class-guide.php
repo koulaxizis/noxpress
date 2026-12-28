@@ -145,8 +145,11 @@ final class RS_Guide {
 		header( 'Content-Length: ' . (string) $f['bytes'] );
 		header( 'Content-Disposition: inline; filename="' . sanitize_file_name( $f['name'] ) . '"' );
 		header( 'X-Content-Type-Options: nosniff' );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions -- streaming a local PDF.
-		readfile( $f['path'] );
+		$fh = fopen( $f['path'], 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( false !== $fh ) {
+			RS_Vault::stream( $fh, (int) $f['bytes'] );
+			fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		}
 		exit;
 	}
 

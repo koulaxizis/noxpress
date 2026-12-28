@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.30.0
+Stable tag: 1.30.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,9 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.30.1 =
+* Fix: opening a document (title of acquisition, receipt, photo) from the Author Portal or the admin no longer fails with a PHP fatal error on hosts that disable `fpassthru()`. Files and the portal guide are now streamed in chunks with `fread`, and the plugin calls none of `fpassthru`, `readfile` or `passthru`.
 
 = 1.30.0 =
 * New screen «RS Αποστολή» (Noxpress → RS Αποστολή): one e-mail to every beneficiary with an address on file, through the site's own mail. Subject and HTML text with {όνομα} (the beneficiary's name) and {portal} (the Author Portal address), one optional PDF from the Media Library (up to 5 MB), an optional reply address, and names you leave out (for example the one you test with). Each e-mail has a single recipient, so nobody sees another address; two beneficiaries with the same address get one e-mail.
