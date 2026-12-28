@@ -74,10 +74,40 @@ final class RS_Vault {
 				return false;
 			}
 		}
-		header( 'Content-Length: ' . (string) self::size( $file ) );
-		fpassthru( $fh );
+		$size = self::size( $file );
+		if ( ! headers_sent() ) {
+			header( 'Content-Length: ' . (string) $size );
+		}
+		$sent = self::stream( $fh, $size );
 		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-		return true;
+		return $sent === $size;
+	}
+
+	/**
+	 * Echoes up to $left bytes from an open handle, in chunks.
+	 *
+	 * Only fread and echo: hosts often disable fpassthru, readfile and
+	 * passthru (glarolykoi.net disables fpassthru), and a call to a disabled
+	 * function is a fatal error.
+	 *
+	 * @param resource $fh   Open handle, at the first byte to send.
+	 * @param int      $left Bytes to send.
+	 * @return int Bytes sent.
+	 */
+	public static function stream( $fh, int $left ): int {
+		$sent = 0;
+		while ( $left > 0 && ! feof( $fh ) ) {
+			$chunk = fread( $fh, (int) min( 65536, $left ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+			if ( false === $chunk || '' === $chunk ) {
+				break;
+			}
+			echo $chunk; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- raw file bytes.
+			$n     = strlen( $chunk );
+			$left -= $n;
+			$sent += $n;
+			flush();
+		}
+		return $sent;
 	}
 
 	/**

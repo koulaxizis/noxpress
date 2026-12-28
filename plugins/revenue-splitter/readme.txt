@@ -76,6 +76,9 @@ Use at your own risk. This plugin is free software, provided "as is", without wa
 * The Ledger shows the beneficiary's payment method, masked, when you record a «Πληρωμή».
 * New ability `revenue-splitter/details-status` (read only): who has details on file and which payment method, never a value. Privacy: the details are in the personal data export and stay on erase as accounting records; values of a closed request go after 30 days, the request after 12 months.
 
+= 1.30.1 =
+* Fix: opening a document (title of acquisition, receipt, photo) from the Author Portal or the admin no longer fails with a PHP fatal error on hosts that disable `fpassthru()`. Files and the portal guide are now streamed in chunks with `fread`, and the plugin calls none of `fpassthru`, `readfile` or `passthru`.
+
 = 1.30.0 =
 * New screen «RS Αποστολή» (Noxpress → RS Αποστολή): one e-mail to every beneficiary with an address on file, through the site's own mail. Subject and HTML text with {όνομα} (the beneficiary's name) and {portal} (the Author Portal address), one optional PDF from the Media Library (up to 5 MB), an optional reply address, and names you leave out (for example the one you test with). Each e-mail has a single recipient, so nobody sees another address; two beneficiaries with the same address get one e-mail.
 * Before sending: a dry run with the recipient list, who has no address, the PDF size, the time it will take and a preview, plus a test e-mail with «[ΔΟΚΙΜΗ]» in the subject to one beneficiary or the admin address. Scheduling freezes the list you saw, for «now» or a set time in the site's time zone.
