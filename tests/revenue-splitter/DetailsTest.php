@@ -282,6 +282,50 @@ class RS_DetailsTest extends Nox_TestCase {
 		$this->assertStringContainsString( 'IBAN GR•• •••• 0695 (Εθνική Τράπεζα)', RS_Details::pay_summary( 'Άννα' ) );
 	}
 
+	public function test_sealed_import_fills_empty_fields_and_returns_keys_only() {
+		RS_Details::set_values( 'Βασίλης', array( 'city' => 'Αθήνα' ), true, 'admin' );
+		$k = RS_Details::ab_import_key();
+		$this->assertIsArray( $k );
+		$pub  = base64_decode( $k['public_key'] );
+		$body = array(
+			'items' => array(
+				array( 'ben' => 'Άννα', 'fields' => array( 'afm' => self::AFM, 'iban' => self::IBAN, 'pay_method' => 'iban' ) ),
+				array( 'ben' => 'Βασίλης', 'fields' => array( 'city' => 'Πάτρα', 'postcode' => '26221' ) ),
+				array( 'ben' => 'Γιώργος', 'fields' => array( 'city' => 'Βόλος' ) ),
+				array( 'ben' => 'Άννα', 'fields' => array( 'afm' => '123456789' ) ),
+			),
+		);
+		$box = base64_encode( sodium_crypto_box_seal( (string) wp_json_encode( $body ), $pub ) );
+
+		// Default is a dry run: nothing stored, the key stays.
+		$dry = RS_Details::ab_import( array( 'sealed' => $box ) );
+		$this->assertTrue( $dry['dry_run'] );
+		$this->assertSame( array(), (array) RS_Details::current( 'Άννα' ) );
+		$this->assertSame( 4, $dry['summary']['items'] );
+		$this->assertSame( 'unknown_ben', $dry['items'][2]['error'] );
+		$this->assertSame( 'bad', $dry['items'][3]['errors']['afm'] );
+		$this->assertSame( array( 'city' ), $dry['items'][1]['skipped'] );
+		$flat = wp_json_encode( $dry );
+		$this->assertStringNotContainsString( self::AFM, $flat );
+		$this->assertStringNotContainsString( '26221', $flat );
+
+		$real = RS_Details::ab_import( array( 'sealed' => $box, 'dry_run' => false ) );
+		$this->assertFalse( $real['dry_run'] );
+		$this->assertSame( self::AFM, RS_Details::current( 'Άννα' )['afm'] );
+		$this->assertSame( 'Αθήνα', RS_Details::current( 'Βασίλης' )['city'] ); // never overwritten
+		$this->assertSame( '26221', RS_Details::current( 'Βασίλης' )['postcode'] );
+		$this->assertStringNotContainsString( self::IBAN, wp_json_encode( $real ) );
+
+		// The key is used up; a payload sealed to another key is refused.
+		$again = RS_Details::ab_import( array( 'sealed' => $box, 'dry_run' => false ) );
+		$this->assertInstanceOf( WP_Error::class, $again );
+		RS_Details::ab_import_key();
+		$other = sodium_crypto_box_keypair();
+		$wrong = base64_encode( sodium_crypto_box_seal( (string) wp_json_encode( $body ), sodium_crypto_box_publickey( $other ) ) );
+		$this->assertInstanceOf( WP_Error::class, RS_Details::ab_import( array( 'sealed' => $wrong ) ) );
+		$this->assertInstanceOf( WP_Error::class, RS_Details::ab_import( array( 'sealed' => 'not base64 !' ) ) );
+	}
+
 	public function test_cleanup_drops_values_then_requests() {
 		RS_Details::submit( 'Άννα', array( 'city' => 'Α' ), '', '10.0.0.1' );
 		$id = (string) RS_Details::open_request( 'Άννα' )['id'];
