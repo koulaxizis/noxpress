@@ -56,6 +56,11 @@
  * «Ξέχασες το κλειδί;» became «Δημιουργία ή επαναφορά κλειδιού», since it
  * also gives a first key to someone who never had one.
  *
+ * 1.32.0: a star link of the «RS Αποστολή» e-mail (?rs_fb=…) shows the
+ * rating form of RS_Feedback instead of the sign-in or the dashboard, and
+ * the dashboard ends with «Βαθμολόγησε το portal». print_css() is public
+ * for that form.
+ *
  * v1.3.8 (#1–#5): default Τρέχον έτος, multi-select προϊόντων με αναζήτηση, d/m/Y στα el (ήδη μέσω fmt_date), custom χρώμα ονόματος στο head.
  */
 
@@ -1088,7 +1093,10 @@ final class RS_Portal {
 
 		$who = self::current();
 
-		if ( null === $who ) {
+		if ( class_exists( 'RS_Feedback' ) && RS_Feedback::wants_page() ) {
+			// 1.32.0: a star link of an e-mail opens the rating form.
+			RS_Feedback::render_page();
+		} elseif ( null === $who ) {
 			self::render_login();
 		} else {
 			self::render_dashboard( $who );
@@ -1737,6 +1745,10 @@ final class RS_Portal {
 			if ( class_exists( 'RS_Guide' ) ) {
 				RS_Guide::render_dashboard();
 			}
+			// 1.32.0: «Βαθμολόγησε το portal».
+			if ( class_exists( 'RS_Feedback' ) ) {
+				RS_Feedback::render_dashboard( $who );
+			}
 			?>
 
 			<?php self::footer(); ?>
@@ -1883,7 +1895,7 @@ final class RS_Portal {
 	 * Frontend helpers
 	 * =================================================================== */
 
-	private static function print_css(): void {
+	public static function print_css(): void {
 		?>
 <style>
 .rs-portal { font-family: system-ui, sans-serif; margin: 1.5em 0; color: #eae8fa;

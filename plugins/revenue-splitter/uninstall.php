@@ -25,6 +25,8 @@
  *    rs_docs, rs_docs_settings, rs_docs_log, rs_docs_summary, rs_docs_dir,
  *    rs_docs_secret and the transients rs_ol_* (one-time login links),
  *    rs_docs_msg_*, rs_docs_probe, rs_portal_page.
+ *  - 1.32.0: the options rs_feedback, rs_feedback_settings and the
+ *    transients rs_fb_* (rating tokens) and rs_rl_f_* (form limit).
  *  - Order meta: _rs_free_reason, _rs_channel, 1.23.0 _rs_exclude,
  *    _rs_exclude_reason, _rs_exclude_note, _rs_exclude_ben (classic + HPOS).
  *  - Order item meta: _rs_reg_unit.
@@ -109,6 +111,8 @@ $rs_uninstall_options = array(
 	'rs_mailout_db',
 	'rs_mailout_lock',
 	'rs_portal_guide',       // 1.30.0: the portal guide PDF (the file stays in the Media Library).
+	'rs_feedback',           // 1.32.0: the portal ratings (RS_Feedback).
+	'rs_feedback_settings',
 	// rs_docs_dir is deleted after its folder, below.
 );
 
@@ -241,6 +245,7 @@ $rs_transient_prefixes = array(
 	'rs_stmt_msg_',              // 1.15.0: PRG notices (statements).
 	'rs_dl_',                    // 1.16.0: cached portal download counts.
 	'rs_ol_',                    // 1.28.0: one-time login links (document e-mails).
+	'rs_fb_',                    // 1.32.0: rating tokens of the «RS Αποστολή» e-mails (rs_rl_f_* go with rs_rl_).
 	'rs_docs_msg_',              // 1.28.0: PRG notices (documents).
 	'rs_docs_probe',             // 1.28.0: documents folder check (1.28.1: rs_docs_probe2).
 	'rs_portal_page',            // 1.28.0: cached portal page id.

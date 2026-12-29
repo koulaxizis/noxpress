@@ -19,6 +19,8 @@
  * tax retention), so they are kept and the message says why. Closed
  * profile requests (with their photos) and closed renewal requests are
  * deleted; open ones stay until the store closes them.
+ *
+ * 1.32.0: the portal rating (stars and comment) is exported and erased.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -205,6 +207,14 @@ final class RS_Privacy {
 			}
 		}
 
+		// 1.32.0: the rating of the portal (RS_Feedback).
+		if ( class_exists( 'RS_Feedback' ) ) {
+			$rows = RS_Feedback::export_rows( $ben );
+			if ( array() !== $rows ) {
+				$items[] = self::item( 'portal-feedback', __( 'Αξιολόγηση portal', 'revenue-splitter' ), md5( 'feedback|' . $ben ), $rows );
+			}
+		}
+
 		// 1.28.0: the documents (their details; the files stay in the portal).
 		if ( class_exists( 'RS_Documents' ) ) {
 			foreach ( RS_Documents::of( $ben ) as $d ) {
@@ -252,11 +262,15 @@ final class RS_Privacy {
 		if ( class_exists( 'RS_Details' ) ) {
 			$gone += RS_Details::erase_closed( $ben );
 		}
+		// 1.32.0: the rating of the portal is not a record to keep.
+		if ( class_exists( 'RS_Feedback' ) ) {
+			$gone += RS_Feedback::erase_for( $ben );
+		}
 		$out['items_removed'] = $gone > 0;
 
 		// Contracts, ledger, statements and the e-mail behind them stay.
 		$out['items_retained'] = true;
-		$out['messages'][]     = __( 'Revenue Splitter: τα συμβόλαια, οι εγγραφές καθολικού, οι μηνιαίες καταστάσεις, τα έγγραφα (τίτλοι κτήσης, αποδείξεις), τα στοιχεία δημιουργού και πληρωμής και το email του δικαιούχου κρατήθηκαν ως συμβατικά και λογιστικά αρχεία (ΓΚΠΔ άρθρο 17 παρ. 3 β και ε, φορολογική διατήρηση). Τα κλειστά αιτήματα προφίλ, στοιχείων και ανανέωσης σβήστηκαν· τα ανοιχτά μένουν μέχρι να κλείσουν.', 'revenue-splitter' );
+		$out['messages'][]     = __( 'Revenue Splitter: τα συμβόλαια, οι εγγραφές καθολικού, οι μηνιαίες καταστάσεις, τα έγγραφα (τίτλοι κτήσης, αποδείξεις), τα στοιχεία δημιουργού και πληρωμής και το email του δικαιούχου κρατήθηκαν ως συμβατικά και λογιστικά αρχεία (ΓΚΠΔ άρθρο 17 παρ. 3 β και ε, φορολογική διατήρηση). Τα κλειστά αιτήματα προφίλ, στοιχείων και ανανέωσης και η αξιολόγηση του portal σβήστηκαν· τα ανοιχτά μένουν μέχρι να κλείσουν.', 'revenue-splitter' );
 		return $out;
 	}
 
@@ -266,6 +280,7 @@ final class RS_Privacy {
 		}
 		$text  = '<p>' . esc_html__( 'Για τους δικαιούχους (συγγραφείς, μεταφραστές, συνεργάτες) κρατάμε το όνομα, το email, τα συμβόλαια, τις εγγραφές καθολικού και τις μηνιαίες καταστάσεις, για να υπολογίζουμε και να πληρώνουμε το μερίδιό τους από τις πωλήσεις. Αυτά είναι συμβατικά και λογιστικά αρχεία και κρατιούνται όσο ορίζει η φορολογική νομοθεσία.', 'revenue-splitter' ) . '</p>';
 		$text .= '<p>' . esc_html__( 'Στο Author Portal το κλειδί πρόσβασης κρατιέται μόνο ως κρυπτογραφημένο αποτύπωμα. Τα αιτήματα αλλαγής προφίλ (βιογραφικό, σύνδεσμοι, φωτογραφία) σβήνονται 12 μήνες αφού κλείσουν και η φωτογραφία 30 ημέρες αφού κλείσει το αίτημα. Τα κλειστά αιτήματα ανανέωσης συμβολαίου σβήνονται όταν ο δικαιούχος ζητήσει διαγραφή των δεδομένων του. Για τα όρια αιτημάτων η διεύθυνση IP κρατιέται για λίγο μόνο ως κρυπτογραφημένο αποτύπωμα.', 'revenue-splitter' ) . '</p>';
+		$text .= '<p>' . esc_html__( 'Αν ο δικαιούχος βαθμολογήσει το Author Portal (αστέρια και προαιρετικό σχόλιο), η απάντηση κρατιέται με το όνομά του και την ημερομηνία, τη βλέπει μόνο ο εκδότης και σβήνεται όταν ο δικαιούχος ζητήσει διαγραφή των δεδομένων του.', 'revenue-splitter' ) . '</p>';
 		$text .= '<p>' . esc_html__( 'Τα στοιχεία δημιουργού (ημερομηνία γέννησης, ονοματεπώνυμο, πατρώνυμο, διεύθυνση, τηλέφωνα, επαγγελματική ιδιότητα, ΑΦΜ, ΔΟΥ, βιβλιογραφικές βάσεις, κοινωνικά δίκτυα) και ο τρόπος πληρωμής (IBAN ή IRIS) που στέλνει ο δικαιούχος από το Author Portal κρατιούνται κρυπτογραφημένα, για να εκδίδονται οι τίτλοι κτήσης και να γίνονται οι πληρωμές. Δεν μπαίνουν ποτέ σε email. Οι τιμές ενός κλειστού αιτήματος αλλαγής σβήνονται 30 ημέρες αφού κλείσει και το ίδιο το αίτημα μετά από 12 μήνες· τα τρέχοντα στοιχεία κρατιούνται όσο ορίζει η φορολογική νομοθεσία.', 'revenue-splitter' ) . '</p>';
 		$text .= '<p>' . esc_html__( 'Από τους πελάτες το plugin δεν κρατά δικά του δεδομένα· διαβάζει μόνο τις παραγγελίες του WooCommerce για να βγάλει τα σύνολα πωλήσεων.', 'revenue-splitter' ) . '</p>';
 		wp_add_privacy_policy_content( 'Revenue Splitter', wp_kses_post( $text ) );
