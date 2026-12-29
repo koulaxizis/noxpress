@@ -2,8 +2,8 @@
 /**
  * Plugin Name:          Revenue Splitter
  * Plugin URI:           https://noxpress.tech
- * Description:          Πωλήσεις/έσοδα WooCommerce με αυτόματη αφαίρεση ΦΠΑ ανά προϊόν, καταμερισμός σε δικαιούχους, ledger εκτός πωλήσεων & πληρωμών, υποχρεωτική αιτιολογία δωρεάν αντιτύπων, μηνιαία email αναφοράς, μηνιαίες καταστάσεις αμοιβών με PDF και Author Portal με προσωπικά κλειδιά, λήξεις συμφωνητικών από το orOS, λήψεις και στατιστικά τίτλων, αιτήματα δημιουργών, έγγραφα (τίτλοι κτήσης, αποδείξεις) με email και link σύνδεσης μίας χρήσης, αποστολή email σε δικαιούχους, οδηγό χρήσης του portal στοιχεία δημιουργού με τρόπο πληρωμής (IBAN ή IRIS) και αξιολόγηση του portal με αστέρια.
- * Version:              1.33.0
+ * Description:          Πωλήσεις/έσοδα WooCommerce με αυτόματη αφαίρεση ΦΠΑ ανά προϊόν, καταμερισμός σε δικαιούχους, ledger εκτός πωλήσεων & πληρωμών, υποχρεωτική αιτιολογία δωρεάν αντιτύπων, μηνιαία email αναφοράς, μηνιαίες καταστάσεις αμοιβών με PDF και Author Portal με προσωπικά κλειδιά, λήξεις συμφωνητικών από το orOS, λήψεις και στατιστικά τίτλων, αιτήματα δημιουργών, έγγραφα (τίτλοι κτήσης, αποδείξεις) με email και link σύνδεσης μίας χρήσης, αποστολή email σε δικαιούχους, οδηγό χρήσης του portal στοιχεία δημιουργού με τρόπο πληρωμής (IBAN ή IRIS) αξιολόγηση του portal με αστέρια και αγορά αντιτύπων με τιμή συγγραφέα από το portal.
+ * Version:              1.34.0
  * Requires at least:    6.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RS_VERSION', '1.33.0' );
+define( 'RS_VERSION', '1.34.0' );
 define( 'RS_FILE', __FILE__ );
 define( 'RS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RS_URL', plugin_dir_url( __FILE__ ) );
@@ -83,6 +83,7 @@ function rs_bootstrap(): void {
 	require_once RS_PATH . 'includes/class-consignment.php';
 	require_once RS_PATH . 'includes/class-copies.php';
 	require_once RS_PATH . 'includes/class-exclude.php';
+	require_once RS_PATH . 'includes/class-author-shop.php';
 	require_once RS_PATH . 'includes/class-quick-answers.php';
 	require_once RS_PATH . 'includes/class-mailout.php';
 	require_once RS_PATH . 'includes/class-guide.php';
@@ -108,6 +109,7 @@ function rs_bootstrap(): void {
 	RS_Production::init();
 	RS_Copies::init();
 	RS_Exclude::init();
+	RS_Author_Shop::init();
 	RS_Mailout::init();
 	RS_Guide::init();
 	RS_Feedback::init();

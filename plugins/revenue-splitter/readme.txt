@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.33.0
+Stable tag: 1.34.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,15 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.34.0 =
+* New section «Αγόρασε αντίτυπα» in the Author Portal: a signed-in creator buys copies of their own titles at the author's discount (default 50 %) and of the shop's other authors' titles at a smaller one (default 40 %). Off by default; turn it on in «RS Αντίτυπα», box «Αγορά αντιτύπων από το Author Portal».
+* The copies go into the normal WooCommerce cart and the order is completed at checkout, with shipping and payment like any order. The author's price holds only while the same creator's portal session is open; without it the lines leave the cart with a notice. No coupon applies to these lines, and the most copies per title in one cart is a setting (default 50).
+* Which titles: the creator's own titles as in «Οι τίτλοι σου», and products with their own split that name another beneficiary. Products without their own split (e.g. other publishers' titles), gift cards, bundles, excluded categories and, unless allowed, digital products never appear. Beneficiaries who are not authors (e.g. the publisher) can be marked so they do not make a title «another author's».
+* Shares: the creator's own titles are set «Εκτός ποσοστών» with the reason «Αγορά αντιτύπων από τον συγγραφέα» automatically, so they never count in shares and become author purchases in the copies register once paid. Other authors' titles count in their shares at the price paid.
+* Fixed book price: these lines are exempt from the Product Formats safety net (Product Formats 1.7.0 or later).
+* «Οι αγορές σου» in the portal lists the creator's purchases with the order's status. The order gets a note and the admin's order e-mails a line «Αγορά συγγραφέα από το Author Portal».
+* New abilities `revenue-splitter/author-purchase-get` (read) and `revenue-splitter/author-purchase-set` (dry run by default).
 
 = 1.33.0 =
 * Sealed import of creator details: new abilities `revenue-splitter/details-import-key` (a one-time X25519 public key, valid for 2 hours) and `revenue-splitter/details-import` (fills only empty fields from a payload sealed with libsodium `crypto_box_seal` to that key). The call, its logs and the Site Bridge history hold only ciphertext; the answer lists field keys set, skipped and in error per beneficiary, never a value.

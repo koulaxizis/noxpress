@@ -27,9 +27,13 @@
  *    rs_docs_msg_*, rs_docs_probe, rs_portal_page.
  *  - 1.32.0: the options rs_feedback, rs_feedback_settings and the
  *    transients rs_fb_* (rating tokens) and rs_rl_f_* (form limit).
+ *  - 1.34.0: the options rs_ap_settings, rs_ap_log and the transients
+ *    rs_ap_amsg_* (admin notice) and rs_rl_ap_* (cart limit, with rs_rl_).
  *  - Order meta: _rs_free_reason, _rs_channel, 1.23.0 _rs_exclude,
- *    _rs_exclude_reason, _rs_exclude_note, _rs_exclude_ben (classic + HPOS).
- *  - Order item meta: _rs_reg_unit.
+ *    _rs_exclude_reason, _rs_exclude_note, _rs_exclude_ben, 1.34.0
+ *    _rs_ap_ben, _rs_ap_done (classic + HPOS).
+ *  - Order item meta: _rs_reg_unit, 1.34.0 _rs_ap_ben, _rs_ap_kind,
+ *    _rs_ap_pct, _rs_ap_regular.
  *  - Post meta προϊόντων: _rs_split, _rs_beneficiaries, _rs_vat_rate.
  *
  * v1.7.0: ΑΦΑΙΡΕΘΗΚΕ το παλιό «sweep» που διέγραφε αναδρομικά ΑΛΛΟΥΣ
@@ -113,6 +117,8 @@ $rs_uninstall_options = array(
 	'rs_portal_guide',       // 1.30.0: the portal guide PDF (the file stays in the Media Library).
 	'rs_feedback',           // 1.32.0: the portal ratings (RS_Feedback).
 	'rs_feedback_settings',
+	'rs_ap_settings',        // 1.34.0: author purchases from the portal (RS_Author_Shop).
+	'rs_ap_log',
 	// rs_docs_dir is deleted after its folder, below.
 );
 
@@ -245,6 +251,7 @@ $rs_transient_prefixes = array(
 	'rs_stmt_msg_',              // 1.15.0: PRG notices (statements).
 	'rs_dl_',                    // 1.16.0: cached portal download counts.
 	'rs_ol_',                    // 1.28.0: one-time login links (document e-mails).
+	'rs_ap_amsg_',               // 1.34.0: admin notice of the author purchase settings.
 	'rs_fb_',                    // 1.32.0: rating tokens of the «RS Αποστολή» e-mails (rs_rl_f_* go with rs_rl_).
 	'rs_docs_msg_',              // 1.28.0: PRG notices (documents).
 	'rs_docs_probe',             // 1.28.0: documents folder check (1.28.1: rs_docs_probe2).
@@ -304,13 +311,15 @@ delete_post_meta_by_key( '_rs_vat_rate' );
 // Κλασικό postmeta (legacy datastore ή reverted HPOS).
 $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->prepare(
-		"DELETE FROM {$wpdb->postmeta} WHERE meta_key IN (%s, %s, %s, %s, %s, %s)",
+		"DELETE FROM {$wpdb->postmeta} WHERE meta_key IN (%s, %s, %s, %s, %s, %s, %s, %s)",
 		'_rs_free_reason',
 		'_rs_channel',
 		'_rs_exclude',
 		'_rs_exclude_reason',
 		'_rs_exclude_note',
-		'_rs_exclude_ben'
+		'_rs_exclude_ben',
+		'_rs_ap_ben',
+		'_rs_ap_done'
 	)
 );
 
@@ -325,13 +334,15 @@ $rs_table_exists = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQu
 if ( $rs_table_exists === $rs_hpos_meta_table ) {
 	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			"DELETE FROM {$rs_hpos_meta_table} WHERE meta_key IN (%s, %s, %s, %s, %s, %s)",
+			"DELETE FROM {$rs_hpos_meta_table} WHERE meta_key IN (%s, %s, %s, %s, %s, %s, %s, %s)",
 			'_rs_free_reason',
 			'_rs_channel',
 			'_rs_exclude',
 			'_rs_exclude_reason',
 			'_rs_exclude_note',
-			'_rs_exclude_ben'
+			'_rs_exclude_ben',
+			'_rs_ap_ben',
+			'_rs_ap_done'
 		)
 	);
 }
@@ -349,10 +360,14 @@ $rs_itemmeta_table = $wpdb->prefix . 'woocommerce_order_itemmeta';
 if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $rs_itemmeta_table ) ) === $rs_itemmeta_table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
-			"DELETE FROM {$rs_itemmeta_table} WHERE meta_key IN (%s, %s, %s)",
+			"DELETE FROM {$rs_itemmeta_table} WHERE meta_key IN (%s, %s, %s, %s, %s, %s, %s)",
 			'_rs_reg_unit',
 			'_rs_exclude',
-			'_rs_copy_mv'
+			'_rs_copy_mv',
+			'_rs_ap_ben',
+			'_rs_ap_kind',
+			'_rs_ap_pct',
+			'_rs_ap_regular'
 		)
 	);
 }

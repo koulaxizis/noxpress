@@ -928,6 +928,12 @@ final class RS_Copies {
 				</tbody>
 			</table>
 			<?php endif; ?>
+			<?php
+			// 1.34.0: «Αγορά αντιτύπων από το Author Portal» (RS_Author_Shop).
+			if ( class_exists( 'RS_Author_Shop' ) ) {
+				RS_Author_Shop::render_admin();
+			}
+			?>
 		</div>
 		<?php
 	}
