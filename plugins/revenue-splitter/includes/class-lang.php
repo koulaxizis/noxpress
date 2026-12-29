@@ -1336,6 +1336,16 @@ class RS_Lang {
 		'Το {αστέρια} χρειάζεται τη σελίδα του Author Portal: δεν βρέθηκε δημοσιευμένη σελίδα με το shortcode.' => '{αστέρια} needs the Author Portal page: no published page with the shortcode was found.',
 		'Μεταβλητές: {όνομα} (όνομα δικαιούχου), {portal} (διεύθυνση του Author Portal, π.χ. ως link κουμπιού), {αστέρια} (5 αστέρια αξιολόγησης του portal, σε δική του γραμμή). Εικόνες από τη Βιβλιοθήκη πολυμέσων.' => 'Variables: {όνομα} (the beneficiary\'s name), {portal} (the Author Portal address, e.g. as a button link), {αστέρια} (5 stars to rate the portal, on a line of its own). Images from the Media Library.',
 		// 1.34.0: «Αγόρασε αντίτυπα» (RS_Author_Shop).
+		// 1.34.1: jump button and terms list.
+		'Τα μεταφορικά χρεώνονται κανονικά, ανάλογα με την παραγγελία και τον τρόπο αποστολής που θα διαλέξεις.' => 'Shipping is charged as usual, according to the order and the shipping method you choose.',
+		'−%s %% στους δικούς σου τίτλους' => '−%s %% on your own titles',
+		'−%s %% σε τίτλους άλλων συγγραφέων μας' => '−%s %% on titles by our other authors',
+		'Αγόρασε αντίτυπα: %s' => 'Buy copies: %s',
+		'Δικοί σου τίτλοι: έκπτωση %s %%.' => 'Your own titles: %s %% off.',
+		'Τίτλοι άλλων συγγραφέων και συνεργατών των εκδόσεών μας: έκπτωση %s %%.' => 'Titles by our other authors and partners: %s %% off.',
+		'Δεν ισχύει για τίτλους άλλων εκδόσεων που διαθέτει το κατάστημα, ούτε για κάρτες δώρου.' => 'Not for titles of other publishers sold in the shop, or for gift cards.',
+		'Τα μεταφορικά χρεώνονται κανονικά, ανάλογα με την παραγγελία και τον τρόπο αποστολής που θα διαλέξεις στο ταμείο.' => 'Shipping is charged as usual, according to the order and the shipping method you choose at checkout.',
+		'Η τιμή συγγραφέα ισχύει όσο είσαι συνδεδεμένος στο portal και δεν συνδυάζεται με κουπόνια.' => 'The author\'s price holds while you are signed in to the portal and does not combine with coupons.',
 		'Το ποσοστό έκπτωσης είναι από 0 έως 100.' => 'The discount is from 0 to 100 %.',
 		'Τα αντίτυπα ανά τίτλο είναι από 1 έως %d.' => 'Copies per title are from 1 to %d.',
 		'Ο δικαιούχος «%s» δεν υπάρχει στο Revenue Splitter.' => 'The beneficiary «%s» does not exist in Revenue Splitter.',
