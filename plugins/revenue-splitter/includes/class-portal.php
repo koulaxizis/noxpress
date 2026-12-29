@@ -61,6 +61,10 @@
  * the dashboard ends with «Βαθμολόγησε το portal». print_css() is public
  * for that form.
  *
+ * 1.34.0: «Αγόρασε αντίτυπα» after «Οι τίτλοι σου» (RS_Author_Shop): own
+ * titles and other authors' titles at the author's price, into the normal
+ * WooCommerce cart; the price holds only while this session is open.
+ *
  * v1.3.8 (#1–#5): default Τρέχον έτος, multi-select προϊόντων με αναζήτηση, d/m/Y στα el (ήδη μέσω fmt_date), custom χρώμα ονόματος στο head.
  */
 
@@ -1664,6 +1668,10 @@ final class RS_Portal {
 			<?php
 			// 1.16.0: «Οι τίτλοι σου»: downloads, opens, views, wish lists, pre-orders, reviews, promotion, copies.
 			RS_Profile::render_titles( $who, $per );
+			// 1.34.0: «Αγόρασε αντίτυπα» at the author's price (RS_Author_Shop).
+			if ( class_exists( 'RS_Author_Shop' ) ) {
+				RS_Author_Shop::render_portal( $who );
+			}
 			?>
 
 			<h3 id="rs-history"><?php esc_html_e( 'Ιστορικό συναλλαγών', 'revenue-splitter' ); ?></h3>

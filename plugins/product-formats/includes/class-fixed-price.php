@@ -42,7 +42,10 @@
  *  - coupons give a book line at most what is left down to the floor
  *    (woocommerce_coupon_get_discount_amount, across all coupons of the
  *    cart). A 100 % coupon (free copies) stays whole when the setting says so.
- * Not limited: trade accounts (Trade Accounts: sales to shops), gift cards
+ * Not limited: trade accounts (Trade Accounts: sales to shops), a product
+ * object another plugin marks with the filter noxpress_book_price_exempt
+ * (1.7.0: Revenue Splitter 1.34.0, author copies bought from the Author
+ * Portal at the author's price), gift cards
  * (a payment, not a discount), products that are not books (a T-shirt in a
  * bundle keeps its discount), orders edited by hand in the admin.
  *
@@ -493,6 +496,24 @@ final class PFM_Fixed_Price {
 		return self::$exempt;
 	}
 
+	/**
+	 * 1.7.0: one product object (a cart line) that another plugin exempts,
+	 * e.g. Revenue Splitter's author price. Only that object: the same
+	 * product elsewhere keeps the rule.
+	 *
+	 * @param mixed $product Product.
+	 */
+	public static function exempt_line( $product ): bool {
+		if ( ! $product instanceof WC_Product ) {
+			return false;
+		}
+		try {
+			return (bool) apply_filters( 'noxpress_book_price_exempt', false, $product );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+	}
+
 	public static function reset_user(): void {
 		self::$exempt = null;
 	}
@@ -510,7 +531,7 @@ final class PFM_Fixed_Price {
 		}
 		self::$busy = true;
 		try {
-			if ( ! self::exempt() ) {
+			if ( ! self::exempt() && ! self::exempt_line( $product ) ) {
 				$floor = self::floor( $product );
 				if ( null !== $floor && (float) $price < $floor - 0.00001 ) {
 					$price = wc_format_decimal( $floor, wc_get_price_decimals() );
@@ -568,7 +589,7 @@ final class PFM_Fixed_Price {
 			return $discount;
 		}
 		try {
-			if ( self::exempt() ) {
+			if ( self::exempt() || self::exempt_line( $item['data'] ) ) {
 				return $discount;
 			}
 			if ( self::get()['free_copies'] && $coupon instanceof WC_Coupon && 'percent' === $coupon->get_discount_type() && (float) $coupon->get_amount() >= 100 ) {
