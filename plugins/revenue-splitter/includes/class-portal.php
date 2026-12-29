@@ -1472,6 +1472,10 @@ final class RS_Portal {
 			// balance to receive. The analyses follow as before.
 			// 1.28.3: a button to «Τα έγγραφά σου», which sits far down.
 			RS_Documents::render_jump( $who );
+			// 1.34.1: a button to «Αγόρασε αντίτυπα» with both discounts.
+			if ( class_exists( 'RS_Author_Shop' ) ) {
+				RS_Author_Shop::render_jump( $who );
+			}
 			RS_Production::render_portal( $who );
 			self::render_glance( $who, $remain, $today );
 			// 1.24.0: «Γρήγορες ερωτήσεις» (RS_Quick_Answers), right under it.

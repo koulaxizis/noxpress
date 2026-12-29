@@ -2,6 +2,12 @@
 /**
  * RS_Author_Shop — «Αγόρασε αντίτυπα» in the Author Portal (1.34.0).
  *
+ * 1.34.1 (Chris 2026-12-29): a button near the top of the portal with
+ * both discounts, and the terms as a list (each discount, other
+ * publishers' titles not included, shipping charged as usual). The title
+ * tables take the portal's own table style, so a theme's light table
+ * background no longer hides their text.
+ *
  * Asked by Chris on 2026-12-29: a creator signed in to the portal buys
  * copies of their own titles at the author's discount (default 50 %) and
  * of our other authors' titles at a smaller one (default 40 %). Design and
@@ -379,7 +385,7 @@ final class RS_Author_Shop {
 					/* translators: %d: number of copies */
 					: __( 'Στο καλάθι μπήκαν %d αντίτυπα με τιμή συγγραφέα.', 'revenue-splitter' ),
 				(int) $res['copies']
-			),
+			) . ' ' . __( 'Τα μεταφορικά χρεώνονται κανονικά, ανάλογα με την παραγγελία και τον τρόπο αποστολής που θα διαλέξεις.', 'revenue-splitter' ),
 			'success'
 		);
 		wp_safe_redirect( wc_get_cart_url() );
@@ -865,18 +871,7 @@ final class RS_Author_Shop {
 				<p class="rs-pt-error" role="alert"><?php esc_html_e( 'Η αγορά αντιτύπων δεν είναι διαθέσιμη αυτή τη στιγμή.', 'revenue-splitter' ); ?></p>
 			<?php endif; ?>
 			<?php if ( ! empty( $rows ) ) : ?>
-				<p class="rs-pt-note">
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: own percent, 2: other percent */
-							__( 'Οι δικοί σου τίτλοι με −%1$s %% και οι τίτλοι άλλων συγγραφέων μας με −%2$s %%. Τα αντίτυπα μπαίνουν στο καλάθι και η παραγγελία ολοκληρώνεται στο ταμείο, με αποστολή και πληρωμή όπως κάθε παραγγελία. Η τιμή συγγραφέα ισχύει όσο είσαι συνδεδεμένος στο portal και δεν συνδυάζεται με κουπόνια.', 'revenue-splitter' ),
-							wc_format_localized_decimal( (string) round( $set['own'], 2 ) ),
-							wc_format_localized_decimal( (string) round( $set['other'], 2 ) )
-						)
-					);
-					?>
-				</p>
+				<?php self::render_terms( $set, ! empty( $own ), ! empty( $oth ) ); ?>
 				<form method="post" class="rs-ap-form">
 					<?php wp_nonce_field( self::NONCE, 'rs_ap_nonce' ); ?>
 					<input type="hidden" name="<?php echo esc_attr( self::ACT ); ?>" value="1" />
@@ -932,10 +927,78 @@ final class RS_Author_Shop {
 		.rs-portal .rs-ap input[type=number] { width: 5.5em; }
 		.rs-portal .rs-ap del { font-size: 0.9em; }
 		.rs-portal .rs-ap summary { cursor: pointer; color: #beb1ff; font-size: 0.95em; margin: 0.4em 0; }
+		.rs-portal .rs-ap h4 { color: #f6f4ff; margin: 1.2em 0 0.3em; }
+		.rs-portal .rs-ap del { color: #b7b2d6; }
+		.rs-portal .rs-ap-terms { margin: 0.4em 0 0.9em 1.1em; }
 		.rs-portal .rs-ap-buys { margin: 0.4em 0 0 1.1em; }
 		@media (max-width: 600px) { .rs-portal .rs-ap th.rs-ap-stock, .rs-portal .rs-ap td.rs-ap-stock { display: none; } }
 		</style>
 		<?php
+	}
+
+	/**
+	 * 1.34.1 (Chris 2026-12-29): a button near the top of the portal that
+	 * names both discounts and jumps to «Αγόρασε αντίτυπα», shown only when
+	 * the section has titles to offer.
+	 */
+	public static function render_jump( string $who ): void {
+		$set = self::settings();
+		if ( ! $set['on'] ) {
+			return;
+		}
+		$own = false;
+		$oth = false;
+		foreach ( self::rows( $who ) as $r ) {
+			if ( 'own' === $r['kind'] ) {
+				$own = true;
+			} else {
+				$oth = true;
+			}
+		}
+		if ( ! $own && ! $oth ) {
+			return;
+		}
+		$parts = array();
+		if ( $own ) {
+			/* translators: %s: percent */
+			$parts[] = sprintf( __( '−%s %% στους δικούς σου τίτλους', 'revenue-splitter' ), self::pct_txt( $set['own'] ) );
+		}
+		if ( $oth ) {
+			/* translators: %s: percent */
+			$parts[] = sprintf( __( '−%s %% σε τίτλους άλλων συγγραφέων μας', 'revenue-splitter' ), self::pct_txt( $set['other'] ) );
+		}
+		/* translators: %s: the discounts, e.g. «−50 % on your own titles, −40 % on …» */
+		$txt = sprintf( __( 'Αγόρασε αντίτυπα: %s', 'revenue-splitter' ), implode( ', ', $parts ) );
+		echo '<p class="rs-docs-jump"><a class="rs-docs-jump-btn" href="#rs-ap">' . esc_html( $txt ) . '</a></p>';
+	}
+
+	private static function pct_txt( $v ): string {
+		return (string) wc_format_localized_decimal( (string) round( (float) $v, 2 ) );
+	}
+
+	/**
+	 * 1.34.1: the terms as a short list at the top of the section: each
+	 * discount, that other publishers' titles are not included, shipping
+	 * charged as usual, and the session/coupon rule.
+	 */
+	private static function render_terms( array $set, bool $own, bool $oth ): void {
+		$li = array();
+		if ( $own ) {
+			/* translators: %s: percent */
+			$li[] = sprintf( __( 'Δικοί σου τίτλοι: έκπτωση %s %%.', 'revenue-splitter' ), self::pct_txt( $set['own'] ) );
+		}
+		if ( $oth ) {
+			/* translators: %s: percent */
+			$li[] = sprintf( __( 'Τίτλοι άλλων συγγραφέων και συνεργατών των εκδόσεών μας: έκπτωση %s %%.', 'revenue-splitter' ), self::pct_txt( $set['other'] ) );
+		}
+		$li[] = __( 'Δεν ισχύει για τίτλους άλλων εκδόσεων που διαθέτει το κατάστημα, ούτε για κάρτες δώρου.', 'revenue-splitter' );
+		$li[] = __( 'Τα μεταφορικά χρεώνονται κανονικά, ανάλογα με την παραγγελία και τον τρόπο αποστολής που θα διαλέξεις στο ταμείο.', 'revenue-splitter' );
+		$li[] = __( 'Η τιμή συγγραφέα ισχύει όσο είσαι συνδεδεμένος στο portal και δεν συνδυάζεται με κουπόνια.', 'revenue-splitter' );
+		echo '<ul class="rs-ap-terms">';
+		foreach ( $li as $t ) {
+			echo '<li>' . esc_html( $t ) . '</li>';
+		}
+		echo '</ul>';
 	}
 
 	private static function render_group( string $label, array $rows, array $set, callable $cur, bool $open ): void {
@@ -943,7 +1006,7 @@ final class RS_Author_Shop {
 		<details<?php echo $open ? ' open' : ''; ?>>
 			<summary><?php echo esc_html( $label ); ?> · <?php echo esc_html( (string) count( $rows ) ); ?></summary>
 			<div class="rs-pt-table-wrap">
-			<table>
+			<table class="rs-pt-table">
 				<thead>
 					<tr>
 						<th scope="col"><?php esc_html_e( 'Τίτλος', 'revenue-splitter' ); ?></th>

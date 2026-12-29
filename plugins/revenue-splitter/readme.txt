@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.34.0
+Stable tag: 1.34.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,11 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.34.1 =
+* «Αγόρασε αντίτυπα»: a button near the top of the Author Portal names both discounts and jumps to the section.
+* The section opens with the terms as a list: the discount on the creator's own titles, the discount on titles by the shop's other authors and partners, that other publishers' titles and gift cards are not included, that shipping is charged as usual by the order and the chosen method, and that the price holds only while signed in and does not combine with coupons. The cart notice also says that shipping is charged as usual.
+* Fix: the title tables of «Αγόρασε αντίτυπα» take the portal's own dark table style, so a theme with light tables (e.g. Storefront) no longer hides their text; «Οι αγορές σου» is readable too.
 
 = 1.34.0 =
 * New section «Αγόρασε αντίτυπα» in the Author Portal: a signed-in creator buys copies of their own titles at the author's discount (default 50 %) and of the shop's other authors' titles at a smaller one (default 40 %). Off by default; turn it on in «RS Αντίτυπα», box «Αγορά αντιτύπων από το Author Portal».
