@@ -30,7 +30,11 @@
  *    the current details (rs/v1/details) with the narrow contracts key,
  *    over HTTPS only. Every read of values (screen, REST) is logged.
  *  - Site Bridge and abilities never see a value: details-status says only
- *    who has details and which payment method.
+ *    who has details and which payment method. The one-off import of the
+ *    creator forms (1.33.0, details-import-key + details-import) takes the
+ *    values sealed to a one-time public key the site made, so the call, its
+ *    logs and the Site Bridge history hold only ciphertext; its answer holds
+ *    field keys, never values.
  *
  * Options (autoload no): rs_details (beneficiary → sealed values),
  * rs_details_requests, rs_details_settings, rs_details_log (last 500).
@@ -1837,11 +1841,26 @@ final class RS_Details {
 		if ( count( $body['items'] ) > self::API_MAX ) {
 			return new WP_Error( 'rs_details_many', 'At most ' . self::API_MAX . ' items per call.', array( 'status' => 400 ) );
 		}
-		$over  = ! empty( $body['overwrite'] );
-		$dry   = ! empty( $body['dry_run'] );
+		$over = ! empty( $body['overwrite'] );
+		$dry  = ! empty( $body['dry_run'] );
+		$out  = self::import_items( $body['items'], $over, $dry, 'oros' );
+		return rest_ensure_response(
+			array(
+				'dry_run' => $dry,
+				'items'   => $out,
+			)
+		);
+	}
+
+	/**
+	 * Fill the details of several beneficiaries: [{ben, fields}] → per item
+	 * {ben, set[], skipped[], errors{}, ok} or {ben, ok:false, error}.
+	 * Keys only in the answer, never values.
+	 */
+	private static function import_items( array $items, bool $over, bool $dry, string $by ): array {
 		$names = RS_Beneficiaries::collect_names();
 		$out   = array();
-		foreach ( $body['items'] as $it ) {
+		foreach ( $items as $it ) {
 			$ben = is_array( $it ) && isset( $it['ben'] ) && is_string( $it['ben'] ) ? trim( $it['ben'] ) : '';
 			if ( '' === $ben || ! in_array( $ben, $names, true ) ) {
 				$out[] = array(
@@ -1852,15 +1871,10 @@ final class RS_Details {
 				continue;
 			}
 			$fields = isset( $it['fields'] ) && is_array( $it['fields'] ) ? $it['fields'] : array();
-			$res    = self::set_values( $ben, $fields, $over, 'oros', $dry );
+			$res    = self::set_values( $ben, $fields, $over, $by, $dry );
 			$out[]  = array( 'ben' => $ben ) + $res;
 		}
-		return rest_ensure_response(
-			array(
-				'dry_run' => $dry,
-				'items'   => $out,
-			)
-		);
+		return $out;
 	}
 
 	/* =====================================================================
@@ -1895,6 +1909,66 @@ final class RS_Details {
 				),
 			)
 		);
+
+		// 1.33.0: the one-off import of the creator forms, sealed end to end.
+		wp_register_ability(
+			'revenue-splitter/details-import-key',
+			array(
+				'label'               => 'Revenue Splitter: key for a sealed details import',
+				'description'         => 'Makes a one-time X25519 public key (1.33.0) for revenue-splitter/details-import and returns it as base64 with its expiry (2 hours). Seal the JSON {"items":[{"ben":"exact beneficiary name","fields":{"key":"value"}}]} (at most 200 items, field keys as in rs/v1/details) with libsodium crypto_box_seal to this key. A new call replaces the previous key. Holds no values.',
+				'category'            => RS_Abilities::CAT,
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array(),
+					'additionalProperties' => false,
+					'default'              => array(),
+				),
+				'execute_callback'    => array( __CLASS__, 'ab_import_key' ),
+				'permission_callback' => array( 'RS_Abilities', 'allowed' ),
+				'meta'                => array(
+					'annotations'  => array(
+						'readonly'    => false,
+						'destructive' => false,
+						'idempotent'  => false,
+					),
+					'show_in_rest' => false,
+				),
+			)
+		);
+		wp_register_ability(
+			'revenue-splitter/details-import',
+			array(
+				'label'               => 'Revenue Splitter: import creator details (sealed)',
+				'description'         => 'Fills empty creator-detail fields from a payload sealed to the key of revenue-splitter/details-import-key (1.33.0). Never overwrites a filled field. Every value is checked as in the portal; an item with a bad value changes nothing for that beneficiary. dry_run (default true) checks only. A real run uses the key up. Returns per beneficiary the field keys set, skipped (already filled) and in error (unknown or bad), never a value.',
+				'category'            => RS_Abilities::CAT,
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'sealed'  => array(
+							'type'        => 'string',
+							'description' => 'base64 of crypto_box_seal(JSON, public key).',
+							'maxLength'   => 2000000,
+						),
+						'dry_run' => array(
+							'type'    => 'boolean',
+							'default' => true,
+						),
+					),
+					'required'             => array( 'sealed' ),
+					'additionalProperties' => false,
+				),
+				'execute_callback'    => array( __CLASS__, 'ab_import' ),
+				'permission_callback' => array( 'RS_Abilities', 'allowed' ),
+				'meta'                => array(
+					'annotations'  => array(
+						'readonly'    => false,
+						'destructive' => false,
+						'idempotent'  => true,
+					),
+					'show_in_rest' => false,
+				),
+			)
+		);
 	}
 
 	public static function ab_status( $in = null ): array {
@@ -1920,6 +1994,76 @@ final class RS_Details {
 			'available'     => self::available(),
 			'key'           => self::has_constant() ? 'constant' : 'salts',
 			'beneficiaries' => $out,
+		);
+	}
+
+	const IMPORT_KEY = 'rs_details_import_key';
+
+	/** Whether this PHP can open sealed boxes. */
+	private static function can_import(): bool {
+		return function_exists( 'sodium_crypto_box_keypair' ) && function_exists( 'sodium_crypto_box_seal_open' ) && self::available();
+	}
+
+	public static function ab_import_key( $in = null ) {
+		unset( $in );
+		if ( ! self::can_import() ) {
+			return new WP_Error( 'rs_details_import_off', 'This site cannot open sealed imports (libsodium or the details key is missing).' );
+		}
+		$pair = sodium_crypto_box_keypair();
+		$exp  = time() + 2 * HOUR_IN_SECONDS;
+		// The key pair is itself sealed with the details key and lives 2 hours.
+		set_transient( self::IMPORT_KEY, self::seal( array( 'pair' => base64_encode( $pair ), 'exp' => (string) $exp ) ), 2 * HOUR_IN_SECONDS );
+		self::log( 'import_key', '', 'bridge' );
+		return array(
+			'public_key' => base64_encode( sodium_crypto_box_publickey( $pair ) ),
+			'expires'    => gmdate( 'c', $exp ),
+			'max_items'  => self::API_MAX,
+		);
+	}
+
+	public static function ab_import( $in = null ) {
+		$in  = is_array( $in ) ? $in : array();
+		$dry = ! array_key_exists( 'dry_run', $in ) || ! empty( $in['dry_run'] );
+		if ( ! self::can_import() ) {
+			return new WP_Error( 'rs_details_import_off', 'This site cannot open sealed imports (libsodium or the details key is missing).' );
+		}
+		$stored = get_transient( self::IMPORT_KEY );
+		$kp     = is_string( $stored ) ? self::unseal( $stored ) : null;
+		$pair   = is_array( $kp ) && isset( $kp['pair'], $kp['exp'] ) && (int) $kp['exp'] > time() ? base64_decode( (string) $kp['pair'], true ) : false;
+		if ( ! is_string( $pair ) || SODIUM_CRYPTO_BOX_KEYPAIRBYTES !== strlen( $pair ) ) {
+			return new WP_Error( 'rs_details_import_key', 'No valid import key: run revenue-splitter/details-import-key first (it lasts 2 hours).' );
+		}
+		$box  = base64_decode( (string) ( $in['sealed'] ?? '' ), true );
+		$json = is_string( $box ) && '' !== $box ? sodium_crypto_box_seal_open( $box, $pair ) : false;
+		$body = is_string( $json ) ? json_decode( $json, true ) : null;
+		if ( ! is_array( $body ) || ! isset( $body['items'] ) || ! is_array( $body['items'] ) ) {
+			return new WP_Error( 'rs_details_import_box', 'The sealed payload could not be opened with the current import key, or it is not {"items":[…]}.' );
+		}
+		if ( count( $body['items'] ) > self::API_MAX ) {
+			return new WP_Error( 'rs_details_many', 'At most ' . self::API_MAX . ' items per call.' );
+		}
+		$out = self::import_items( $body['items'], false, $dry, 'import' );
+		if ( ! $dry ) {
+			delete_transient( self::IMPORT_KEY );
+		}
+		$sum = array(
+			'items'   => count( $out ),
+			'ok'      => 0,
+			'failed'  => 0,
+			'fields'  => 0,
+		);
+		foreach ( $out as $r ) {
+			if ( ! empty( $r['ok'] ) ) {
+				++$sum['ok'];
+				$sum['fields'] += count( (array) ( $r['set'] ?? array() ) );
+			} else {
+				++$sum['failed'];
+			}
+		}
+		return array(
+			'dry_run' => $dry,
+			'summary' => $sum,
+			'items'   => $out,
 		);
 	}
 

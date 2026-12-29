@@ -62,6 +62,10 @@
  *  revenue-splitter/details-status   who has creator details and which
  *                                    payment method, never a value (read,
  *                                    1.31.0, registered by RS_Details)
+ *  revenue-splitter/details-import-key|details-import
+ *                                    sealed one-off import of creator
+ *                                    details: values only as ciphertext in,
+ *                                    field keys out (write, 1.33.0, RS_Details)
  *
  * Nothing here returns an email address or a portal key. Ledger notes are
  * returned only by ledger-add, for the entries the caller just gave.

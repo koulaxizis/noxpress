@@ -5,7 +5,7 @@ Tags: woocommerce, revenue split, royalties, vat, reports
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.32.0
+Stable tag: 1.33.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -66,6 +66,10 @@ Only this plugin's own options, transients, cron event, product/order meta and o
 Use at your own risk. This plugin is free software, provided "as is", without warranty of any kind (MIT licence). Test it on a staging copy first and keep a full backup of your site and database before you install, update or remove any plugin. To the fullest extent permitted by law, there is no liability for any loss of data, orders, revenue or any other damage arising from its use.
 
 == Changelog ==
+
+= 1.33.0 =
+* Sealed import of creator details: new abilities `revenue-splitter/details-import-key` (a one-time X25519 public key, valid for 2 hours) and `revenue-splitter/details-import` (fills only empty fields from a payload sealed with libsodium `crypto_box_seal` to that key). The call, its logs and the Site Bridge history hold only ciphertext; the answer lists field keys set, skipped and in error per beneficiary, never a value.
+* Dry run by default; every value is checked as in the portal and an item with a bad value changes nothing for that beneficiary. A real run uses the key up. Entries are marked «import» in the access history.
 
 = 1.32.0 =
 * Beneficiaries can rate the Author Portal: 1 to 5 stars overall, three optional sub-ratings (by default «Ταχύτητα», «Χρησιμότητα», «Ευκολία»; the labels can be changed) and an optional comment of up to 1,000 characters. One answer per beneficiary; sending again replaces the earlier answer.
