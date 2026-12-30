@@ -928,24 +928,8 @@
    "videos": []
   },
   {
-   "categories": [
-    "updates"
-   ],
    "day": "2026-11-29",
-   "el": {
-    "description": "<p><strong>Ενημερώσεις</strong>: <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-nm-1.4.0\">Data Migrator 1.4.0</a>. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.</p><p>Δωρεάν για πάντα. Στήριξη: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
-    "link": "https://noxpress.tech/el/#data-migrator",
-    "summary": "Noxpress: νέα έκδοση Data Migrator 1.4.0 (πλήρες αντίγραφο ασφαλείας και επαναφορά του site, εδώ ή σε άλλον server, με αλλαγή domain χωρίς χειροκίνητες διορθώσεις). https://noxpress.tech/el/#data-migrator",
-    "title": "Noxpress: Data Migrator 1.4.0"
-   },
-   "en": {
-    "description": "<p><strong>Updates</strong>:</p><ul><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-nm-1.4.0\">Data Migrator 1.4.0</a></strong>: New: optional &quot;Dropbox folder&quot; setting next to the app key (or the constant `NM_DROPBOX_FOLDER`), so several sites can share one Dropbox app under one subfolder, such as /wordpress/&lt;site&gt;/. Empty keeps today&#x27;s layout (/&lt;site&gt;/ at the app folder&#x27;s root), so existing sites work unchanged. With a folder set, &quot;Read backups in Dropbox&quot; lists only that folder, never the whole app folder, and retention and every delete stay inside /&lt;folder&gt;/&lt;site&gt;/. Each backup remembers the Dropbox folder it went to: after a change, older backups stay where they are and can still be downloaded or deleted by hand; a line in DM Settings says how many are left there. A constant with an invalid value stops every Dropbox request instead of falling back to the root.</li></ul><p>Free forever. Support: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
-    "link": "https://noxpress.tech/#data-migrator",
-    "summary": "Noxpress: new version Data Migrator 1.4.0: Optional \"Dropbox folder\" setting next to the app key (or the constant `NM_DROPBOX_FOLDER`), so several sites can share one Dropbox app under one subfolder, such as /wordpress/<site>/. https://noxpress.tech/#data-migrator",
-    "title": "Noxpress: Data Migrator 1.4.0"
-   },
    "guid": "noxpress-whatsnew-2026-11-29",
-   "pubDate": "Sun, 29 Nov 2026 20:07:52 +0000",
    "stable": [],
    "tags": [
     "nox-nm-1.4.0"
@@ -1928,6 +1912,35 @@
    "tags": [
     "nox-rs-1.29.0",
     "nox-rs-1.30.0"
+   ],
+   "videos": []
+  },
+  {
+   "categories": [
+    "updates"
+   ],
+   "day": "2026-12-29",
+   "el": {
+    "description": "<p><strong>Ενημερώσεις</strong>: <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.34.1\">Revenue Splitter 1.34.1</a>, <a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pf-1.7.0\">Product Formats 1.7.0</a>. Οι αλλαγές κάθε έκδοσης είναι στις σημειώσεις της στο GitHub.</p><p>Δωρεάν για πάντα. Στήριξη: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
+    "link": "https://noxpress.tech/el/#plugins",
+    "summary": "Noxpress: νέες εκδόσεις: Revenue Splitter 1.34.1 και Product Formats 1.7.0. https://noxpress.tech/el/#plugins",
+    "title": "Noxpress: Product Formats 1.7.0 και Revenue Splitter 1.34.1"
+   },
+   "en": {
+    "description": "<p><strong>Updates</strong>:</p><ul><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-rs-1.34.1\">Revenue Splitter 1.34.1</a></strong>: Fix: opening a document (title of acquisition, receipt, photo) from the Author Portal or the admin no longer fails with a PHP fatal error on hosts that disable `fpassthru()`. Files and the portal guide are now streamed in chunks with `fread`, and the plugin calls none of `fpassthru`, `readfile` or `passthru`. New in the Author Portal: «Τα στοιχεία σου». Each beneficiary fills in or changes the details of the creator form (birth date, name, father&#x27;s name, address, phones, Viber, occupation, ΑΦΜ, ΔΟΥ, bibliographic registries, social networks, newsletter consent) and picks how to be paid: bank transfer (IBAN, checked with mod 97, bank filled in from a Greek IBAN), IRIS (mobile number or ΑΦΜ) or another way. The short bio and photo still go through «Η σελίδα σου». Nothing changes at once: every submission is a request that applies only when the publisher presses «Εφαρμογή» in the new screen «RS Στοιχεία» (or orOS marks it applied). A new submission replaces the one still waiting. Every submission e-mails the site&#x27;s admin address with the names of the fields that changed, never their values. A change of the payment details also e-mails the beneficiary («if this was not you, reply»), without the number; in test mode (on until you turn it off) that e-mail goes to the admin address. The values are stored encrypted (AES-256-GCM) with the constant RS_DETAILS_KEY in wp-config.php when it is set (32 characters or more), else with the wp-config salts. The portal shows ΑΦΜ, IBAN, phones and birth date masked and leaves them empty in the form (empty = keep). «RS Στοιχεία» shows values only after «Εμφάνιση», lets you correct them, and logs every view and change. orOS: GET rs/v1/details-requests, POST rs/v1/details-requests/&lt;id&gt; (oros, applied, declined), GET rs/v1/details (keys=1: only which fields are filled, no values) and POST rs/v1/details (fill empty fields, or overwrite; dry run), with the narrow contracts key and over HTTPS only. The Ledger shows the beneficiary&#x27;s payment method, masked, when you record a «Πληρωμή». New ability `revenue-splitter/details-status` (read only): who has details on file and which payment method, never a value. Privacy: the details are in the personal data export and stay on erase as accounting records; values of a closed request go after 30 days, the request after 12 months. Sealed import of creator details: new abilities `revenue-splitter/details-import-key` (a one-time X25519 public key, valid for 2 hours) and `revenue-splitter/details-import` (fills only empty fields from a payload sealed with libsodium `crypto_box_seal` to that key). The call, its logs and the Site Bridge history hold only ciphertext; the answer lists field keys set, skipped and in error per beneficiary, never a value. Dry run by default; every value is checked as in the portal and an item with a bad value changes nothing for that beneficiary. A real run uses the key up. Entries are marked «import» in the access history. «Αγόρασε αντίτυπα»: a button near the top of the Author Portal names both discounts and jumps to the section. The section opens with the terms as a list: the discount on the creator&#x27;s own titles, the discount on titles by the shop&#x27;s other authors and partners, that other publishers&#x27; titles and gift cards are not included, that shipping is charged as usual by the order and the chosen method, and that the price holds only while signed in and does not combine with coupons. The cart notice also says that shipping is charged as usual. Fix: the title tables of «Αγόρασε αντίτυπα» take the portal&#x27;s own dark table style, so a theme with light tables (e.g. Storefront) no longer hides their text; «Οι αγορές σου» is readable too.</li><li><strong><a href=\"https://github.com/koulaxizis/noxpress/releases/tag/nox-pf-1.7.0\">Product Formats 1.7.0</a></strong>: Fixed book price: new filter `noxpress_book_price_exempt( false, $product )`. Another plugin can exempt one cart line from the safety net (price floor and coupon cap) without touching the same book elsewhere. Revenue Splitter 1.34.0 uses it for author copies bought from the Author Portal at the author&#x27;s price.</li></ul><p>Free forever. Support: <a href=\"https://noxpress.tech/support/\">https://noxpress.tech/support/</a></p>",
+    "link": "https://noxpress.tech/#plugins",
+    "summary": "Noxpress: new versions: Revenue Splitter 1.34.1 and Product Formats 1.7.0. https://noxpress.tech/#plugins",
+    "title": "Noxpress: Product Formats 1.7.0 and Revenue Splitter 1.34.1"
+   },
+   "guid": "noxpress-whatsnew-2026-12-29",
+   "pubDate": "Tue, 29 Dec 2026 13:01:37 +0000",
+   "stable": [],
+   "tags": [
+    "nox-rs-1.30.1",
+    "nox-rs-1.31.0",
+    "nox-rs-1.33.0",
+    "nox-rs-1.34.1",
+    "nox-pf-1.7.0"
    ],
    "videos": []
   }
